@@ -3,7 +3,7 @@ import { Shell, type Alert } from "@/components/Shell";
 import { createClient } from "@/lib/supabase/server";
 import { getSettings } from "@/lib/session";
 import { generateRecurring } from "@/lib/recurring";
-import { generateRelances } from "@/lib/relances";
+import { generateRelances, sendPendingRelances } from "@/lib/relances";
 import { todayIso, daysAgo, fmtDate, money } from "@/lib/format";
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
@@ -16,6 +16,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   }
   try {
     await generateRelances(supabase, s);
+    await sendPendingRelances(supabase, s);
   } catch {
     /* les relances seront préparées au prochain chargement */
   }

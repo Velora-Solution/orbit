@@ -22,13 +22,13 @@ import { Logo } from "./ui";
 import { logout } from "@/app/actions";
 
 const NAV = [
-  { href: "/", label: "Vue d’ensemble", icon: Home },
-  { href: "/projects", label: "Projets", icon: FolderKanban },
-  { href: "/clients", label: "Clients", icon: Users },
-  { href: "/documents", label: "Contrats et devis", icon: FileText },
-  { href: "/finances", label: "Finances", icon: Wallet },
-  { href: "/billing", label: "Facturation", icon: Receipt },
-  { href: "/assistant", label: "Assistant", icon: Sparkles },
+  { href: "/", label: "Vue d’ensemble", short: "Accueil", icon: Home },
+  { href: "/projects", label: "Projets", short: "Projets", icon: FolderKanban },
+  { href: "/clients", label: "Clients", short: "Clients", icon: Users },
+  { href: "/documents", label: "Contrats et devis", short: "Contrats", icon: FileText },
+  { href: "/finances", label: "Finances", short: "Finances", icon: Wallet },
+  { href: "/billing", label: "Facturation", short: "Factures", icon: Receipt },
+  { href: "/assistant", label: "Assistant", short: "Assistant", icon: Sparkles },
 ];
 
 export type Alert = { id: string; text: string; href: string; tone: "bad" | "warn" };
@@ -85,22 +85,23 @@ export function Shell({
   return (
     <div className="min-h-dvh lg:flex lg:gap-6 lg:p-5">
       {/* Barre latérale (bureau) */}
-      <aside className="card sticky top-5 hidden h-[calc(100dvh-2.5rem)] w-[88px] shrink-0 flex-col items-center rounded-[36px] py-6 lg:flex">
-        <Link href="/" aria-label="Orbit" className="mb-10 grid h-12 w-12 place-items-center">
+      <aside className="card sticky top-5 hidden h-[calc(100dvh-2.5rem)] w-[96px] shrink-0 flex-col items-center rounded-[36px] py-5 lg:flex">
+        <Link href="/" aria-label="Orbit" className="mb-6 grid h-12 w-12 place-items-center">
           <Logo className="h-9 w-9" />
         </Link>
-        <nav className="flex flex-1 flex-col items-center gap-3">
-          {NAV.map(({ href, label, icon: Icon }) => (
+        <nav className="scroll-thin flex w-full flex-1 flex-col items-center gap-1.5 overflow-y-auto px-2">
+          {NAV.map(({ href, label, short, icon: Icon }) => (
             <Link
               key={href}
               href={href}
               title={label}
               aria-label={label}
-              className={`grid h-12 w-12 place-items-center rounded-2xl transition ${
-                active(href) ? "bg-white text-black" : "text-muted hover:bg-white/10 hover:text-white"
+              className={`flex w-full flex-col items-center gap-1 rounded-2xl py-2.5 text-[11px] leading-none transition ${
+                active(href) ? "bg-white font-medium text-black" : "text-muted hover:bg-white/10 hover:text-white"
               }`}
             >
               <Icon size={20} strokeWidth={active(href) ? 2.4 : 1.8} />
+              {short}
             </Link>
           ))}
         </nav>
@@ -213,17 +214,18 @@ export function Shell({
 
       {/* Navigation mobile */}
       <nav className="fixed inset-x-3 bottom-3 z-40 lg:hidden">
-        <div className="card flex items-center justify-between rounded-full bg-[#101012]/95 px-2 py-2 backdrop-blur">
-          {NAV.map(({ href, label, icon: Icon }) => (
+        <div className="card flex items-center justify-between gap-0.5 rounded-[28px] bg-[#101012]/95 px-1.5 py-1.5 backdrop-blur">
+          {NAV.map(({ href, label, short, icon: Icon }) => (
             <Link
               key={href}
               href={href}
               aria-label={label}
-              className={`grid h-10 w-10 place-items-center rounded-full transition sm:h-11 sm:w-11 ${
-                active(href) ? "bg-white text-black" : "text-muted"
+              className={`flex min-w-0 flex-1 flex-col items-center gap-1 rounded-2xl py-1.5 text-[10px] leading-none transition ${
+                active(href) ? "bg-white font-medium text-black" : "text-muted"
               }`}
             >
-              <Icon size={20} />
+              <Icon size={19} />
+              <span className="max-w-full truncate">{short}</span>
             </Link>
           ))}
         </div>

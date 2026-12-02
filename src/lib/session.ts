@@ -25,6 +25,7 @@ export type Settings = {
   relanceOn: boolean;
   relanceBefore: number;
   relanceAfter: number[];
+  relanceAuto: boolean;
 };
 
 export function parseSteps(v: string): number[] {
@@ -36,6 +37,10 @@ export const getSettings = cache(async (): Promise<Settings> => {
   const { data } = await supabase.auth.getUser();
   const u = data.user;
   if (!u) redirect("/login");
+  return settingsFromUser(u);
+});
+
+export function settingsFromUser(u: { id: string; email?: string | null; user_metadata?: Record<string, unknown> | null }): Settings {
   const m = (u.user_metadata ?? {}) as Record<string, string>;
   return {
     userId: u.id,
@@ -60,8 +65,9 @@ export const getSettings = cache(async (): Promise<Settings> => {
     relanceOn: m.relance_on !== "0",
     relanceBefore: m.relance_before === undefined || m.relance_before === "" ? 3 : Math.max(0, Number(m.relance_before) || 0),
     relanceAfter: parseSteps(m.relance_after ?? "3,7,15"),
+    relanceAuto: m.relance_auto === "1",
   };
-});
+}
 
 export async function getRefOptions() {
   const supabase = await createClient();

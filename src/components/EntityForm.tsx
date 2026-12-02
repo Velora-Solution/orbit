@@ -21,11 +21,13 @@ type Props = {
   refs?: RefOptions;
   defaults?: Record<string, unknown>;
   label?: string;
-  variant?: "primary" | "ghost" | "icon" | "add";
+  variant?: "primary" | "ghost" | "icon" | "add" | "action";
+  icon?: React.ReactNode;
+  title?: string;
   allowDelete?: boolean;
 };
 
-export function EntityForm({ entity, record, refs = {}, defaults = {}, label, variant = "primary", allowDelete }: Props) {
+export function EntityForm({ entity, record, refs = {}, defaults = {}, label, variant = "primary", allowDelete, icon, title }: Props) {
   const cfg = ENTITIES[entity];
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -74,6 +76,10 @@ export function EntityForm({ entity, record, refs = {}, defaults = {}, label, va
     variant === "add" ? (
       <button onClick={() => { setValues(initial()); setOpen(true); }} className="pill grid h-10 w-10 place-items-center hover:bg-white/10" aria-label={`${nouveau} ${cfg.singular}`}>
         <Plus size={18} />
+      </button>
+    ) : variant === "action" ? (
+      <button onClick={() => { setValues(initial()); setOpen(true); }} className="pill grid h-8 w-8 place-items-center text-muted hover:bg-white/10 hover:text-white" aria-label={title} title={title}>
+        {icon}
       </button>
     ) : variant === "icon" ? (
       <button onClick={() => { setValues(initial()); setOpen(true); }} className="pill grid h-8 w-8 place-items-center text-muted hover:bg-white/10 hover:text-white" aria-label="Modifier">

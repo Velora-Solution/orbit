@@ -16,6 +16,7 @@ import { relanceMessage, stepLabel, waNumber } from "@/lib/relances";
 import { methodLabel, paidByInvoice, tranchesOf, trancheState, isOpen } from "@/lib/billing";
 import { fmtDate, money, relativeDays, short, todayIso } from "@/lib/format";
 import { MONTHS_SHORT, tr } from "@/lib/i18n";
+import { monthlyEquivalent, nextDue } from "@/lib/recurring";
 
 const TABS = [["overview", "Vue d’ensemble"], ["invoices", "Historique des factures"], ["payments", "Paiements reçus"], ["clients", "Par client"], ["relances", "Relances"], ["recap", "Récapitulatif mensuel"]] as const;
 const FILTERS = [["all", "Toutes"], ["open", "À encaisser"], ["late", "En retard"], ["partial", "Partielles"], ["paid", "Payées"], ["cancelled", "Annulées"]] as const;
@@ -40,7 +41,22 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   const toCollect = open.reduce((a, i) => a + rem(i), 0);
   const late = open.filter((i) => i.due_date && i.due_date < today);
   const lateTotal = late.reduce((a, i) => a + rem(i), 0);
+  const expensesYear = d.expenses.filter((e) => e.spent_on.startsWith(year)).reduce((a, e) => a + e.amount, 0);
+  const netYear = receivedYear - expensesYear;
+  const monthKey = today.slice(0, 7);
+  const monthEnd = `${monthKey}-31`;
+  const receivedMonth = d.payments.filter((p) => p.paid_on.startsWith(monthKey)).reduce((a, p) => a + p.amount, 0);
+  const spentMonth = d.expenses.filter((e) => e.spent_on.startsWith(monthKey)).reduce((a, e) => a + e.amount, 0);
+  const activeRec = d.recurring.filter((r) => r.active);
+  const recMonthly = activeRec.reduce((a, r) => a + monthlyEquivalent(r.amount, r.frequency), 0);
+  const recUpcoming = activeRec
+    .map((r) => ({ r, due: nextDue(r.start_date, r.frequency, r.last_generated) }))
+    .filter((x) => x.due && x.due <= monthEnd && (!x.r.end_date || x.due <= x.r.end_date))
+    .sort((a, b) => (a.due ?? "").localeCompare(b.due ?? ""));
+  const recUpcomingTotal = recUpcoming.reduce((a, x) => a + x.r.amount, 0);
   const expected = A.expectedPayments(c);
+  const expectedMonth = expected.filter((e) => e.kind === "facture" && (!e.date || e.date <= monthEnd)).reduce((a, e) => a + e.amount, 0);
+  const forecast = receivedMonth + expectedMonth - spentMonth - recUpcomingTotal;
   const toInvoice = expected.filter((e) => e.kind === "tranche").reduce((a, e) => a + e.amount, 0);
 
   const soon = new Date(); soon.setDate(soon.getDate() + 30);
@@ -53,7 +69,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   ];
 
   // Récapitulatif mensuel (12 derniers mois)
-  const months: { key: string; label: string; invoiced: number; received: number }[] = [];
+  const months: { key: string; label: string; invoiced: number; received: number; spent: number }[] = [];
   for (let k = 11; k >= 0; k--) {
     const dt = new Date(new Date().getFullYear(), new Date().getMonth() - k, 1);
     const key = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}`;
@@ -62,6 +78,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
       label: `${MONTHS_SHORT[dt.getMonth()]} ${String(dt.getFullYear()).slice(2)}`,
       invoiced: d.invoices.filter((i) => (i.issue_date ?? "").startsWith(key)).reduce((a, i) => a + i.amount, 0),
       received: d.payments.filter((p) => p.paid_on.startsWith(key)).reduce((a, p) => a + p.amount, 0),
+      spent: d.expenses.filter((e) => e.spent_on.startsWith(key)).reduce((a, e) => a + e.amount, 0),
     });
   }
   const maxM = Math.max(1, ...months.flatMap((m) => [m.invoiced, m.received]));
@@ -72,7 +89,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
     const done = tr_.every((t, i) => trancheState(i, t, k.id, d.invoices, paidMap).kind === "paid");
     return { k, done };
   });
-  const invLite = d.invoices.map((i) => ({ id: i.id, number: i.number, amount: i.amount, contract_id: i.contract_id, schedule_index: i.schedule_index, due_date: i.due_date, status: i.status }));
+  const invLite = d.invoices.map((i) => ({ id: i.id, number: i.number, amount: i.amount, contract_id: i.contract_id, schedule_index: i.schedule_index, due_date: i.due_date, status: i.status, kind: i.kind }));
 
   let list = [...d.invoices, ...(f === "all" || f === "cancelled" ? d.cancelled : [])].sort((a, b) => (b.issue_date ?? "").localeCompare(a.issue_date ?? ""));
   if (f === "open") list = list.filter((i) => isOpen(i.status));
@@ -115,11 +132,12 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
           </>
         }
       />
-      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-5">
+      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
         <Stat label={`Facturé en ${year}`} value={money(invoicedYear, cur)} />
         <Stat label={`Encaissé en ${year}`} value={<span className="text-ok">{money(receivedYear, cur)}</span>} />
         <Stat label="Reste à encaisser" value={money(toCollect, cur)} hint={`${open.length} facture(s) ouverte(s)`} />
         <Stat label="En retard" value={<span className={lateTotal ? "text-bad" : ""}>{money(lateTotal, cur)}</span>} hint={`${late.length} facture(s)`} />
+        <Stat label={`Net ${year} (après dépenses)`} value={<span className={netYear < 0 ? "text-bad" : "text-ok"}>{money(netYear, cur)}</span>} hint={`${money(expensesYear, cur)} de dépenses et charges`} />
         <Stat label="Pas encore facturé" value={money(toInvoice, cur)} hint="tranches de contrats" />
       </div>
 
@@ -165,6 +183,24 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
           </Card>
 
           <div className="space-y-4">
+            <Card title="Charges fixes et solde du mois">
+              <dl className="space-y-2 text-sm">
+                <div className="flex justify-between"><dt className="text-muted">Encaissé ce mois</dt><dd className="text-ok">{money(receivedMonth, cur)}</dd></div>
+                <div className="flex justify-between"><dt className="text-muted">À encaisser d’ici fin du mois (factures)</dt><dd>{money(expectedMonth, cur)}</dd></div>
+                <div className="flex justify-between"><dt className="text-muted">Dépenses et charges déjà payées</dt><dd className="text-warn">− {money(spentMonth, cur)}</dd></div>
+                <div className="flex justify-between"><dt className="text-muted">Charges fixes encore à venir ce mois</dt><dd className="text-warn">− {money(recUpcomingTotal, cur)}</dd></div>
+                <div className="flex justify-between border-t border-line pt-2 font-medium"><dt>Solde prévisionnel du mois</dt><dd className={forecast < 0 ? "text-bad" : "text-ok"}>{money(forecast, cur)}</dd></div>
+              </dl>
+              {activeRec.length > 0 && (
+                <div className="mt-4">
+                  <div className="mb-1 flex justify-between text-xs uppercase tracking-wider text-muted"><span>Charges fixes actives</span><span>{money(recMonthly, cur)} / mois</span></div>
+                  <ul className="divide-y divide-line text-sm">
+                    {activeRec.map((r) => (<li key={r.id} className="flex justify-between py-1.5"><span className="truncate">{r.description}</span><span className="shrink-0 text-muted">{money(r.amount, cur)}</span></li>))}
+                  </ul>
+                </div>
+              )}
+              <Link href="/finances?tab=recurring" className="mt-3 inline-block text-xs text-accent underline">Gérer les charges récurrentes</Link>
+            </Card>
             <Card title="Échéanciers des contrats">
               {contractRows.length === 0 ? (
                 <Empty>Aucun contrat avec montant. Créez un contrat et définissez son échéancier (ex. 50 % à la signature, 50 % à la livraison).</Empty>
@@ -324,13 +360,13 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
           <div className="card overflow-hidden p-2 sm:p-3">
             <div className="scroll-thin overflow-x-auto">
               <table className="w-full min-w-[480px] text-left text-sm">
-                <thead className="text-xs text-muted"><tr><th className="p-3">Mois</th><th className="text-right">Facturé</th><th className="text-right">Encaissé</th><th className="text-right">Écart</th></tr></thead>
+                <thead className="text-xs text-muted"><tr><th className="p-3">Mois</th><th className="text-right">Facturé</th><th className="text-right">Encaissé</th><th className="text-right">Dépenses</th><th className="text-right">Net</th></tr></thead>
                 <tbody className="divide-y divide-line">
                   {[...months].reverse().map((m) => (
-                    <tr key={m.key}><td className="p-3">{m.label}</td><td className="text-right">{money(m.invoiced, cur)}</td><td className="text-right text-ok">{money(m.received, cur)}</td><td className={`text-right ${m.received - m.invoiced < 0 ? "text-warn" : "text-muted"}`}>{money(m.received - m.invoiced, cur)}</td></tr>
+                    <tr key={m.key}><td className="p-3">{m.label}</td><td className="text-right">{money(m.invoiced, cur)}</td><td className="text-right text-ok">{money(m.received, cur)}</td><td className="text-right text-warn">{money(m.spent, cur)}</td><td className={`text-right font-medium ${m.received - m.spent < 0 ? "text-bad" : ""}`}>{money(m.received - m.spent, cur)}</td></tr>
                   ))}
                 </tbody>
-                <tfoot className="border-t border-line font-medium"><tr><td className="p-3">Total</td><td className="text-right">{money(months.reduce((a, m) => a + m.invoiced, 0), cur)}</td><td className="text-right text-ok">{money(months.reduce((a, m) => a + m.received, 0), cur)}</td><td /></tr></tfoot>
+                <tfoot className="border-t border-line font-medium"><tr><td className="p-3">Total</td><td className="text-right">{money(months.reduce((a, m) => a + m.invoiced, 0), cur)}</td><td className="text-right text-ok">{money(months.reduce((a, m) => a + m.received, 0), cur)}</td><td className="text-right text-warn">{money(months.reduce((a, m) => a + m.spent, 0), cur)}</td><td className="text-right">{money(months.reduce((a, m) => a + m.received - m.spent, 0), cur)}</td></tr></tfoot>
               </table>
             </div>
           </div>

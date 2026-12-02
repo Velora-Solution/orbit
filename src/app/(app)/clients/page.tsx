@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { paidByInvoice, isOpen } from "@/lib/billing";
-import { Mail, Phone } from "lucide-react";
+import { FilePlus2, FolderPlus, Mail, MessageCircle, Pencil, Phone } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { getSettings } from "@/lib/session";
+import { getRefOptions, getSettings } from "@/lib/session";
+import { waNumber } from "@/lib/relances";
+import { DeleteButton } from "@/components/DeleteButton";
 import { EntityForm } from "@/components/EntityForm";
 import { Empty, PageHeader } from "@/components/ui";
 import { money } from "@/lib/format";
@@ -10,6 +12,7 @@ import { money } from "@/lib/format";
 export default async function ClientsPage() {
   const s = await getSettings();
   const supabase = await createClient();
+  const refs = await getRefOptions();
   const [{ data: clients }, { data: invoices }, { data: projects }, { data: pays }] = await Promise.all([
     supabase.from("clients").select("*").order("name"),
     supabase.from("invoices").select("id,client_id,amount,status").neq("status", "cancelled"),
@@ -30,7 +33,8 @@ export default async function ClientsPage() {
             const due = (invoices ?? []).filter((i) => i.client_id === c.id && isOpen(i.status)).reduce((a, i) => a + Math.max(0, Number(i.amount) - (paidMap.get(i.id) ?? 0)), 0);
             const n = (projects ?? []).filter((p) => p.client_id === c.id).length;
             return (
-              <Link key={c.id} href={`/clients/${c.id}`} className="card block p-5 transition hover:border-white/20 hover:bg-white/[0.03]">
+              <div key={c.id} className="card relative flex flex-col p-5 transition hover:border-white/20 hover:bg-white/[0.03]">
+                <Link href={`/clients/${c.id}`} className="absolute inset-0 rounded-[inherit]" aria-label={`Ouvrir ${c.name}`} />
                 <div className="flex items-center gap-3">
                   <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-gradient-to-br from-accent to-violet font-semibold text-black">
                     {c.name.slice(0, 2).toUpperCase()}
@@ -49,7 +53,18 @@ export default async function ClientsPage() {
                   <div className="inner p-2"><div className="text-base font-medium">{money(billed, s.currency)}</div>facturé</div>
                   <div className="inner p-2"><div className={`text-base font-medium ${due > 0 ? "text-warn" : ""}`}>{money(due, s.currency)}</div>dû</div>
                 </div>
-              </Link>
+                <div className="relative z-10 mt-4 flex flex-wrap items-center gap-1.5 border-t border-line pt-3">
+                  {c.phone && <a href={`tel:${c.phone.replace(/\s/g, "")}`} className="pill grid h-8 w-8 place-items-center text-muted hover:bg-white/10 hover:text-white" title="Appeler" aria-label="Appeler"><Phone size={14} /></a>}
+                  {c.phone && <a href={`https://wa.me/${waNumber(c.phone)}`} target="_blank" rel="noreferrer" className="pill grid h-8 w-8 place-items-center text-muted hover:bg-white/10 hover:text-white" title="WhatsApp" aria-label="WhatsApp"><MessageCircle size={14} /></a>}
+                  {c.email && <a href={`mailto:${c.email}`} className="pill grid h-8 w-8 place-items-center text-muted hover:bg-white/10 hover:text-white" title="Écrire un e-mail" aria-label="Écrire un e-mail"><Mail size={14} /></a>}
+                  <EntityForm entity="projects" refs={refs} defaults={{ client_id: c.id }} variant="action" icon={<FolderPlus size={14} />} title="Nouveau projet" />
+                  <EntityForm entity="invoices" refs={refs} defaults={{ client_id: c.id }} variant="action" icon={<FilePlus2 size={14} />} title="Nouvelle facture" />
+                  <span className="ml-auto flex items-center gap-1.5">
+                    <EntityForm entity="clients" record={c} refs={refs} variant="action" icon={<Pencil size={14} />} title="Modifier" />
+                    <DeleteButton entity="clients" id={c.id} what={`le client ${c.name}`} />
+                  </span>
+                </div>
+              </div>
             );
           })}
         </div>

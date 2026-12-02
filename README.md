@@ -27,3 +27,13 @@ npm run dev
 ```
 
 The database schema lives in `supabase/migrations/`.
+
+## Relances automatiques par e-mail
+
+Variables d'environnement (Vercel → Settings → Environment Variables) :
+
+- `RESEND_API_KEY` : clé API Resend (envoi des e-mails).
+- `MAIL_FROM` : adresse d'expédition d'un domaine vérifié dans Resend (sinon `onboarding@resend.dev`, qui n'écrit qu'au propriétaire du compte Resend).
+- `SUPABASE_SERVICE_ROLE_KEY` et `CRON_SECRET` : pour la tâche quotidienne `/api/cron/relances` (`vercel.json`) qui envoie les relances même si l'application n'est pas ouverte.
+
+Sans la tâche quotidienne, les relances partent à l'ouverture de l'application. L'option est à activer dans Entreprise → Relances automatiques.

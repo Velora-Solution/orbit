@@ -1,3 +1,4 @@
+import { DeleteButton } from "@/components/DeleteButton";
 import Link from "next/link";
 import { Printer } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
@@ -17,7 +18,7 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
   const refs = await getRefOptions();
   const isQ = tab === "quotes";
   const [{ data: invs }, { data: pays }] = await Promise.all([
-    supabase.from("invoices").select("id,number,amount,contract_id,schedule_index,due_date,status"),
+    supabase.from("invoices").select("id,number,amount,contract_id,schedule_index,due_date,status,kind"),
     supabase.from("payments").select("invoice_id,amount"),
   ]);
   const paid = paidByInvoice((pays ?? []) as { invoice_id: string; amount: number }[]);
@@ -64,6 +65,7 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
                 )}
                 <div className="mt-4 flex flex-wrap items-center gap-2">
                   <EntityForm entity={isQ ? "quotes" : "contracts"} record={d} refs={refs} variant="ghost" />
+                  <DeleteButton entity={isQ ? "quotes" : "contracts"} id={d.id} what={isQ ? `le devis ${d.number}` : `le contrat ${d.title}`} />
                   <Link href={`/print/${isQ ? "quote" : "contract"}/${d.id}`} className="btn"><Printer size={15} /> PDF</Link>
                   {isQ ? (
                     <GenerateInvoice quoteId={d.id} />

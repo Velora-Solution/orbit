@@ -12,7 +12,7 @@ export default async function SettingsPage() {
         <Card title="Logo">
           <ImageUpload kind="logo" url={s.businessLogo} label="Logo de l’entreprise" hint="PNG (fond transparent conseillé), JPEG ou WebP. Affiché en en-tête des documents." />
         </Card>
-        <Card title="Informations de l’entreprise"><SettingsForm s={s} /></Card>
+        <Card title="Informations de l’entreprise"><SettingsForm s={s} mailReady={!!process.env.RESEND_API_KEY} /></Card>
       </div>
     </>
   );

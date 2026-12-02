@@ -28,7 +28,7 @@ export async function proxy(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const path = request.nextUrl.pathname;
-  const isAuthPage = path.startsWith("/login") || path.startsWith("/auth");
+  const isAuthPage = path.startsWith("/login") || path.startsWith("/auth") || path.startsWith("/api/cron");
 
   if (!user && !isAuthPage) {
     const url = request.nextUrl.clone();

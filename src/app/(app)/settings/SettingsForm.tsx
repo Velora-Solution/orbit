@@ -8,7 +8,7 @@ const CURRENCIES = [["MGA", "Ariary (Ar)"], ["EUR", "Euro (€)"], ["USD", "Doll
 
 const L = ({ children }: { children: React.ReactNode }) => <label className="mb-1 block text-xs text-muted">{children}</label>;
 
-export function SettingsForm({ s }: { s: Settings }) {
+export function SettingsForm({ s, mailReady }: { s: Settings; mailReady: boolean }) {
   const [state, action, pending] = useActionState<ActionResult, FormData>(updateSettings, {});
   return (
     <form action={action} className="grid gap-3 sm:grid-cols-2">
@@ -31,6 +31,8 @@ export function SettingsForm({ s }: { s: Settings }) {
         <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" name="relance_on" defaultChecked={s.relanceOn} className="h-4 w-4" /> <span><strong>Relances automatiques</strong> : préparer les rappels de paiement des factures ouvertes</span></label>
         <div><L>Rappel avant l’échéance (jours, 0 = aucun)</L><input className="field" type="number" min="0" max="60" name="relance_before" defaultValue={s.relanceBefore} /></div>
         <div><L>Relances après l’échéance (jours, séparés par des virgules)</L><input className="field" name="relance_after" defaultValue={s.relanceAfter.join(", ")} placeholder="3, 7, 15" /></div>
+        <label className="flex items-start gap-2 text-sm sm:col-span-2"><input type="checkbox" name="relance_auto" defaultChecked={s.relanceAuto} className="mt-1 h-4 w-4" /> <span><strong>Envoyer les relances par e-mail automatiquement</strong> aux clients ayant une adresse e-mail (réponses reçues sur votre e-mail professionnel).{" "}
+          {mailReady ? <span className="text-ok">Service d’e-mail connecté ✓</span> : <span className="text-warn">Service d’e-mail non configuré : la clé RESEND_API_KEY doit être ajoutée dans Vercel, sinon les relances restent à envoyer manuellement.</span>}</span></label>
         <p className="text-xs text-muted sm:col-span-2">Orbit prépare chaque relance (message prêt à envoyer) le jour dit, tant que la facture n’est pas payée ni annulée. Vous l’envoyez en un clic par e-mail ou WhatsApp depuis Facturation → Relances.</p>
       </div>
       {state.error && <p className="rounded-xl bg-bad/15 px-3 py-2 text-sm text-bad sm:col-span-2">{state.error}</p>}

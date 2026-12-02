@@ -41,9 +41,18 @@ export function paidByInvoice(payments: { invoice_id: string; amount: number | s
 
 export type InvoiceLite = { id: string; amount: number | string; contract_id: string | null; schedule_index: number | null; due_date: string | null; status: string };
 
+/** Facture d’une tranche : celle rattachée par son index, sinon une ancienne facture (créée avant l’échéancier) de même nature. */
+export function trancheInvoice<I extends InvoiceLite & { kind?: string }>(index: number, contractId: string, invoices: I[]): I | undefined {
+  const own = invoices.filter((i) => i.contract_id === contractId && i.status !== "cancelled");
+  const hit = own.find((i) => i.schedule_index === index);
+  if (hit) return hit;
+  const legacy = own.filter((i) => i.schedule_index === null || i.schedule_index === undefined);
+  return legacy.find((i) => (index === 0 ? i.kind === "deposit" || i.kind === "full" : i.kind === "balance"));
+}
+
 /** Statut d’une tranche de contrat à partir des factures émises et des paiements reçus. */
 export function trancheState<I extends InvoiceLite>(index: number, tr: Tranche, contractId: string, invoices: I[], paid: Map<string, number>) {
-  const inv = invoices.find((i) => i.contract_id === contractId && i.schedule_index === index && i.status !== "cancelled");
+  const inv = trancheInvoice(index, contractId, invoices as (I & { kind?: string })[]);
   if (!inv) return { kind: "todo" as const, invoice: null as I | null, paid: 0, remaining: tr.amount };
   const p = paid.get(inv.id) ?? 0;
   const remaining = Math.max(0, Number(inv.amount) - p);

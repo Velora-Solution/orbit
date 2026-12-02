@@ -60,6 +60,14 @@ export async function saveRow(
   return { ok: true, id: (res.data as { id?: string } | null)?.id };
 }
 
+export async function setProjectDone(id: string): Promise<ActionResult> {
+  const supabase = await createClient();
+  const { error } = await supabase.from("projects").update({ status: "done" }).eq("id", id);
+  if (error) return { error: error.message };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
 export async function deleteRow(entity: string, id: string): Promise<ActionResult> {
   if (!isEntity(entity)) return { error: "Entité inconnue" };
   const supabase = await createClient();
@@ -169,6 +177,7 @@ export async function updateSettings(_: ActionResult, formData: FormData): Promi
       default_tax: Number.isFinite(tax) && tax >= 0 ? tax : 0,
       payment_days: Number.isFinite(days) && days >= 0 ? days : 30,
       relance_on: formData.get("relance_on") ? "1" : "0",
+      relance_auto: formData.get("relance_auto") ? "1" : "0",
       relance_before: String(Math.max(0, Math.min(60, Math.round(Number(f(formData, "relance_before")) || 0)))),
       relance_after: parseSteps(f(formData, "relance_after")).join(","),
     },

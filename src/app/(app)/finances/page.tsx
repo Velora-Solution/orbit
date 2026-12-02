@@ -1,3 +1,6 @@
+import { DeleteButton } from "@/components/DeleteButton";
+import { RefundButton } from "@/components/RefundButton";
+import { CancelInvoice } from "@/components/CancelInvoice";
 import Link from "next/link";
 import { Download, Printer, Receipt, Repeat } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
@@ -108,7 +111,7 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
                         <td>{e.category}</td>
                         <td className="text-muted">{(e.projects as { name: string } | null)?.name ?? "—"}</td>
                         <td className="text-right font-medium">{money(e.amount, s.currency)}</td>
-                        <td className="p-3 text-right"><EntityForm entity="expenses" record={e} refs={refs} variant="icon" /></td>
+                        <td className="p-3"><div className="flex items-center justify-end gap-2"><EntityForm entity="expenses" record={e} refs={refs} variant="icon" /><DeleteButton entity="expenses" id={e.id} what="cette dépense" /></div></td>
                       </tr>
                     ))
                   : invoices.map((i) => (
@@ -118,8 +121,8 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
                         <td className={isOpen(i.status) && i.due_date && i.due_date < today ? "text-bad" : "text-muted"}>{fmtDate(i.due_date)}</td>
                         <td><StatusBadge status={i.status} /></td>
                         <td className="text-right font-medium">{money(i.amount, s.currency)}</td>
-                        <td className={`text-right ${i.status === "paid" ? "text-muted" : "font-medium"}`}>{money(Math.max(0, Number(i.amount) - (paidMap.get(i.id) ?? 0)), s.currency)}</td>
-                        <td className="p-3"><div className="flex items-center justify-end gap-2">{isOpen(i.status) && <PaymentButton invoiceId={i.id} number={i.number} total={Number(i.amount)} remaining={Math.max(0, Number(i.amount) - (paidMap.get(i.id) ?? 0))} currency={s.currency} />}<Link href={`/print/invoice/${i.id}`} className="pill grid h-8 w-8 place-items-center text-muted hover:bg-white/10 hover:text-white" title="Aperçu / PDF" aria-label="Aperçu PDF"><Printer size={14} /></Link><EntityForm entity="invoices" record={i} refs={refs} variant="icon" /></div></td>
+                        <td className={`text-right ${isOpen(i.status) ? "font-medium" : "text-muted"}`}>{money(isOpen(i.status) ? Math.max(0, Number(i.amount) - (paidMap.get(i.id) ?? 0)) : 0, s.currency)}</td>
+                        <td className="p-3"><div className="flex items-center justify-end gap-2">{isOpen(i.status) && <PaymentButton invoiceId={i.id} number={i.number} total={Number(i.amount)} remaining={Math.max(0, Number(i.amount) - (paidMap.get(i.id) ?? 0))} currency={s.currency} />}<Link href={`/print/invoice/${i.id}`} className="pill grid h-8 w-8 place-items-center text-muted hover:bg-white/10 hover:text-white" title="Aperçu / PDF" aria-label="Aperçu PDF"><Printer size={14} /></Link>{(paidMap.get(i.id) ?? 0) > 0.005 && i.status !== "cancelled" && <RefundButton invoiceId={i.id} number={i.number} received={paidMap.get(i.id) ?? 0} currency={s.currency} />}<EntityForm entity="invoices" record={i} refs={refs} variant="icon" /><CancelInvoice invoiceId={i.id} number={i.number} received={Math.max(0, paidMap.get(i.id) ?? 0)} currency={s.currency} cancelled={i.status === "cancelled"} /></div></td>
                       </tr>
                     ))}
               </tbody>

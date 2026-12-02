@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fmtDate, money, todayIso } from "./format";
+import { mailReady, sendEmail } from "./mailer";
 import type { Settings } from "./session";
 
 export const stepKey = (offset: number) => (offset < 0 ? "before" : offset === 0 ? "due" : `after${offset}`);
@@ -26,25 +27,29 @@ const dayDiff = (a: string, b: string) => Math.round((Date.parse(a + "T00:00:00Z
  * Prépare (sans rien envoyer) la relance due pour chaque facture ouverte : on ne garde que l’étape la plus récente déjà atteinte.
  * Idempotent grâce à la contrainte unique (facture, étape). Ferme aussi les relances devenues inutiles (facture payée ou annulée).
  */
-export async function generateRelances(supabase: SupabaseClient, s: Settings) {
+export async function generateRelances(supabase: SupabaseClient, s: Settings, userId?: string) {
   const now = new Date().toISOString();
-  const { data: pending } = await supabase.from("reminders").select("id,invoices(status)").is("sent_at", null).is("dismissed_at", null);
+    let pq = supabase.from("reminders").select("id,invoices(status)").is("sent_at", null).is("dismissed_at", null);
+  if (userId) pq = pq.eq("user_id", userId);
+  const { data: pending } = await pq;
   const stale = (pending ?? []).filter((r) => { const st = (r.invoices as unknown as { status: string } | null)?.status; return !st || st === "paid" || st === "cancelled"; }).map((r) => r.id);
   if (stale.length) await supabase.from("reminders").update({ dismissed_at: now }).in("id", stale);
   if (!s.relanceOn) return;
 
-  const { data: invs } = await supabase.from("invoices").select("id,amount,due_date,status,payments(amount)").not("status", "in", "(paid,cancelled)").not("due_date", "is", null);
+  let iq = supabase.from("invoices").select("id,amount,due_date,status,payments(amount)").not("status", "in", "(paid,cancelled)").not("due_date", "is", null);
+  if (userId) iq = iq.eq("user_id", userId);
+  const { data: invs } = await iq;
   if (!invs?.length) return;
   const steps = stepsOf(s);
   const today = todayIso();
-  const rows: { invoice_id: string; step: string; offset_days: number }[] = [];
+  const rows: { invoice_id: string; step: string; offset_days: number; user_id?: string }[] = [];
   for (const i of invs) {
     const paid = ((i.payments as unknown as { amount: number }[]) ?? []).reduce((a, p) => a + Number(p.amount), 0);
     if (Number(i.amount) - paid <= 0.005) continue;
     const late = dayDiff(today, i.due_date as string);
     const reached = steps.filter((x) => x.offset <= late);
     const cur = reached[reached.length - 1];
-    if (cur) rows.push({ invoice_id: i.id as string, step: cur.step, offset_days: cur.offset });
+    if (cur) rows.push({ invoice_id: i.id as string, step: cur.step, offset_days: cur.offset, ...(userId ? { user_id: userId } : {}) });
   }
   if (!rows.length) return;
   // Si une étape plus récente existe déjà pour la facture, on n’en recrée pas une plus ancienne.
@@ -94,4 +99,30 @@ export function waNumber(phone: string | null | undefined) {
   if (d.startsWith("00")) return d.slice(2);
   if (d.startsWith("0")) return "261" + d.slice(1);
   return d;
+}
+
+/**
+ * Envoie par e-mail les relances prêtes (clients avec adresse e-mail). Chaque relance est « réservée » avant l’envoi
+ * (mise à jour atomique) pour ne jamais partir deux fois, et remise en attente si l’envoi échoue.
+ */
+export async function sendPendingRelances(supabase: SupabaseClient, s: Settings, userId?: string): Promise<{ sent: number; failed: number }> {
+  if (!s.relanceOn || !s.relanceAuto || !mailReady()) return { sent: 0, failed: 0 };
+  let q = supabase.from("reminders").select("id,step,offset_days,invoices(id,number,amount,due_date,status,clients(name,email),payments(amount))").is("sent_at", null).is("dismissed_at", null).limit(25);
+  if (userId) q = q.eq("user_id", userId);
+  const { data } = await q;
+  let sent = 0, failed = 0;
+  for (const r of data ?? []) {
+    const inv = r.invoices as unknown as { number: string; amount: number; due_date: string | null; status: string; clients: { name: string; email: string | null } | null; payments: { amount: number }[] } | null;
+    const email = inv?.clients?.email?.trim();
+    if (!inv || !email || inv.status === "paid" || inv.status === "cancelled") continue;
+    const remaining = Number(inv.amount) - (inv.payments ?? []).reduce((a, p) => a + Number(p.amount), 0);
+    if (remaining <= 0.005) continue;
+    const claim = await supabase.from("reminders").update({ sent_at: new Date().toISOString(), channel: "email-auto" }).eq("id", r.id).is("sent_at", null).select("id");
+    if (!claim.data?.length) continue;
+    const msg = relanceMessage({ step: r.step, offset: r.offset_days, client: inv.clients?.name ?? "", number: inv.number, remaining, total: Number(inv.amount), dueDate: inv.due_date, currency: s.currency, sender: s.name, business: s.businessName, payment: s.businessBank });
+    const res = await sendEmail({ to: email, subject: msg.subject, text: msg.body, fromName: s.businessName || s.name, replyTo: s.businessEmail || s.email });
+    if (res.ok) sent++;
+    else { failed++; await supabase.from("reminders").update({ sent_at: null, channel: null }).eq("id", r.id); }
+  }
+  return { sent, failed };
 }

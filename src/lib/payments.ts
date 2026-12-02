@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { daysAgo, todayIso } from "./format";
 import { insertRecord } from "./records";
-import { tranchesOf } from "./billing";
+import { tranchesOf, trancheInvoice } from "./billing";
 
 /** Recalcule le statut (impayée / partielle / payée) et la date de paiement d’une facture à partir de ses paiements. */
 export async function syncInvoice(supabase: SupabaseClient, invoiceId: string) {
@@ -98,7 +98,8 @@ export async function createTrancheInvoice(
   const tranches = tranchesOf(c);
   const t = tranches[index];
   if (!t) return { error: "Tranche introuvable" };
-  const { data: existing } = await supabase.from("invoices").select("id,number").eq("contract_id", contractId).eq("schedule_index", index).neq("status", "cancelled").maybeSingle();
+  const { data: cInv } = await supabase.from("invoices").select("id,number,amount,contract_id,schedule_index,due_date,status,kind").eq("contract_id", contractId);
+  const existing = trancheInvoice(index, contractId, (cInv ?? []) as { id: string; number: string; amount: number; contract_id: string | null; schedule_index: number | null; due_date: string | null; status: string; kind: string }[]);
   if (existing) return { id: existing.id as string, number: existing.number as string, existing: true };
   const kind = tranches.length === 1 ? "full" : index === 0 ? "deposit" : index === tranches.length - 1 ? "balance" : "other";
   const res = await insertRecord(supabase, "invoices", {
