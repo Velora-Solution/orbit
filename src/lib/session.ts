@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { effectiveCategories } from "@/lib/categories";
 
 export type Settings = {
   userId: string;
@@ -26,6 +27,7 @@ export type Settings = {
   relanceBefore: number;
   relanceAfter: number[];
   relanceAuto: boolean;
+  expenseCategories: string[];
 };
 
 export function parseSteps(v: string): number[] {
@@ -66,11 +68,12 @@ export function settingsFromUser(u: { id: string; email?: string | null; user_me
     relanceBefore: m.relance_before === undefined || m.relance_before === "" ? 3 : Math.max(0, Number(m.relance_before) || 0),
     relanceAfter: parseSteps(m.relance_after ?? "3,7,15"),
     relanceAuto: m.relance_auto === "1",
+    expenseCategories: Array.isArray((u.user_metadata as Record<string, unknown> | null)?.expense_categories) ? ((u.user_metadata as Record<string, unknown>).expense_categories as unknown[]).map(String) : [],
   };
 }
 
 export async function getRefOptions() {
-  const supabase = await createClient();
+  const [supabase, settings] = await Promise.all([createClient(), getSettings()]);
   const [c, p, k, ce, cr] = await Promise.all([
     supabase.from("clients").select("id,name").order("name"),
     supabase.from("projects").select("id,name").order("name"),
@@ -78,9 +81,7 @@ export async function getRefOptions() {
     supabase.from("expenses").select("category").limit(1000),
     supabase.from("recurring_charges").select("category").limit(500),
   ]);
-  const { data: auth } = await supabase.auth.getUser();
-  const saved = ((auth.user?.user_metadata as Record<string, unknown> | undefined)?.expense_categories as string[] | undefined) ?? [];
-  const categories = [...new Set([...saved.map((c) => ({ category: c })), ...(ce.data ?? []), ...(cr.data ?? [])].map((x) => String(x.category ?? "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr"));
+  const categories = effectiveCategories(settings.expenseCategories, [...(ce.data ?? []), ...(cr.data ?? [])].map((x) => String(x.category ?? "")));
   return {
     clients: (c.data ?? []).map((x) => ({ value: x.id as string, label: x.name as string })),
     projects: (p.data ?? []).map((x) => ({ value: x.id as string, label: x.name as string })),

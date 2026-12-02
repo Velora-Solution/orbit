@@ -5,10 +5,11 @@ import Link from "next/link";
 import { Download, Printer, Receipt, Repeat } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getRefOptions, getSettings } from "@/lib/session";
+import { CategoryManager } from "@/components/CategoryManager";
 import { EntityForm } from "@/components/EntityForm";
 import { PaymentButton } from "@/components/PaymentButton";
 import { paidByInvoice, isOpen } from "@/lib/billing";
-import { Empty, PageHeader, Stat, StatusBadge } from "@/components/ui";
+import { Card, Empty, PageHeader, Stat, StatusBadge } from "@/components/ui";
 import { daysAgo, fmtDate, money, todayIso } from "@/lib/format";
 import { monthlyEquivalent, nextDue } from "@/lib/recurring";
 import { tr } from "@/lib/i18n";
@@ -17,8 +18,8 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
   const { tab = "invoices" } = await searchParams;
   const s = await getSettings();
   const supabase = await createClient();
-  const refs = await getRefOptions();
-  const [inv, exp, rec, pay] = await Promise.all([
+  const [refs, inv, exp, rec, pay] = await Promise.all([
+    getRefOptions(),
     supabase.from("invoices").select("*, clients(name), projects(name)").order("created_at", { ascending: false }),
     supabase.from("expenses").select("*, projects(name)").order("spent_on", { ascending: false }),
     supabase.from("recurring_charges").select("*, projects(name)").order("created_at", { ascending: false }),
@@ -37,6 +38,12 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
   const spent = expenses.filter((e) => e.spent_on.startsWith(year)).reduce((a, e) => a + Number(e.amount), 0);
   const isExp = tab === "expenses";
   const isRec = tab === "recurring";
+  const isCat = tab === "categories";
+  const catRows = (refs.categories ?? []).map((name) => {
+    const ex = expenses.filter((e) => e.category === name);
+    const ch = recurring.filter((r) => r.category === name);
+    return { name, expenses: ex.length, charges: ch.length, total: money(ex.reduce((a, e) => a + Number(e.amount), 0), s.currency) };
+  });
 
   return (
     <>
@@ -46,8 +53,8 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
         actions={
           <>
             <Link href="/billing" className="btn"><Receipt size={15} /> Facturation</Link>
-            <a href={`/api/export?entity=${isRec ? "recurring_charges" : isExp ? "expenses" : "invoices"}`} className="btn"><Download size={15} /> Exporter en CSV</a>
-            <EntityForm entity={isRec ? "recurring_charges" : isExp ? "expenses" : "invoices"} refs={refs} defaults={isRec ? { start_date: today } : isExp ? {} : { issue_date: today, due_date: daysAgo(-s.paymentDays), tax_rate: s.defaultTax }} />
+            {!isCat && <a href={`/api/export?entity=${isRec ? "recurring_charges" : isExp ? "expenses" : "invoices"}`} className="btn"><Download size={15} /> Exporter en CSV</a>}
+            {!isCat && <EntityForm entity={isRec ? "recurring_charges" : isExp ? "expenses" : "invoices"} refs={refs} defaults={isRec ? { start_date: today } : isExp ? {} : { issue_date: today, due_date: daysAgo(-s.paymentDays), tax_rate: s.defaultTax }} />}
           </>
         }
       />
@@ -58,12 +65,17 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
         <Stat label="Résultat net" value={<span className={revenue - spent < 0 ? "text-bad" : "text-ok"}>{money(revenue - spent, s.currency)}</span>} />
       </div>
       <div className="pill mb-4 inline-flex p-1 text-sm">
-        {[["invoices", "Factures"], ["expenses", "Dépenses"], ["recurring", "Charges récurrentes"]].map(([k, l]) => (
+        {[["invoices", "Factures"], ["expenses", "Dépenses"], ["recurring", "Charges récurrentes"], ["categories", "Catégories"]].map(([k, l]) => (
           <Link key={k} href={`/finances?tab=${k}`} className={`rounded-full px-4 py-2 sm:px-5 ${k === tab || (k === "invoices" && !isExp && !isRec) ? "bg-white font-medium text-black" : "text-muted"}`}>{l}</Link>
         ))}
       </div>
 
-      {isRec ? (
+      {isCat ? (
+        <Card title="Catégories de dépenses et de charges">
+          <p className="mb-3 text-sm text-muted">Renommez une catégorie pour la mettre à jour partout, ou supprimez-la : ses dépenses sont alors reclassées dans la catégorie de votre choix. Pour en créer une, choisissez « ＋ Nouvelle catégorie… » en saisissant une dépense.</p>
+          <CategoryManager rows={catRows} all={refs.categories ?? []} />
+        </Card>
+      ) : isRec ? (
         <div className="grid gap-3 md:grid-cols-2">
           {recurring.length === 0 && <div className="md:col-span-2"><Empty>Aucune charge récurrente. Ajoutez vos abonnements, loyers, salaires ou licences : une dépense est créée automatiquement à chaque échéance.</Empty></div>}
           {recurring.map((r) => {

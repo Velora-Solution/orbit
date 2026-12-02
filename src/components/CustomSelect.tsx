@@ -8,7 +8,7 @@ const NEW = "__new__";
 /** Liste déroulante dont on peut ajouter une valeur (ex. nouvelle catégorie de dépense). */
 export function CustomSelect({ f, str, onChange, extra }: { f: Field; str: string; onChange: (v: unknown) => void; extra: string[] }) {
   const base = f.options!.map((o) => o.value);
-  const all = [...new Set([...base, ...extra, ...(str ? [str] : [])])];
+  const all = [...new Set([...(extra.length ? extra : base), ...(str && str !== NEW ? [str] : [])])];
   const [adding, setAdding] = useState(false);
   if (adding) {
     return (

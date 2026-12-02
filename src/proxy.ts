@@ -23,9 +23,9 @@ export async function proxy(request: NextRequest) {
     },
   );
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // getClaims valide le jeton localement (sans aller-retour réseau vers Supabase) et le rafraîchit s’il est expiré.
+  const { data: auth } = await supabase.auth.getClaims();
+  const user = auth?.claims ?? null;
 
   const path = request.nextUrl.pathname;
   const isAuthPage = path.startsWith("/login") || path.startsWith("/auth") || path.startsWith("/api/cron");

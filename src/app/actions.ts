@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isEntity, EXPENSE_CATEGORIES } from "@/lib/entities";
+import { effectiveCategories } from "@/lib/categories";
 import { insertRecord, updateRecord } from "@/lib/records";
 import { getSettings, parseSteps } from "@/lib/session";
 import { addPayment, addRefund, cancelInvoice as cancelInv, restoreInvoice as restoreInv, createTrancheInvoice, syncInvoice } from "@/lib/payments";
@@ -67,10 +68,47 @@ async function rememberCategories(supabase: Awaited<ReturnType<typeof createClie
   if (!clean.length) return;
   const { data } = await supabase.auth.getUser();
   const known = ((data.user?.user_metadata as Record<string, unknown> | undefined)?.expense_categories as string[] | undefined) ?? [];
-  const base = new Set<string>(EXPENSE_CATEGORIES);
-  const fresh = clean.filter((c) => !base.has(c) && !known.includes(c));
+  const list = known.length ? known : [...EXPENSE_CATEGORIES];
+  const fresh = clean.filter((c) => !list.includes(c));
   if (!fresh.length) return;
-  await supabase.auth.updateUser({ data: { expense_categories: [...known, ...fresh].slice(0, 100) } });
+  await supabase.auth.updateUser({ data: { expense_categories: [...list, ...fresh].slice(0, 100) } });
+}
+
+async function categoryList(supabase: Awaited<ReturnType<typeof createClient>>) {
+  const { data } = await supabase.auth.getUser();
+  const known = ((data.user?.user_metadata as Record<string, unknown> | undefined)?.expense_categories as string[] | undefined) ?? [];
+  const [e, r] = await Promise.all([supabase.from("expenses").select("category").limit(2000), supabase.from("recurring_charges").select("category").limit(500)]);
+  return effectiveCategories(known, [...(e.data ?? []), ...(r.data ?? [])].map((x) => String(x.category ?? "")));
+}
+
+/** Renomme une catégorie partout (dépenses et charges récurrentes). Si le nouveau nom existe déjà, les deux sont fusionnées. */
+export async function renameCategory(from: string, to: string): Promise<ActionResult> {
+  const name = to.trim().replace(/\s+/g, " ").slice(0, 60);
+  if (!name) return { error: "Le nom ne peut pas être vide." };
+  if (name === from) return { ok: true };
+  const supabase = await createClient();
+  const list = await categoryList(supabase);
+  const [e, r] = await Promise.all([supabase.from("expenses").update({ category: name }).eq("category", from), supabase.from("recurring_charges").update({ category: name }).eq("category", from)]);
+  if (e.error || r.error) return { error: (e.error ?? r.error)!.message };
+  const next = [...new Set(list.map((c) => (c === from ? name : c)))];
+  await supabase.auth.updateUser({ data: { expense_categories: next } });
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+/** Supprime une catégorie : ses dépenses et charges sont reclassées dans une autre catégorie (« Autre » par défaut). */
+export async function deleteCategory(name: string, moveTo = "Autre"): Promise<ActionResult> {
+  const target = moveTo.trim() || "Autre";
+  if (target === name) return { error: "Choisissez une autre catégorie de destination." };
+  const supabase = await createClient();
+  const list = await categoryList(supabase);
+  const [e, r] = await Promise.all([supabase.from("expenses").update({ category: target }).eq("category", name), supabase.from("recurring_charges").update({ category: target }).eq("category", name)]);
+  if (e.error || r.error) return { error: (e.error ?? r.error)!.message };
+  const next = list.filter((c) => c !== name);
+  if (!next.includes(target)) next.push(target);
+  await supabase.auth.updateUser({ data: { expense_categories: next } });
+  revalidatePath("/", "layout");
+  return { ok: true };
 }
 
 /** Enregistre plusieurs articles d’une même dépense (même date, projet et fournisseur). */

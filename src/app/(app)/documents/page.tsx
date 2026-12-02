@@ -15,17 +15,17 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
   const { tab = "contracts" } = await searchParams;
   const s = await getSettings();
   const supabase = await createClient();
-  const refs = await getRefOptions();
   const isQ = tab === "quotes";
-  const [{ data: invs }, { data: pays }] = await Promise.all([
+  const [refs, { data: invs }, { data: pays }, { data }] = await Promise.all([
+    getRefOptions(),
     supabase.from("invoices").select("id,number,amount,contract_id,schedule_index,due_date,status,kind"),
     supabase.from("payments").select("invoice_id,amount"),
+    isQ
+      ? supabase.from("quotes").select("*, clients(name), projects(name)").order("created_at", { ascending: false })
+      : supabase.from("contracts").select("*, clients(name), projects(name)").order("created_at", { ascending: false }),
   ]);
   const paid = paidByInvoice((pays ?? []) as { invoice_id: string; amount: number }[]);
   const invoices = (invs ?? []) as InvoiceLite[] & { number: string }[];
-  const { data } = isQ
-    ? await supabase.from("quotes").select("*, clients(name), projects(name)").order("created_at", { ascending: false })
-    : await supabase.from("contracts").select("*, clients(name), projects(name)").order("created_at", { ascending: false });
 
   return (
     <>

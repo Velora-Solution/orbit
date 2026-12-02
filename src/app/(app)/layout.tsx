@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { after } from "next/server";
 import { Shell, type Alert } from "@/components/Shell";
 import { createClient } from "@/lib/supabase/server";
 import { getSettings } from "@/lib/session";
@@ -6,19 +7,24 @@ import { generateRecurring } from "@/lib/recurring";
 import { generateRelances, sendPendingRelances } from "@/lib/relances";
 import { todayIso, daysAgo, fmtDate, money } from "@/lib/format";
 
+const lastHousekeeping = new Map<string, number>();
+
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const s = await getSettings();
   const supabase = await createClient();
-  try {
-    await generateRecurring(supabase);
-  } catch {
-    /* les charges récurrentes seront générées au prochain chargement */
-  }
-  try {
-    await generateRelances(supabase, s);
-    await sendPendingRelances(supabase, s);
-  } catch {
-    /* les relances seront préparées au prochain chargement */
+  // Tâches de fond (charges récurrentes, relances) : exécutées après l’envoi de la page, au plus toutes les 5 minutes.
+  const uid = s.userId;
+  if (Date.now() - (lastHousekeeping.get(uid) ?? 0) > 5 * 60_000) {
+    lastHousekeeping.set(uid, Date.now());
+    after(async () => {
+      try {
+        await generateRecurring(supabase);
+        await generateRelances(supabase, s);
+        await sendPendingRelances(supabase, s);
+      } catch {
+        /* sera retenté au prochain chargement */
+      }
+    });
   }
   const today = todayIso();
   const soon = daysAgo(-7);

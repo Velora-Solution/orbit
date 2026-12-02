@@ -12,8 +12,8 @@ import { money } from "@/lib/format";
 export default async function ClientsPage() {
   const s = await getSettings();
   const supabase = await createClient();
-  const refs = await getRefOptions();
-  const [{ data: clients }, { data: invoices }, { data: projects }, { data: pays }] = await Promise.all([
+  const [refs, { data: clients }, { data: invoices }, { data: projects }, { data: pays }] = await Promise.all([
+    getRefOptions(),
     supabase.from("clients").select("*").order("name"),
     supabase.from("invoices").select("id,client_id,amount,status").neq("status", "cancelled"),
     supabase.from("projects").select("client_id,status"),
