@@ -7,12 +7,12 @@ export default async function SettingsPage() {
   const s = await getSettings();
   return (
     <>
-      <PageHeader title="Settings" subtitle="Profile, currency and the business details printed on contracts and quotes." />
+      <PageHeader title="Paramètres" subtitle="Profil, devise et informations de votre entreprise imprimées sur les contrats et devis." />
       <Card className="max-w-2xl">
         <SettingsForm s={s} />
       </Card>
       <form action={logout} className="mt-4">
-        <button className="btn btn-danger">Sign out</button>
+        <button className="btn btn-danger">Se déconnecter</button>
       </form>
     </>
   );

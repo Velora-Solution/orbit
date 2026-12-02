@@ -4,17 +4,19 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { BarChart3, ChevronDown, ChevronLeft, ChevronRight, Minimize2, Maximize2, SendHorizontal, SlidersHorizontal, Sparkles } from "lucide-react";
 import { Delta } from "./ui";
-import { currencySymbol, iso } from "@/lib/format";
+import { iso, moneyInt, nb, short } from "@/lib/format";
+import { DOW_SHORT, MONTHS_SHORT, MONTHS_LONG } from "@/lib/i18n";
 
-const sym = (c: string) => currencySymbol(c);
-const fmtN = (n: number) => Math.round(n).toLocaleString("en-US");
+const amt = (n: number, c: string) => moneyInt(n, c);
 const parse = (s: string) => new Date(s + "T00:00:00");
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const DOW = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const MONTHS = MONTHS_SHORT;
+const DOW = DOW_SHORT;
 
 /* ------------------------------ Revenue ------------------------------ */
 
 type Period = "weekly" | "monthly" | "yearly" | "range";
+const PERIOD_LABEL: Record<Period, string> = { weekly: "Semaine", monthly: "Mois", yearly: "Année", range: "Période" };
+const periodLabel = (d: number) => (d === 365 ? "12 derniers mois" : `${d} derniers jours`);
 type Bucket = { label: string; value: number };
 
 function addDays(d: Date, n: number) {
@@ -87,16 +89,16 @@ export function RevenueCard({ paid, today, currency }: { paid: { d: string; a: n
   return (
     <section className="card p-5 sm:p-7">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <h2 className="text-2xl font-medium tracking-tight sm:text-3xl">Revenue</h2>
+        <h2 className="text-2xl font-medium tracking-tight sm:text-3xl">Chiffre d’affaires</h2>
         <div className="flex items-center gap-2">
           <div className="pill flex p-1 text-sm">
             {(["weekly", "monthly", "yearly", "range"] as Period[]).map((p) => (
               <button
                 key={p}
                 onClick={() => setPeriod(p)}
-                className={`rounded-full px-2.5 py-1.5 capitalize transition sm:px-4 ${period === p ? "bg-white font-medium text-black" : "text-muted hover:text-white"}`}
+                className={`rounded-full px-2.5 py-1.5 transition sm:px-4 ${period === p ? "bg-white font-medium text-black" : "text-muted hover:text-white"}`}
               >
-                {p}
+                {PERIOD_LABEL[p]}
               </button>
             ))}
           </div>
@@ -108,12 +110,11 @@ export function RevenueCard({ paid, today, currency }: { paid: { d: string; a: n
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <span className="text-4xl font-medium tracking-tight sm:text-5xl">
-          {sym(currency)} {fmtN(total)}
+          {amt(total, currency)}
         </span>
         <Delta value={delta} />
         <span className="text-sm text-muted">
-          vs {sym(currency)}
-          {fmtN(prevTotal)} last period
+          vs {amt(prevTotal, currency)} période précédente
         </span>
       </div>
 
@@ -121,7 +122,7 @@ export function RevenueCard({ paid, today, currency }: { paid: { d: string; a: n
         <div className="flex h-72 flex-col-reverse justify-between pb-8 text-xs text-muted sm:h-80">
           {ticks.map((tk) => (
             <span key={tk} className="leading-none">
-              {tk >= 1000 ? fmtN(tk) : Math.round(tk)}
+              {short(tk)}
             </span>
           ))}
         </div>
@@ -150,14 +151,13 @@ export function RevenueCard({ paid, today, currency }: { paid: { d: string; a: n
                       {!isSel && <span className="absolute left-1/2 top-2 h-[3px] w-1/2 -translate-x-1/2 rounded-full bg-white/70" />}
                       {isSel && b.value > 0 && !dense && (
                         <span className="absolute inset-x-0 bottom-3 hidden text-center text-[11px] font-medium text-white sm:block sm:text-xs">
-                          {sym(currency)}
-                          {fmtN(b.value)}
+                          {short(b.value)}
                         </span>
                       )}
                     </div>
                     {isSel && (
                       <div className="absolute left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#2b3b57] px-2.5 py-1 text-[11px] font-medium text-white shadow-lg" style={{ bottom: `calc(${h * 0.88}% - 6px)` }}>
-                        {dense ? `${sym(currency)}${fmtN(b.value)}` : d === null ? "new" : `${d >= 0 ? "▲ +" : "▼ "}${Math.round(d)}%`}
+                        {dense ? short(b.value) : d === null ? "nouveau" : `${d >= 0 ? "▲ +" : "▼ "}${Math.round(d)}%`}
                       </div>
                     )}
                   </div>
@@ -206,12 +206,12 @@ export function CalendarCard({ events, today, currency, dueTotal }: { events: Ca
   return (
     <section className="card flex flex-col p-5 sm:p-6">
       <div className="flex items-center justify-between">
-        <button onClick={() => shift(-1)} className="pill grid h-10 w-10 place-items-center hover:bg-white/10" aria-label="Previous month"><ChevronLeft size={16} /></button>
-        <span className="text-lg">{first.toLocaleString("en-US", { month: "long" })}, {view.y}</span>
-        <button onClick={() => shift(1)} className="pill grid h-10 w-10 place-items-center hover:bg-white/10" aria-label="Next month"><ChevronRight size={16} /></button>
+        <button onClick={() => shift(-1)} className="pill grid h-10 w-10 place-items-center hover:bg-white/10" aria-label="Mois précédent"><ChevronLeft size={16} /></button>
+        <span className="text-lg"><span className="capitalize">{MONTHS_LONG[view.m]}</span> {view.y}</span>
+        <button onClick={() => shift(1)} className="pill grid h-10 w-10 place-items-center hover:bg-white/10" aria-label="Mois suivant"><ChevronRight size={16} /></button>
       </div>
       <div className="mt-5 grid grid-cols-7 gap-1.5 text-center text-sm">
-        {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => (
+        {["L", "M", "M", "J", "V", "S", "D"].map((d, i) => (
           <div key={i} className="pb-1 text-muted">{d}</div>
         ))}
         {cells.map((c) =>
@@ -236,16 +236,16 @@ export function CalendarCard({ events, today, currency, dueTotal }: { events: Ca
         <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-white/10"><BarChart3 size={20} /></span>
         <div className="min-w-0">
           <div className="flex items-start gap-2">
-            <span className="truncate text-3xl font-medium tracking-tight sm:text-4xl">{sym(currency)}{fmtN(due)}</span>
+            <span className="truncate text-3xl font-medium tracking-tight sm:text-4xl">{amt(due, currency)}</span>
           </div>
-          <div className="text-xs text-muted">invoices due this month</div>
+          <div className="text-xs text-muted">factures à échéance ce mois-ci</div>
         </div>
       </div>
 
       <div className="mt-3 min-h-10 space-y-1.5 text-sm">
-        <div className="text-xs text-muted">{parse(selected).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}</div>
+        <div className="text-xs text-muted">{parse(selected).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}</div>
         {dayEvents.length === 0 ? (
-          <div className="text-muted">Nothing scheduled.</div>
+          <div className="text-muted">Rien de prévu ce jour-là.</div>
         ) : (
           dayEvents.slice(0, 4).map((e, i) => (
             <div key={i} className="flex items-center gap-2">
@@ -262,15 +262,15 @@ export function CalendarCard({ events, today, currency, dueTotal }: { events: Ca
 /* ------------------------------ Spending ------------------------------ */
 
 const CAT_COLORS: Record<string, string> = {
-  Activity: "#ff8a2a",
-  Meals: "#3ecf8e",
-  "Office supplies": "#f5c518",
-  Rewards: "#5c9bff",
-  "Internet&Telephone": "#a78bfa",
-  Software: "#2dd4bf",
+  "Activité": "#ff8a2a",
+  Repas: "#3ecf8e",
+  "Fournitures de bureau": "#f5c518",
+  "Récompenses": "#5c9bff",
+  "Internet et téléphone": "#a78bfa",
+  Logiciels: "#2dd4bf",
   Transport: "#f472b6",
-  Salaries: "#fb7185",
-  Other: "#3a3a3d",
+  Salaires: "#fb7185",
+  Autre: "#3a3a3d",
 };
 
 export function SpendingCard({ expenses, today, currency }: { expenses: { d: string; a: number; c: string }[]; today: string; currency: string }) {
@@ -301,10 +301,10 @@ export function SpendingCard({ expenses, today, currency }: { expenses: { d: str
   return (
     <section className="card flex flex-col p-5 sm:p-6">
       <div className="flex items-start justify-between">
-        <h2 className="text-2xl font-medium tracking-tight sm:text-3xl">Spending</h2>
+        <h2 className="text-2xl font-medium tracking-tight sm:text-3xl">Dépenses</h2>
         <div className="relative">
           <button onClick={() => setOpen((o) => !o)} className="pill flex items-center gap-2 px-4 py-2.5 text-sm">
-            Last {days === 365 ? "year" : `${days} days`} <ChevronDown size={14} />
+            {periodLabel(days)} <ChevronDown size={14} />
           </button>
           {open && (
             <>
@@ -312,7 +312,7 @@ export function SpendingCard({ expenses, today, currency }: { expenses: { d: str
               <div className="card absolute right-0 z-30 mt-2 w-40 bg-[#121214] p-1.5 text-sm shadow-xl">
                 {[7, 30, 90, 365].map((d) => (
                   <button key={d} onClick={() => { setDays(d); setOpen(false); }} className="block w-full rounded-xl px-3 py-2 text-left hover:bg-white/10">
-                    Last {d === 365 ? "year" : `${d} days`}
+                    {periodLabel(d)}
                   </button>
                 ))}
               </div>
@@ -345,14 +345,14 @@ export function SpendingCard({ expenses, today, currency }: { expenses: { d: str
           </svg>
           <div className="pointer-events-none absolute inset-0 grid place-items-center text-center">
             <div>
-              <div className="text-2xl font-medium tracking-tight sm:text-3xl">{sym(currency)}{fmtN(total)}</div>
+              <div className="text-lg font-medium tracking-tight sm:text-xl">{amt(total, currency)}</div>
               <div className="text-sm text-muted">Total</div>
             </div>
           </div>
           {hov && (
             <div className="absolute -top-1 right-0 rounded-xl bg-[#26262a] px-3 py-1.5 text-xs shadow-lg">
               <span className="mr-1.5 inline-block h-2 w-2 rounded-full" style={{ background: CAT_COLORS[hov.name] ?? "#888" }} />
-              {sym(currency)}{fmtN(hov.value)} ({Math.round((hov.value / total) * 100)}%)
+              {amt(hov.value, currency)} ({Math.round((hov.value / total) * 100)}%)
             </div>
           )}
         </div>
@@ -369,8 +369,8 @@ export function SpendingCard({ expenses, today, currency }: { expenses: { d: str
       <div className="inner mt-5 flex items-start gap-3 p-4 text-sm text-muted">
         <Sparkles size={16} className="mt-0.5 shrink-0" />
         {total === 0
-          ? "No expenses recorded for this period yet."
-          : `Most expenses come from ${top.join(" and ")}${top.length ? "" : ""}${cats.length > 2 ? `, followed by ${cats[2].name}` : ""}.`}
+          ? "Aucune dépense enregistrée sur cette période."
+          : `L’essentiel des dépenses provient de « ${top.join(" » et « ")} »${cats.length > 2 ? `, suivi de « ${cats[2].name} »` : ""}.`}
       </div>
     </section>
   );
@@ -395,20 +395,20 @@ export function AICard({
   return (
     <section className="card flex flex-col p-5 sm:p-6">
       <div className="flex items-center justify-between">
-        <h2 className="flex items-center gap-2 text-2xl font-medium tracking-tight sm:text-3xl">
-          <Sparkles size={22} className="text-accent" /> How can I help you?
+        <h2 className="flex items-center gap-2 text-xl font-medium tracking-tight sm:text-2xl">
+          <Sparkles size={20} className="shrink-0 text-accent" /> Comment puis-je vous aider ?
         </h2>
-        <button onClick={() => setMin((m) => !m)} className="pill grid h-10 w-10 shrink-0 place-items-center hover:bg-white/10" aria-label="Toggle summary">
+        <button onClick={() => setMin((m) => !m)} className="pill grid h-10 w-10 shrink-0 place-items-center hover:bg-white/10" aria-label="Réduire ou agrandir le résumé">
           {min ? <Maximize2 size={15} /> : <Minimize2 size={15} />}
         </button>
       </div>
       {!min && (
         <>
           <div className="mt-5">
-            <div className="mb-2 font-medium">AI Summary</div>
+            <div className="mb-2 font-medium">Résumé de l’assistant</div>
             <p className="line-clamp-4 text-sm leading-relaxed text-muted">
               {summary}{" "}
-              <a href="/assistant?q=Give me a detailed summary of my current situation" className="text-accent">Read more</a>
+              <a href="/assistant?q=Fais%20un%20r%C3%A9sum%C3%A9%20d%C3%A9taill%C3%A9%20de%20ma%20situation" className="text-accent">Lire la suite</a>
             </p>
           </div>
           <div className="mt-4 grid grid-cols-2 gap-3">
@@ -432,8 +432,8 @@ export function AICard({
           router.push(`/assistant${q.trim() ? `?q=${encodeURIComponent(q.trim())}` : ""}`);
         }}
       >
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ask me anything…" className="w-full bg-transparent py-2 text-sm outline-none placeholder:text-muted" />
-        <button className="grid h-10 w-10 shrink-0 place-items-center rounded-full hover:bg-white/10" aria-label="Send"><SendHorizontal size={17} /></button>
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Posez-moi une question…" className="w-full bg-transparent py-2 text-sm outline-none placeholder:text-muted" />
+        <button className="grid h-10 w-10 shrink-0 place-items-center rounded-full hover:bg-white/10" aria-label="Envoyer"><SendHorizontal size={17} /></button>
       </form>
     </section>
   );

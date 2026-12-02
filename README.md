@@ -2,26 +2,24 @@
 
 Personal command center for freelancers / small studios: **projects with automatic progress**, **clients**, **contracts & proforma quotes**, **finances** (invoices, deposits, expenses) and an **AI assistant** that can read/modify your data, export it and search the web.
 
-Stack: Next.js 16 (App Router) · Supabase (Postgres + Auth + RLS) · Tailwind CSS 4 · Anthropic API · Vercel.
+Stack : Next.js 16 (App Router) · Supabase (Postgres + Auth + RLS) · Tailwind CSS 4 · Vercel. Interface en français, devise par défaut : Ariary (Ar).
 
-## Features
-- Email/password login (Supabase Auth); every table is protected by Row Level Security (each user only sees their own rows).
-- **Projects**: deadlines, budget, tasks with weight → progress % is computed automatically (done = 100%, doing = 50%).
-- **Clients**: contact details, projects, contracts, quotes, invoices, outstanding balance.
-- **Contracts** (total, deposit/acompte, signed & delivery dates, terms) and **quotes / devis proforma** (line items, tax) with print-to-PDF pages.
-- **Finances**: invoices (deposit / balance / full), expenses by category, payment score, revenue chart, spending donut, CSV export.
-- **Assistant** (`/assistant`): chat with tool use over all your data (summaries, spending analysis, create/update/delete with confirmation, CSV export links) + live web search.
-- Responsive: sidebar on desktop, bottom navigation on mobile.
+## Fonctionnalités
+- Connexion par e-mail / mot de passe (Supabase Auth) ; chaque table est protégée par RLS (chacun ne voit que ses données).
+- **Projets** : échéances, budget, tâches pondérées → l’avancement est calculé automatiquement.
+- **Clients** : coordonnées, projets, contrats, devis, factures, solde restant dû.
+- **Contrats** (acompte, dates de signature et de livraison) et **devis proforma**, imprimables en PDF.
+- **Finances** : factures (acompte / solde), dépenses par catégorie, score de paiement, graphiques, export CSV, rapport PDF (`/print/rapport`).
+- **Assistant intégré** (`/assistant`) : moteur de langage naturel en français exécuté dans l’application, sans API externe ni clé. Il lit toutes vos données (synthèses, analyse des dépenses, chiffre d’affaires, rentabilité, retards), crée / modifie / supprime avec confirmation, exporte, et fait des recherches web (Wikipédia / DuckDuckGo, sans clé).
+- Responsive : barre latérale sur ordinateur, navigation en bas sur mobile.
 
-## Environment variables
-| Name | Purpose |
+## Variables d’environnement
+| Nom | Rôle |
 |---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable (anon) key |
-| `ANTHROPIC_API_KEY` | Enables the assistant (server-side only) |
-| `ANTHROPIC_MODEL` | Optional, defaults to `claude-opus-5-5` |
+| `NEXT_PUBLIC_SUPABASE_URL` | URL du projet Supabase |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Clé publique (anon) Supabase |
 
-## Develop
+## Développement
 ```bash
 npm install
 cp .env.example .env.local   # fill in the values

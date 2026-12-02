@@ -20,17 +20,17 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
   return (
     <>
       <PageHeader
-        title="Contracts & quotes"
-        subtitle="Contracts with deposit and delivery dates, and proforma quotes (devis)."
+        title="Contrats et devis"
+        subtitle="Contrats avec acompte et dates de livraison, et devis proforma."
         actions={<EntityForm entity={isQ ? "quotes" : "contracts"} refs={refs} />}
       />
       <div className="pill mb-4 inline-flex p-1 text-sm">
-        {[["contracts", "Contracts"], ["quotes", "Quotes (devis)"]].map(([k, l]) => (
+        {[["contracts", "Contrats"], ["quotes", "Devis"]].map(([k, l]) => (
           <Link key={k} href={`/documents?tab=${k}`} className={`rounded-full px-5 py-2 ${(k === "quotes") === isQ ? "bg-white font-medium text-black" : "text-muted"}`}>{l}</Link>
         ))}
       </div>
       {(data ?? []).length === 0 ? (
-        <Empty>Nothing here yet.</Empty>
+        <Empty>Rien pour le moment.</Empty>
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {(data ?? []).map((d) => {
@@ -48,18 +48,18 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
                 {isQ ? (
                   <div className="mt-4 text-sm">
                     <div className="text-2xl font-medium">{money(quoteTotals(d.items as LineItem[], d.tax_rate).total, s.currency)}</div>
-                    <div className="text-xs text-muted">Issued {fmtDate(d.issue_date)} · valid until {fmtDate(d.valid_until)}</div>
+                    <div className="text-xs text-muted">Émis le {fmtDate(d.issue_date)} · valable jusqu’au {fmtDate(d.valid_until)}</div>
                   </div>
                 ) : (
                   <div className="mt-4 grid grid-cols-3 gap-2 text-xs text-muted">
                     <div><div className="text-base text-white">{money(d.total_amount, s.currency)}</div>total</div>
-                    <div><div className="text-base text-white">{money(d.deposit_amount, s.currency)}</div>deposit {d.deposit_paid ? "✓" : "…"}</div>
-                    <div><div className="text-base text-white">{fmtDate(d.delivery_date)}</div>delivery</div>
+                    <div><div className="text-base text-white">{money(d.deposit_amount, s.currency)}</div>acompte {d.deposit_paid ? "✓" : "…"}</div>
+                    <div><div className="text-base text-white">{fmtDate(d.delivery_date)}</div>livraison</div>
                   </div>
                 )}
                 <div className="mt-4 flex items-center gap-2">
                   <EntityForm entity={isQ ? "quotes" : "contracts"} record={d} refs={refs} variant="ghost" />
-                  <Link href={`/print/${isQ ? "quote" : "contract"}/${d.id}`} className="btn"><Printer size={15} /> Print / PDF</Link>
+                  <Link href={`/print/${isQ ? "quote" : "contract"}/${d.id}`} className="btn"><Printer size={15} /> Imprimer / PDF</Link>
                 </div>
               </div>
             );

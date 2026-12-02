@@ -25,15 +25,15 @@ export function TaskList({ tasks, refs }: { tasks: TaskRow[]; refs: RefOptions }
             <button
               onClick={() => start(async () => { await setTaskStatus(t.id, next(t.status) as "todo" | "doing" | "done"); router.refresh(); })}
               className={`grid h-8 w-8 shrink-0 place-items-center rounded-full border border-line transition hover:bg-white/10 ${t.status === "done" ? "bg-ok text-black" : t.status === "doing" ? "text-accent" : "text-muted"}`}
-              title="Click to change status (todo → doing → done)"
-              aria-label="Change status"
+              title="Cliquer pour changer le statut (à faire → en cours → terminé)"
+              aria-label="Changer le statut"
             >
               {t.status === "done" ? <Check size={16} /> : t.status === "doing" ? <CircleDot size={16} /> : <Circle size={16} />}
             </button>
             <div className="min-w-0 flex-1">
               <div className={`truncate text-sm ${t.status === "done" ? "text-muted line-through" : ""}`}>{t.title}</div>
               <div className={`text-xs ${late ? "text-bad" : "text-muted"}`}>
-                {t.due_date ? `Due ${fmtDate(t.due_date)}` : "No deadline"} · weight {t.weight}
+                {t.due_date ? `Échéance ${fmtDate(t.due_date)}` : "Sans échéance"} · poids {t.weight}
               </div>
             </div>
             <span className="hidden sm:block"><StatusBadge status={t.priority} /></span>

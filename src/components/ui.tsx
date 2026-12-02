@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { tr } from "@/lib/i18n";
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
   return <section className={`card p-5 sm:p-6 ${className}`}>{children}</section>;
@@ -40,9 +41,9 @@ const DOT: Record<string, string> = {
 
 export function StatusBadge({ status }: { status: string }) {
   return (
-    <span className="inline-flex items-center gap-2 rounded-full bg-white/[0.07] px-3 py-1 text-xs font-medium capitalize">
+    <span className="inline-flex items-center gap-2 rounded-full bg-white/[0.07] px-3 py-1 text-xs font-medium">
       <span className={`h-2 w-2 rounded-full ${DOT[status] ?? "bg-muted"}`} />
-      {status}
+      {tr(status)}
     </span>
   );
 }
@@ -56,7 +57,7 @@ export function Delta({ value, className = "" }: { value: number | null; classNa
         up ? "bg-ok text-black" : "bg-bad text-black"
       } ${className}`}
     >
-      {up ? "▲" : "▼"} {Math.abs(value).toFixed(1)}%
+      {up ? "▲" : "▼"} {Math.abs(value).toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %
     </span>
   );
 }

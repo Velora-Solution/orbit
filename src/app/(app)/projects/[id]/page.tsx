@@ -33,7 +33,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
 
   return (
     <>
-      <Link href="/projects" className="mb-3 inline-flex items-center gap-1 text-sm text-muted hover:text-white"><ChevronLeft size={16} /> Projects</Link>
+      <Link href="/projects" className="mb-3 inline-flex items-center gap-1 text-sm text-muted hover:text-white"><ChevronLeft size={16} /> Projets</Link>
       <Card className="mb-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
@@ -42,60 +42,60 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
               <StatusBadge status={project.status} />
             </div>
             <p className="mt-1 text-sm text-muted">
-              {client ? <Link href={`/clients/${client.id}`} className="hover:text-white">{client.name}</Link> : "No client"} ·{" "}
-              {project.start_date ? fmtDate(project.start_date) : "—"} → {project.deadline ? `${fmtDate(project.deadline)} (${relativeDays(project.deadline)})` : "no deadline"}
+              {client ? <Link href={`/clients/${client.id}`} className="hover:text-white">{client.name}</Link> : "Sans client"} ·{" "}
+              {project.start_date ? fmtDate(project.start_date) : "—"} → {project.deadline ? `${fmtDate(project.deadline)} (${relativeDays(project.deadline)})` : "sans échéance"}
             </p>
             {project.description && <p className="mt-3 max-w-2xl text-sm text-muted">{project.description}</p>}
           </div>
           <EntityForm entity="projects" record={project} refs={refs} variant="ghost" />
         </div>
         <div className="mt-6 flex items-end justify-between">
-          <span className="text-5xl font-medium tracking-tight">{pct}%</span>
-          <span className="text-sm text-muted">{t.filter((x) => x.status === "done").length} of {t.length} tasks done</span>
+          <span className="text-5xl font-medium tracking-tight">{pct} %</span>
+          <span className="text-sm text-muted">{t.filter((x) => x.status === "done").length} tâche(s) terminée(s) sur {t.length}</span>
         </div>
         <div className="mt-3"><ProgressBar value={pct} height="h-3" /></div>
       </Card>
 
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Budget" value={money(project.budget, s.currency)} />
-        <Stat label="Invoiced" value={money(invoiced, s.currency)} hint={`${money(received, s.currency)} received`} />
-        <Stat label="Expenses" value={money(spent, s.currency)} />
-        <Stat label="Margin" value={money(received - spent, s.currency)} hint="received − expenses" />
+        <Stat label="Facturé" value={money(invoiced, s.currency)} hint={`${money(received, s.currency)} encaissé`} />
+        <Stat label="Dépenses" value={money(spent, s.currency)} />
+        <Stat label="Marge" value={money(received - spent, s.currency)} hint="encaissé − dépenses" />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
         <Card>
           <div className="mb-2 flex items-center justify-between">
-            <h3 className="text-xl font-medium">Tasks</h3>
+            <h3 className="text-xl font-medium">Tâches</h3>
             <EntityForm entity="tasks" refs={refs} defaults={{ project_id: id }} variant="add" />
           </div>
-          {t.length === 0 ? <Empty>Add tasks — the progress above updates automatically.</Empty> : <TaskList tasks={t} refs={refs} />}
+          {t.length === 0 ? <Empty>Ajoutez des tâches : l’avancement ci-dessus se met à jour automatiquement.</Empty> : <TaskList tasks={t} refs={refs} />}
         </Card>
 
         <div className="space-y-4">
           <Card>
             <div className="mb-2 flex items-center justify-between">
-              <h3 className="text-xl font-medium">Contract</h3>
+              <h3 className="text-xl font-medium">Contrat</h3>
               <EntityForm entity="contracts" refs={refs} defaults={{ project_id: id, client_id: client?.id }} variant="add" />
             </div>
-            {(contracts.data ?? []).length === 0 && <p className="text-sm text-muted">No contract yet.</p>}
+            {(contracts.data ?? []).length === 0 && <p className="text-sm text-muted">Aucun contrat.</p>}
             {(contracts.data ?? []).map((c) => (
               <div key={c.id} className="inner mt-2 p-3 text-sm">
                 <div className="flex items-center justify-between"><span className="font-medium">{c.title}</span><StatusBadge status={c.status} /></div>
                 <div className="mt-1 text-xs text-muted">
-                  {money(c.total_amount, s.currency)} · deposit {money(c.deposit_amount, s.currency)} {c.deposit_paid ? "(received)" : "(pending)"} · delivery {fmtDate(c.delivery_date)}
+                  {money(c.total_amount, s.currency)} · acompte {money(c.deposit_amount, s.currency)} {c.deposit_paid ? "(reçu)" : "(en attente)"} · livraison {fmtDate(c.delivery_date)}
                 </div>
-                <Link href={`/print/contract/${c.id}`} className="mt-1 inline-block text-xs text-accent">Open printable contract</Link>
+                <Link href={`/print/contract/${c.id}`} className="mt-1 inline-block text-xs text-accent">Ouvrir le contrat imprimable</Link>
               </div>
             ))}
           </Card>
 
           <Card>
             <div className="mb-2 flex items-center justify-between">
-              <h3 className="text-xl font-medium">Invoices</h3>
+              <h3 className="text-xl font-medium">Factures</h3>
               <EntityForm entity="invoices" refs={refs} defaults={{ project_id: id, client_id: client?.id }} variant="add" />
             </div>
-            {(invoices.data ?? []).length === 0 && <p className="text-sm text-muted">No invoices yet.</p>}
+            {(invoices.data ?? []).length === 0 && <p className="text-sm text-muted">Aucune facture.</p>}
             <ul className="divide-y divide-line text-sm">
               {(invoices.data ?? []).map((i) => (
                 <li key={i.id} className="flex items-center justify-between gap-2 py-2.5">
@@ -108,10 +108,10 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
 
           <Card>
             <div className="mb-2 flex items-center justify-between">
-              <h3 className="text-xl font-medium">Expenses</h3>
+              <h3 className="text-xl font-medium">Dépenses</h3>
               <EntityForm entity="expenses" refs={refs} defaults={{ project_id: id }} variant="add" />
             </div>
-            {(expenses.data ?? []).length === 0 && <p className="text-sm text-muted">No expenses yet.</p>}
+            {(expenses.data ?? []).length === 0 && <p className="text-sm text-muted">Aucune dépense.</p>}
             <ul className="divide-y divide-line text-sm">
               {(expenses.data ?? []).map((e) => (
                 <li key={e.id} className="flex items-center justify-between gap-2 py-2.5">

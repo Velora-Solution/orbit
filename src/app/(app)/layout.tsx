@@ -25,19 +25,19 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const alerts: Alert[] = [
     ...(tasks.data ?? []).map((t) => ({
       id: "t" + t.id,
-      text: `Task overdue: ${t.title} (${fmtDate(t.due_date)})`,
+      text: `Tâche en retard : ${t.title} (${fmtDate(t.due_date)})`,
       href: `/projects/${t.project_id}`,
       tone: "bad" as const,
     })),
     ...(invoices.data ?? []).map((i) => ({
       id: "i" + i.id,
-      text: `Invoice ${i.number} overdue — ${money(i.amount, s.currency)}`,
+      text: `Facture ${i.number} en retard — ${money(i.amount, s.currency)}`,
       href: "/finances",
       tone: "bad" as const,
     })),
     ...(projects.data ?? []).map((p) => ({
       id: "p" + p.id,
-      text: `Deadline soon: ${p.name} (${fmtDate(p.deadline)})`,
+      text: `Échéance proche : ${p.name} (${fmtDate(p.deadline)})`,
       href: `/projects/${p.id}`,
       tone: "warn" as const,
     })),

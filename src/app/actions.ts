@@ -29,12 +29,12 @@ export async function signup(_: ActionResult, formData: FormData): Promise<Actio
     password: String(formData.get("password") ?? ""),
     options: {
       emailRedirectTo: `${proto}://${host}/auth/callback`,
-      data: { full_name: String(formData.get("name") ?? ""), currency: "USD" },
+      data: { full_name: String(formData.get("name") ?? ""), currency: "MGA" },
     },
   });
   if (error) return { error: error.message };
   if (data.session) redirect("/");
-  return { ok: true, message: "Account created. Check your email to confirm your address, then sign in." };
+  return { ok: true, message: "Compte créé. Vérifiez votre boîte e-mail pour confirmer votre adresse, puis connectez-vous." };
 }
 
 export async function logout() {
@@ -48,7 +48,7 @@ export async function saveRow(
   id: string | null,
   values: Record<string, unknown>,
 ): Promise<ActionResult> {
-  if (!isEntity(entity)) return { error: "Unknown entity" };
+  if (!isEntity(entity)) return { error: "Entité inconnue" };
   const supabase = await createClient();
   const res = id ? await updateRecord(supabase, entity, id, values) : await insertRecord(supabase, entity, values);
   if (res.error) return { error: res.error.message };
@@ -57,7 +57,7 @@ export async function saveRow(
 }
 
 export async function deleteRow(entity: string, id: string): Promise<ActionResult> {
-  if (!isEntity(entity)) return { error: "Unknown entity" };
+  if (!isEntity(entity)) return { error: "Entité inconnue" };
   const supabase = await createClient();
   const { error } = await supabase.from(entity).delete().eq("id", id);
   if (error) return { error: error.message };
@@ -92,7 +92,7 @@ export async function updateSettings(_: ActionResult, formData: FormData): Promi
   const { error } = await supabase.auth.updateUser({
     data: {
       full_name: String(formData.get("full_name") ?? ""),
-      currency: String(formData.get("currency") ?? "USD"),
+      currency: String(formData.get("currency") ?? "MGA"),
       business_name: String(formData.get("business_name") ?? ""),
       business_address: String(formData.get("business_address") ?? ""),
       business_contact: String(formData.get("business_contact") ?? ""),
@@ -100,7 +100,7 @@ export async function updateSettings(_: ActionResult, formData: FormData): Promi
   });
   if (error) return { error: error.message };
   revalidatePath("/", "layout");
-  return { ok: true, message: "Saved" };
+  return { ok: true, message: "Enregistré" };
 }
 
 export async function saveChatMessage(role: "user" | "assistant", content: string) {

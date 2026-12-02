@@ -56,7 +56,7 @@ export function EntityForm({ entity, record, refs = {}, defaults = {}, label, va
   };
 
   const remove = () => {
-    if (!record?.id || !confirm(`Delete this ${cfg.singular.toLowerCase()}?`)) return;
+    if (!record?.id || !confirm(`Supprimer ce ${cfg.singular.toLowerCase()} ? Cette action est définitive.`)) return;
     start(async () => {
       const res = await deleteRow(entity, record.id as string);
       if (res.error) return setError(res.error);
@@ -67,11 +67,11 @@ export function EntityForm({ entity, record, refs = {}, defaults = {}, label, va
 
   const trigger =
     variant === "add" ? (
-      <button onClick={() => { setValues(initial()); setOpen(true); }} className="pill grid h-10 w-10 place-items-center hover:bg-white/10" aria-label={`New ${cfg.singular}`}>
+      <button onClick={() => { setValues(initial()); setOpen(true); }} className="pill grid h-10 w-10 place-items-center hover:bg-white/10" aria-label={`Nouveau ${cfg.singular}`}>
         <Plus size={18} />
       </button>
     ) : variant === "icon" ? (
-      <button onClick={() => { setValues(initial()); setOpen(true); }} className="pill grid h-8 w-8 place-items-center text-muted hover:bg-white/10 hover:text-white" aria-label="Edit">
+      <button onClick={() => { setValues(initial()); setOpen(true); }} className="pill grid h-8 w-8 place-items-center text-muted hover:bg-white/10 hover:text-white" aria-label="Modifier">
         <Pencil size={14} />
       </button>
     ) : (
@@ -80,14 +80,14 @@ export function EntityForm({ entity, record, refs = {}, defaults = {}, label, va
         className={`btn ${variant === "primary" ? "btn-primary" : ""}`}
       >
         {editing ? <Pencil size={15} /> : <Plus size={16} />}
-        {label ?? (editing ? "Edit" : `New ${cfg.singular.toLowerCase()}`)}
+        {label ?? (editing ? "Modifier" : `Nouveau ${cfg.singular.toLowerCase()}`)}
       </button>
     );
 
   return (
     <>
       {trigger}
-      <Modal open={open} onClose={() => setOpen(false)} title={`${editing ? "Edit" : "New"} ${cfg.singular.toLowerCase()}`}>
+      <Modal open={open} onClose={() => setOpen(false)} title={`${editing ? "Modifier" : "Nouveau"} ${cfg.singular.toLowerCase()}`}>
         <form onSubmit={submit} className="grid grid-cols-2 gap-3">
           {cfg.fields.map((f) => (
             <div key={f.name} className={f.half ? "col-span-2 sm:col-span-1" : "col-span-2"}>
@@ -99,13 +99,13 @@ export function EntityForm({ entity, record, refs = {}, defaults = {}, label, va
           <div className="col-span-2 mt-2 flex items-center justify-between gap-2">
             {editing && allowDelete !== false ? (
               <button type="button" onClick={remove} className="btn btn-danger" disabled={pending}>
-                <Trash2 size={15} /> Delete
+                <Trash2 size={15} /> Supprimer
               </button>
             ) : (
               <span />
             )}
             <button type="submit" className="btn btn-primary" disabled={pending}>
-              {pending ? "Saving…" : "Save"}
+              {pending ? "Enregistrement…" : "Enregistrer"}
             </button>
           </div>
         </form>
@@ -135,7 +135,7 @@ function FieldInput({ f, value, onChange, refs }: { f: Field; value: unknown; on
       const list = (f.ref && refs[f.ref]) || [];
       return (
         <select className="field" value={str} onChange={(e) => onChange(e.target.value)} required={f.required}>
-          <option value="">— none —</option>
+          <option value="">— aucun —</option>
           {list.map((o) => (
             <option key={o.value} value={o.value}>{o.label}</option>
           ))}
@@ -162,16 +162,16 @@ function ItemsEditor({ items, onChange }: { items: LineItem[]; onChange: (v: Lin
     <div className="space-y-2">
       {items.map((it, i) => (
         <div key={i} className="grid grid-cols-[1fr_64px_96px_32px] items-center gap-2">
-          <input className="field" placeholder="Description" value={it.description} onChange={(e) => upd(i, { description: e.target.value })} />
-          <input className="field px-2" type="number" step="any" placeholder="Qty" value={it.qty} onChange={(e) => upd(i, { qty: Number(e.target.value) })} />
-          <input className="field px-2" type="number" step="any" placeholder="Price" value={it.price} onChange={(e) => upd(i, { price: Number(e.target.value) })} />
-          <button type="button" onClick={() => onChange(items.filter((_, k) => k !== i))} className="grid h-8 w-8 place-items-center rounded-full text-muted hover:bg-white/10 hover:text-bad" aria-label="Remove line">
+          <input className="field" placeholder="Désignation" value={it.description} onChange={(e) => upd(i, { description: e.target.value })} />
+          <input className="field px-2" type="number" step="any" placeholder="Qté" value={it.qty} onChange={(e) => upd(i, { qty: Number(e.target.value) })} />
+          <input className="field px-2" type="number" step="any" placeholder="Prix" value={it.price} onChange={(e) => upd(i, { price: Number(e.target.value) })} />
+          <button type="button" onClick={() => onChange(items.filter((_, k) => k !== i))} className="grid h-8 w-8 place-items-center rounded-full text-muted hover:bg-white/10 hover:text-bad" aria-label="Supprimer la ligne">
             <Trash2 size={14} />
           </button>
         </div>
       ))}
       <button type="button" className="btn" onClick={() => onChange([...items, { description: "", qty: 1, price: 0 }])}>
-        <Plus size={14} /> Add line
+        <Plus size={14} /> Ajouter une ligne
       </button>
     </div>
   );

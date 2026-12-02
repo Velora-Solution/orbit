@@ -38,16 +38,10 @@ html {
 }
 
 body {
-  background: radial-gradient(1200px 600px at 50% -10%, #2a2a2d 0%, #161617 45%, #0e0e0f 100%) fixed;
+  background: radial-gradient(1400px 700px at 50% -10%, #1c1c1f 0%, #0d0d0e 55%, #080809 100%) fixed;
   color: var(--text);
   font-family: var(--font-geist-sans), system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
-}
-
-.frame {
-  background: var(--frame);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 0 0 8px #2b2b2d, 0 40px 120px rgba(0, 0, 0, 0.6);
 }
 
 .card {

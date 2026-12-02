@@ -17,9 +17,9 @@ export default async function ClientsPage() {
 
   return (
     <>
-      <PageHeader title="Clients" subtitle="Contacts, contracts, quotes and billing per client." actions={<EntityForm entity="clients" />} />
+      <PageHeader title="Clients" subtitle="Coordonnées, contrats, devis et facturation par client." actions={<EntityForm entity="clients" />} />
       {(clients ?? []).length === 0 ? (
-        <Empty>No clients yet. Add your first client.</Empty>
+        <Empty>Aucun client pour le moment. Ajoutez votre premier client.</Empty>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
           {clients!.map((c) => {
@@ -34,7 +34,7 @@ export default async function ClientsPage() {
                   </span>
                   <div className="min-w-0">
                     <h3 className="truncate text-lg font-medium">{c.name}</h3>
-                    <p className="truncate text-sm text-muted">{c.company ?? "Individual"}</p>
+                    <p className="truncate text-sm text-muted">{c.company ?? "Particulier"}</p>
                   </div>
                 </div>
                 <div className="mt-4 space-y-1 text-xs text-muted">
@@ -42,9 +42,9 @@ export default async function ClientsPage() {
                   {c.phone && <div className="flex items-center gap-2"><Phone size={13} /> {c.phone}</div>}
                 </div>
                 <div className="mt-4 grid grid-cols-3 gap-2 text-center text-xs">
-                  <div className="inner p-2"><div className="text-base font-medium">{n}</div>projects</div>
-                  <div className="inner p-2"><div className="text-base font-medium">{money(billed, s.currency)}</div>billed</div>
-                  <div className="inner p-2"><div className={`text-base font-medium ${due > 0 ? "text-warn" : ""}`}>{money(due, s.currency)}</div>due</div>
+                  <div className="inner p-2"><div className="text-base font-medium">{n}</div>projets</div>
+                  <div className="inner p-2"><div className="text-base font-medium">{money(billed, s.currency)}</div>facturé</div>
+                  <div className="inner p-2"><div className={`text-base font-medium ${due > 0 ? "text-warn" : ""}`}>{money(due, s.currency)}</div>dû</div>
                 </div>
               </Link>
             );

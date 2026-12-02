@@ -6,6 +6,7 @@ import { getRefOptions, getSettings } from "@/lib/session";
 import { EntityForm } from "@/components/EntityForm";
 import { Card, ProgressBar, Stat, StatusBadge } from "@/components/ui";
 import { fmtDate, money } from "@/lib/format";
+import { tr } from "@/lib/i18n";
 import { projectProgress } from "@/lib/progress";
 import { quoteTotals, type LineItem } from "@/lib/entities";
 
@@ -46,70 +47,70 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
         </div>
       </Card>
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Projects" value={(projects.data ?? []).length} />
-        <Stat label="Billed" value={money(billed, s.currency)} />
-        <Stat label="Received" value={money(paid, s.currency)} />
-        <Stat label="Outstanding" value={money(billed - paid, s.currency)} />
+        <Stat label="Projets" value={(projects.data ?? []).length} />
+        <Stat label="Facturé" value={money(billed, s.currency)} />
+        <Stat label="Encaissé" value={money(paid, s.currency)} />
+        <Stat label="Reste à payer" value={money(billed - paid, s.currency)} />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
-          <div className="mb-3 flex items-center justify-between"><h3 className="text-xl font-medium">Projects</h3><EntityForm entity="projects" refs={refs} defaults={{ client_id: id }} variant="add" /></div>
+          <div className="mb-3 flex items-center justify-between"><h3 className="text-xl font-medium">Projets</h3><EntityForm entity="projects" refs={refs} defaults={{ client_id: id }} variant="add" /></div>
           <ul className="space-y-3">
             {(projects.data ?? []).map((p) => {
               const pct = projectProgress((tasks.data ?? []).filter((t) => t.project_id === p.id), p.status);
               return (
                 <li key={p.id}>
                   <Link href={`/projects/${p.id}`} className="inner block p-3 hover:bg-white/5">
-                    <div className="flex items-center justify-between text-sm"><span className="font-medium">{p.name}</span><span>{pct}%</span></div>
+                    <div className="flex items-center justify-between text-sm"><span className="font-medium">{p.name}</span><span>{pct} %</span></div>
                     <div className="mt-2"><ProgressBar value={pct} /></div>
-                    <div className="mt-1 text-xs text-muted">Deadline {fmtDate(p.deadline)}</div>
+                    <div className="mt-1 text-xs text-muted">Échéance {fmtDate(p.deadline)}</div>
                   </Link>
                 </li>
               );
             })}
-            {(projects.data ?? []).length === 0 && <p className="text-sm text-muted">No projects.</p>}
+            {(projects.data ?? []).length === 0 && <p className="text-sm text-muted">Aucun projet.</p>}
           </ul>
         </Card>
 
         <Card>
-          <div className="mb-3 flex items-center justify-between"><h3 className="text-xl font-medium">Contracts</h3><EntityForm entity="contracts" refs={refs} defaults={{ client_id: id }} variant="add" /></div>
+          <div className="mb-3 flex items-center justify-between"><h3 className="text-xl font-medium">Contrats</h3><EntityForm entity="contracts" refs={refs} defaults={{ client_id: id }} variant="add" /></div>
           <ul className="space-y-2 text-sm">
             {(contracts.data ?? []).map((c) => (
               <li key={c.id} className="inner p-3">
                 <div className="flex items-center justify-between"><span className="font-medium">{c.title}</span><StatusBadge status={c.status} /></div>
-                <div className="mt-1 text-xs text-muted">{money(c.total_amount, s.currency)} · deposit {money(c.deposit_amount, s.currency)} · delivery {fmtDate(c.delivery_date)}</div>
-                <div className="mt-2 flex gap-3"><EntityForm entity="contracts" record={c} refs={refs} variant="icon" /><Link href={`/print/contract/${c.id}`} className="self-center text-xs text-accent">Print / PDF</Link></div>
+                <div className="mt-1 text-xs text-muted">{money(c.total_amount, s.currency)} · acompte {money(c.deposit_amount, s.currency)} · livraison {fmtDate(c.delivery_date)}</div>
+                <div className="mt-2 flex gap-3"><EntityForm entity="contracts" record={c} refs={refs} variant="icon" /><Link href={`/print/contract/${c.id}`} className="self-center text-xs text-accent">Imprimer / PDF</Link></div>
               </li>
             ))}
-            {(contracts.data ?? []).length === 0 && <p className="text-muted">No contracts.</p>}
+            {(contracts.data ?? []).length === 0 && <p className="text-muted">Aucun contrat.</p>}
           </ul>
         </Card>
 
         <Card>
-          <div className="mb-3 flex items-center justify-between"><h3 className="text-xl font-medium">Quotes (devis)</h3><EntityForm entity="quotes" refs={refs} defaults={{ client_id: id }} variant="add" /></div>
+          <div className="mb-3 flex items-center justify-between"><h3 className="text-xl font-medium">Devis</h3><EntityForm entity="quotes" refs={refs} defaults={{ client_id: id }} variant="add" /></div>
           <ul className="space-y-2 text-sm">
             {(quotes.data ?? []).map((q) => (
               <li key={q.id} className="inner p-3">
                 <div className="flex items-center justify-between"><span className="font-medium">{q.number}</span><StatusBadge status={q.status} /></div>
-                <div className="mt-1 text-xs text-muted">{money(quoteTotals(q.items as LineItem[], q.tax_rate).total, s.currency)} · valid until {fmtDate(q.valid_until)}</div>
-                <div className="mt-2 flex gap-3"><EntityForm entity="quotes" record={q} refs={refs} variant="icon" /><Link href={`/print/quote/${q.id}`} className="self-center text-xs text-accent">Print / PDF</Link></div>
+                <div className="mt-1 text-xs text-muted">{money(quoteTotals(q.items as LineItem[], q.tax_rate).total, s.currency)} · valable jusqu’au {fmtDate(q.valid_until)}</div>
+                <div className="mt-2 flex gap-3"><EntityForm entity="quotes" record={q} refs={refs} variant="icon" /><Link href={`/print/quote/${q.id}`} className="self-center text-xs text-accent">Imprimer / PDF</Link></div>
               </li>
             ))}
-            {(quotes.data ?? []).length === 0 && <p className="text-muted">No quotes.</p>}
+            {(quotes.data ?? []).length === 0 && <p className="text-muted">Aucun devis.</p>}
           </ul>
         </Card>
 
         <Card>
-          <div className="mb-3 flex items-center justify-between"><h3 className="text-xl font-medium">Invoices</h3><EntityForm entity="invoices" refs={refs} defaults={{ client_id: id }} variant="add" /></div>
+          <div className="mb-3 flex items-center justify-between"><h3 className="text-xl font-medium">Factures</h3><EntityForm entity="invoices" refs={refs} defaults={{ client_id: id }} variant="add" /></div>
           <ul className="divide-y divide-line text-sm">
             {(invoices.data ?? []).map((i) => (
               <li key={i.id} className="flex items-center justify-between gap-2 py-2.5">
-                <span>{i.number} <span className="text-xs text-muted">· {i.kind} · {fmtDate(i.due_date)}</span></span>
+                <span>{i.number} <span className="text-xs text-muted">· {tr(i.kind)} · {fmtDate(i.due_date)}</span></span>
                 <span className="flex items-center gap-2"><StatusBadge status={i.status} />{money(i.amount, s.currency)}</span>
               </li>
             ))}
-            {(invoices.data ?? []).length === 0 && <p className="text-muted">No invoices.</p>}
+            {(invoices.data ?? []).length === 0 && <p className="text-muted">Aucune facture.</p>}
           </ul>
         </Card>
       </div>

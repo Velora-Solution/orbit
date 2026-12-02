@@ -22,7 +22,7 @@ export const getSettings = cache(async (): Promise<Settings> => {
     userId: u.id,
     email: u.email ?? "",
     name: m.full_name || (u.email ?? "").split("@")[0],
-    currency: m.currency || "USD",
+    currency: m.currency || "MGA",
     businessName: m.business_name ?? "",
     businessAddress: m.business_address ?? "",
     businessContact: m.business_contact ?? "",

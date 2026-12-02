@@ -13,9 +13,9 @@ export function MarkPaid({ id }: { id: string }) {
       disabled={pending}
       onClick={() => start(async () => { await markInvoicePaid(id); router.refresh(); })}
       className="pill flex items-center gap-1.5 px-3 py-1.5 text-xs hover:bg-ok hover:text-black"
-      title="Mark as paid"
+      title="Marquer comme payée"
     >
-      <Check size={13} /> Paid
+      <Check size={13} /> Payée
     </button>
   );
 }

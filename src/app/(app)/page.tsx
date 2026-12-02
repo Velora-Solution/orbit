@@ -61,29 +61,29 @@ export default async function OverviewPage() {
     ? Math.round(active.reduce((a, p) => a + projectProgress(tasks.filter((t) => t.project_id === p.id), p.status), 0) / active.length)
     : 0;
   const summary = projects.length + invoices.length === 0
-    ? "Welcome! Start by adding a client and a project — progress, deadlines and finances will be tracked automatically here."
-    : `You have ${active.length} active project${active.length === 1 ? "" : "s"} (average progress ${avg}%). Revenue this year is ${money(revenueYear, s.currency)} with ${money(outstanding, s.currency)} still outstanding. ${overdueTasks.length || overdueInv.length ? `Attention: ${overdueTasks.length} overdue task(s) and ${overdueInv.length} overdue invoice(s).` : "No overdue tasks or invoices — everything is on track."}`;
+    ? "Bienvenue ! Commencez par ajouter un client et un projet : l’avancement, les échéances et les finances seront suivis automatiquement ici."
+    : `Vous avez ${active.length} projet${active.length > 1 ? "s" : ""} en cours (avancement moyen : ${avg} %). Le chiffre d’affaires de l’année s’élève à ${money(revenueYear, s.currency)}, dont ${money(outstanding, s.currency)} restent à encaisser. ${overdueTasks.length || overdueInv.length ? `Attention : ${overdueTasks.length} tâche(s) et ${overdueInv.length} facture(s) en retard.` : "Aucune tâche ni facture en retard : tout est sous contrôle."}`;
 
   return (
-    <div className="grid gap-4 sm:gap-5 xl:grid-cols-[minmax(0,1fr)_430px]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:gap-5 xl:grid-cols-[minmax(0,1fr)_430px]">
       <RevenueCard paid={paid} today={today} currency={s.currency} />
       <CalendarCard events={events} today={today} currency={s.currency} dueTotal={dueTotal} />
 
-      <div className="grid gap-4 sm:gap-5 lg:grid-cols-2 xl:col-span-2 xl:grid-cols-3">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:gap-5 lg:grid-cols-2 xl:col-span-2 xl:grid-cols-3">
         <AICard
           summary={summary}
-          statA={{ label: "Active projects", value: active.length, badge: overdueTasks.length ? "At risk" : "On track", tone: overdueTasks.length ? "warn" : "ok" }}
-          statB={{ label: "Open invoices", value: open.length, badge: overdueInv.length ? `${overdueInv.length} late` : "On time", tone: overdueInv.length ? "warn" : "ok" }}
+          statA={{ label: "Projets en cours", value: active.length, badge: overdueTasks.length ? "À risque" : "Dans les temps", tone: overdueTasks.length ? "warn" : "ok" }}
+          statB={{ label: "Factures ouvertes", value: open.length, badge: overdueInv.length ? `${overdueInv.length} en retard` : "À jour", tone: overdueInv.length ? "warn" : "ok" }}
         />
         <SpendingCard expenses={expenses} today={today} currency={s.currency} />
 
         <section className="card flex flex-col p-5 sm:p-6 lg:col-span-2 xl:col-span-1">
           <div className="flex items-start justify-between">
-            <h2 className="text-2xl font-medium tracking-tight sm:text-3xl">Invoices</h2>
+            <h2 className="text-2xl font-medium tracking-tight sm:text-3xl">Factures</h2>
             <EntityForm entity="invoices" refs={refs} variant="add" />
           </div>
           <div className="pill mt-4 flex items-center gap-3 px-4 py-3 text-sm">
-            <span className="text-muted">Payment Score</span>
+            <span className="text-muted">Score de paiement</span>
             <div className="flex h-5 flex-1 items-center gap-[2px]">
               {Array.from({ length: 48 }).map((_, i) => (
                 <span
@@ -96,11 +96,11 @@ export default async function OverviewPage() {
           </div>
 
           <ul className="mt-3 divide-y divide-line">
-            {shown.length === 0 && <li className="py-6 text-sm text-muted">No invoices yet.</li>}
+            {shown.length === 0 && <li className="py-6 text-sm text-muted">Aucune facture pour le moment.</li>}
             {shown.map((i) => (
               <li key={i.id} className="grid grid-cols-[84px_1fr_auto] items-center gap-3 py-3 text-sm sm:grid-cols-[84px_auto_1fr_auto]">
                 <div>
-                  <div className="font-medium">{i.due_date ? new Date(i.due_date + "T00:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "—"}</div>
+                  <div className="font-medium">{i.due_date ? new Date(i.due_date + "T00:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) : "—"}</div>
                   <div className="text-xs text-muted">{relativeDays(i.due_date)}</div>
                 </div>
                 <div className="hidden sm:block"><StatusBadge status={i.status} /></div>
@@ -113,7 +113,7 @@ export default async function OverviewPage() {
             ))}
           </ul>
           <Link href="/finances" className="mt-auto flex items-center gap-2 pt-4 text-sm font-medium">
-            View all invoices <ArrowUpRight size={15} />
+            Voir toutes les factures <ArrowUpRight size={15} />
           </Link>
         </section>
       </div>

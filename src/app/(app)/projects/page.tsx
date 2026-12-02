@@ -18,13 +18,14 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
   ]);
   const today = todayIso();
   const filters = ["all", "active", "planned", "paused", "done"];
+  const FILTER_FR: Record<string, string> = { all: "Tous", active: "En cours", planned: "Planifiés", paused: "En pause", done: "Terminés" };
   const list = (projects ?? []).filter((p) => !status || status === "all" || p.status === status);
 
   return (
     <>
       <PageHeader
-        title="Projects"
-        subtitle="Progress is computed automatically from the tasks of each project."
+        title="Projets"
+        subtitle="L’avancement est calculé automatiquement à partir des tâches de chaque projet."
         actions={<EntityForm entity="projects" refs={refs} />}
       />
       <div className="mb-4 flex flex-wrap gap-2">
@@ -32,14 +33,14 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
           <Link
             key={f}
             href={f === "all" ? "/projects" : `/projects?status=${f}`}
-            className={`pill px-4 py-1.5 text-sm capitalize ${(status ?? "all") === f ? "pill-active" : "text-muted"}`}
+            className={`pill px-4 py-1.5 text-sm ${(status ?? "all") === f ? "pill-active" : "text-muted"}`}
           >
-            {f}
+            {FILTER_FR[f]}
           </Link>
         ))}
       </div>
       {list.length === 0 ? (
-        <Empty>No projects here yet. Create your first one with “New project”.</Empty>
+        <Empty>Aucun projet pour le moment. Créez le premier avec « Nouveau projet ».</Empty>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
           {list.map((p) => {
@@ -51,18 +52,18 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <h3 className="truncate text-lg font-medium">{p.name}</h3>
-                    <p className="truncate text-sm text-muted">{(p.clients as { name: string } | null)?.name ?? "No client"}</p>
+                    <p className="truncate text-sm text-muted">{(p.clients as { name: string } | null)?.name ?? "Sans client"}</p>
                   </div>
                   <StatusBadge status={p.status} />
                 </div>
                 <div className="mt-5 flex items-end justify-between">
-                  <span className="text-3xl font-medium tracking-tight">{pct}%</span>
-                  <span className="text-xs text-muted">{pt.filter((t) => t.status === "done").length}/{pt.length} tasks</span>
+                  <span className="text-3xl font-medium tracking-tight">{pct} %</span>
+                  <span className="text-xs text-muted">{pt.filter((t) => t.status === "done").length}/{pt.length} tâches</span>
                 </div>
                 <div className="mt-2"><ProgressBar value={pct} /></div>
                 <div className="mt-4 flex items-center justify-between text-xs text-muted">
                   <span className={`flex items-center gap-1.5 ${late ? "text-bad" : ""}`}>
-                    <CalendarClock size={14} /> {p.deadline ? `${fmtDate(p.deadline)} · ${relativeDays(p.deadline)}` : "No deadline"}
+                    <CalendarClock size={14} /> {p.deadline ? `${fmtDate(p.deadline)} · ${relativeDays(p.deadline)}` : "Sans échéance"}
                   </span>
                   <span>{money(p.budget, s.currency)}</span>
                 </div>
