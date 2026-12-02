@@ -97,15 +97,40 @@ export function Shell({
     .toUpperCase();
 
   return (
-    <div className="min-h-dvh lg:px-6 lg:pt-5">
-      <div className="flex min-w-0 flex-1 flex-col px-4 pb-28 pt-5 sm:px-6 lg:px-0 lg:pb-32 lg:pt-1">
+    <div className="min-h-dvh lg:flex lg:gap-6 lg:p-5">
+      {/* Barre latérale (bureau) */}
+      <aside className="card sticky top-5 hidden h-[calc(100dvh-2.5rem)] w-[96px] shrink-0 flex-col items-center rounded-[36px] py-5 lg:flex">
+        <Link href="/" aria-label="Orbit" className="mb-7 mt-1 grid place-items-center px-2">
+          <Wordmark className="h-[18px] w-auto" />
+        </Link>
+        <nav aria-label="Navigation principale" className="scroll-thin flex w-full flex-1 flex-col items-center gap-1.5 overflow-y-auto px-2">
+          {NAV.map(({ href, label, short, icon: Icon }) => (
+            <Link
+              key={href}
+              href={href}
+              title={label}
+              aria-label={label}
+              className={`flex w-full flex-col items-center gap-1 rounded-2xl py-2.5 text-[11px] leading-none transition ${
+                active(href) ? "bg-white font-medium text-black" : "text-muted hover:bg-white/10 hover:text-white"
+              }`}
+            >
+              <Icon size={20} strokeWidth={active(href) ? 2.4 : 1.8} />
+              {short}
+            </Link>
+          ))}
+        </nav>
+        <form action={logout}>
+          <button title="Se déconnecter" aria-label="Se déconnecter" className="grid h-12 w-12 place-items-center rounded-2xl text-muted hover:bg-white/10 hover:text-white">
+            <LogOut size={20} />
+          </button>
+        </form>
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col px-4 pb-28 pt-5 sm:px-6 lg:px-0 lg:pb-2 lg:pt-1">
         {/* En-tête */}
         <header className="mb-5 flex items-center gap-3 lg:mb-6">
           <Link href="/" className="lg:hidden" aria-label="Orbit">
             <Logo className="h-8 w-8" />
-          </Link>
-          <Link href="/" className="mr-4 hidden lg:block" aria-label="Orbit">
-            <Wordmark className="h-[18px] w-auto" />
           </Link>
           <h1 className="min-w-0 flex-1 truncate text-2xl font-medium tracking-tight sm:text-4xl"><span className="sm:hidden">{shortTitle}</span><span className="hidden sm:inline">{title}</span></h1>
           <form
@@ -201,32 +226,6 @@ export function Shell({
         <main className="min-w-0 flex-1">{children}</main>
       </div>
 
-      {/* Barre de navigation du bureau : dock en bas */}
-      <nav className="fixed inset-x-0 bottom-4 z-40 hidden justify-center lg:flex" aria-label="Navigation principale">
-        <div className="card flex items-center gap-1 rounded-[32px] bg-[#101012]/95 px-2.5 py-2 backdrop-blur">
-          {NAV.map(({ href, label, short, icon: Icon }) => (
-            <Link
-              key={href}
-              href={href}
-              title={label}
-              aria-label={label}
-              className={`flex min-w-[76px] flex-col items-center gap-1 rounded-2xl px-3 py-2.5 text-[11px] leading-none transition ${
-                active(href) ? "bg-white font-medium text-black" : "text-muted hover:bg-white/10 hover:text-white"
-              }`}
-            >
-              <Icon size={20} strokeWidth={active(href) ? 2.4 : 1.8} />
-              {short}
-            </Link>
-          ))}
-          <span className="mx-1 h-8 w-px bg-line" />
-          <form action={logout}>
-            <button title="Se déconnecter" aria-label="Se déconnecter" className="grid h-12 w-12 place-items-center rounded-2xl text-muted hover:bg-white/10 hover:text-white">
-              <LogOut size={20} />
-            </button>
-          </form>
-        </div>
-      </nav>
-
       {/* Navigation mobile : 4 raccourcis + « Plus » (le reste dans un tiroir) */}
       {more && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
@@ -243,7 +242,7 @@ export function Shell({
           </div>
         </div>
       )}
-      <nav className="fixed inset-x-3 bottom-3 z-40 lg:hidden" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
+      <nav aria-label="Navigation mobile" className="fixed inset-x-3 bottom-3 z-40 lg:hidden" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
         <div className="card flex items-center justify-between gap-1 rounded-[28px] bg-[#101012]/95 px-2 py-1.5 backdrop-blur">
           {[...NAV.filter((n) => MOBILE_MAIN.includes(n.href))].map(({ href, label, short, icon: Icon }) => (
             <Link
