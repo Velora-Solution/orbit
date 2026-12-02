@@ -13,32 +13,70 @@ import { daysAgo, todayIso } from "@/lib/format";
 
 export type ActionResult = { error?: string; ok?: boolean; message?: string };
 
-export async function login(_: ActionResult, formData: FormData): Promise<ActionResult> {
-  const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({
-    email: String(formData.get("email") ?? ""),
-    password: String(formData.get("password") ?? ""),
-  });
-  if (error) return { error: error.message };
-  redirect("/");
+/** Messages d’erreur d’authentification en français. */
+function frAuthError(msg: string): string {
+  const m = msg.toLowerCase();
+  if (m.includes("invalid login")) return "E-mail ou mot de passe incorrect.";
+  if (m.includes("not confirmed")) return "Adresse e-mail non confirmée : ouvrez le lien reçu par e-mail, puis reconnectez-vous.";
+  if (m.includes("already registered") || m.includes("already been registered")) return "Un compte existe déjà avec cet e-mail. Connectez-vous ou réinitialisez votre mot de passe.";
+  if (m.includes("at least")) return "Le mot de passe doit contenir au moins 6 caractères.";
+  if (m.includes("rate limit") || m.includes("too many") || m.includes("security purposes")) return "Trop de tentatives. Patientez quelques minutes avant de réessayer.";
+  if (m.includes("signups not allowed") || m.includes("signup is disabled")) return "La création de compte est désactivée.";
+  if (m.includes("invalid") && m.includes("email")) return "Adresse e-mail invalide.";
+  if (m.includes("fetch") || m.includes("network")) return "Connexion impossible : vérifiez votre connexion internet.";
+  return "Une erreur est survenue. Réessayez dans un instant.";
 }
 
-export async function signup(_: ActionResult, formData: FormData): Promise<ActionResult> {
-  const supabase = await createClient();
+/** N’autorise que les chemins internes (évite les redirections vers un autre site). */
+function safeNext(v: FormDataEntryValue | null): string {
+  const p = String(v ?? "");
+  return p.startsWith("/") && !p.startsWith("//") && !p.startsWith("/login") && !p.startsWith("/\\") ? p : "/";
+}
+
+async function originOf() {
   const h = await headers();
   const host = h.get("x-forwarded-host") ?? h.get("host");
   const proto = h.get("x-forwarded-proto") ?? (host?.startsWith("localhost") ? "http" : "https");
+  return `${proto}://${host}`;
+}
+
+export async function login(_: ActionResult, formData: FormData): Promise<ActionResult> {
+  const email = String(formData.get("email") ?? "").trim();
+  const password = String(formData.get("password") ?? "");
+  if (!email || !password) return { error: "Saisissez votre e-mail et votre mot de passe." };
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) return { error: frAuthError(error.message) };
+  redirect(safeNext(formData.get("next")));
+}
+
+export async function signup(_: ActionResult, formData: FormData): Promise<ActionResult> {
+  const email = String(formData.get("email") ?? "").trim();
+  const password = String(formData.get("password") ?? "");
+  const name = String(formData.get("name") ?? "").trim();
+  if (!name) return { error: "Indiquez votre nom." };
+  if (password.length < 6) return { error: "Le mot de passe doit contenir au moins 6 caractères." };
+  const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
-    email: String(formData.get("email") ?? ""),
-    password: String(formData.get("password") ?? ""),
-    options: {
-      emailRedirectTo: `${proto}://${host}/auth/callback`,
-      data: { full_name: String(formData.get("name") ?? ""), currency: "MGA" },
-    },
+    email,
+    password,
+    options: { emailRedirectTo: `${await originOf()}/auth/callback`, data: { full_name: name, currency: "MGA" } },
   });
-  if (error) return { error: error.message };
-  if (data.session) redirect("/");
-  return { ok: true, message: "Compte créé. Vérifiez votre boîte e-mail pour confirmer votre adresse, puis connectez-vous." };
+  if (error) return { error: frAuthError(error.message) };
+  // Supabase ne signale pas une adresse déjà inscrite : l’utilisateur renvoyé n’a alors aucune identité.
+  if (data.user && (data.user.identities?.length ?? 0) === 0) return { error: frAuthError("User already registered") };
+  if (data.session) redirect(safeNext(formData.get("next")));
+  return { ok: true, message: "Compte créé. Ouvrez le lien envoyé à votre adresse e-mail pour le confirmer, puis connectez-vous." };
+}
+
+export async function forgotPassword(_: ActionResult, formData: FormData): Promise<ActionResult> {
+  const email = String(formData.get("email") ?? "").trim();
+  if (!email) return { error: "Saisissez votre adresse e-mail." };
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${await originOf()}/auth/callback?next=/account` });
+  if (error && /rate|too many|security/i.test(error.message)) return { error: frAuthError(error.message) };
+  // Réponse identique que le compte existe ou non (pas de fuite d’information).
+  return { ok: true, message: "Si un compte existe pour cette adresse, un lien de réinitialisation vient d’être envoyé." };
 }
 
 export async function logout() {

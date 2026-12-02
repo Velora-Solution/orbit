@@ -7,6 +7,8 @@ export async function GET(request: NextRequest) {
   const code = searchParams.get("code");
   const tokenHash = searchParams.get("token_hash");
   const type = searchParams.get("type");
+  const rawNext = searchParams.get("next") ?? "/";
+  const next = rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : "/";
   const supabase = await createClient();
 
   let ok = false;
@@ -15,5 +17,5 @@ export async function GET(request: NextRequest) {
   } else if (tokenHash && type) {
     ok = !(await supabase.auth.verifyOtp({ token_hash: tokenHash, type: type as "signup" | "email" | "recovery" })).error;
   }
-  return NextResponse.redirect(`${origin}${ok ? "/" : "/login?error=confirmation"}`);
+  return NextResponse.redirect(`${origin}${ok ? next : "/login?error=confirmation"}`);
 }

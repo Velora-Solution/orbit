@@ -32,8 +32,9 @@ export async function proxy(request: NextRequest) {
 
   if (!user && !isAuthPage) {
     const url = request.nextUrl.clone();
+    const target = request.nextUrl.pathname + request.nextUrl.search;
     url.pathname = "/login";
-    url.search = "";
+    url.search = target !== "/" ? `?next=${encodeURIComponent(target)}` : "";
     return NextResponse.redirect(url);
   }
   if (user && path.startsWith("/login")) {
