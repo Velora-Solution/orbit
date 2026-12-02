@@ -112,7 +112,7 @@ export function Shell({
         </form>
       </aside>
 
-      <div className="mx-auto flex min-w-0 max-w-[1500px] flex-1 flex-col px-4 pb-28 pt-5 sm:px-6 lg:px-0 lg:pb-6 lg:pt-1">
+      <div className="flex min-w-0 flex-1 flex-col px-4 pb-28 pt-5 sm:px-6 lg:px-0 lg:pb-2 lg:pt-1">
         {/* En-tête */}
         <header className="mb-5 flex items-center gap-3 lg:mb-6">
           <Link href="/" className="lg:hidden" aria-label="Orbit">

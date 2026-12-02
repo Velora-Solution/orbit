@@ -8,7 +8,7 @@ export default async function SettingsPage() {
   return (
     <>
       <PageHeader title="Entreprise" subtitle="Ces informations apparaissent sur vos factures, devis et contrats (PDF)." />
-      <div className="grid max-w-3xl gap-4">
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
         <Card title="Logo">
           <ImageUpload kind="logo" url={s.businessLogo} label="Logo de l’entreprise" hint="PNG (fond transparent conseillé), JPEG ou WebP. Affiché en en-tête des documents." />
         </Card>
