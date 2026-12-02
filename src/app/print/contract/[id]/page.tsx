@@ -37,7 +37,7 @@ export default async function PrintContract({ params }: { params: Promise<{ id: 
         <p className="mb-3 text-[12px]">Entre les soussignés :</p>
         <Parties s={s} client={client} labels={["Le prestataire", "Le client"]} />
 
-        <Section title="Article 1 — Objet">{`Le client confie au prestataire la réalisation de la prestation suivante : « ${c.title} »${project ? `, dans le cadre du projet « ${project} »` : ""}. Le prestataire s’engage à l’exécuter avec diligence et selon les règles de l’art.`}</Section>
+        <Section title="Article 1 — Objet">{`Le client confie au prestataire la réalisation de la prestation suivante : « ${c.title} »${project ? `, dans le cadre du projet « ${project} »` : ""}. Le prestataire s’engage à l’exécuter avec diligence et selon les règles de l’art.${c.description ? `\n\nDescription des prestations :\n${c.description}` : ""}`}</Section>
 
         <Section title="Article 2 — Prix et modalités de paiement">
           {`Le prix total de la prestation est fixé à ${money(total, s.currency)} (${amountInWords(total, s.currency).toLowerCase()}).`}

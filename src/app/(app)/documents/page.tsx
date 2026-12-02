@@ -57,7 +57,10 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
                     <div className="text-xs text-muted">Émis le {fmtDate(d.issue_date)} · valable jusqu’au {fmtDate(d.valid_until)}</div>
                   </div>
                 ) : (
-                  <ContractPayments c={d} invoices={invoices as unknown as (InvoiceLite & { number: string })[]} paid={paid} currency={s.currency} />
+                  <>
+                    {d.description && <p className="mt-3 line-clamp-3 whitespace-pre-line text-sm text-muted">{d.description}</p>}
+                    <ContractPayments c={d} invoices={invoices as unknown as (InvoiceLite & { number: string })[]} paid={paid} currency={s.currency} />
+                  </>
                 )}
                 <div className="mt-4 flex flex-wrap items-center gap-2">
                   <EntityForm entity={isQ ? "quotes" : "contracts"} record={d} refs={refs} variant="ghost" />

@@ -91,6 +91,7 @@ export const ENTITIES: Record<EntityName, Entity> = {
     singular: "contrat",
     fields: [
       { name: "title", label: "Intitulé", type: "text", required: true },
+      { name: "description", label: "Description et résumé des prestations (apparaît sur le contrat)", type: "textarea", placeholder: "Ex.\n• Création du site vitrine (5 pages)\n• Boutique en ligne avec paiement MVola\n• Formation d’une demi-journée" },
       { name: "reference", label: "Référence", type: "text", half: true },
       { name: "status", label: "Statut", type: "select", options: opts("draft", "sent", "signed", "completed", "cancelled"), default: "draft", half: true },
       { name: "client_id", label: "Client", type: "ref", ref: "clients", half: true },
