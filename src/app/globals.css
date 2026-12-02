@@ -1,0 +1,152 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #0a0a0b;
+  --frame: #050506;
+  --card: #0f0f10;
+  --card-2: #161618;
+  --line: rgba(255, 255, 255, 0.07);
+  --text: #f4f4f5;
+  --muted: #8d8d93;
+  --blue: #5c9bff;
+  --green: #3ecf8e;
+  --orange: #ff8a2a;
+  --yellow: #f5c518;
+  --purple: #a78bfa;
+  --red: #ff5a5f;
+}
+
+@theme inline {
+  --color-background: var(--bg);
+  --color-foreground: var(--text);
+  --color-card: var(--card);
+  --color-card2: var(--card-2);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--blue);
+  --color-ok: var(--green);
+  --color-warn: var(--orange);
+  --color-gold: var(--yellow);
+  --color-violet: var(--purple);
+  --color-bad: var(--red);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  background: radial-gradient(1200px 600px at 50% -10%, #2a2a2d 0%, #161617 45%, #0e0e0f 100%) fixed;
+  color: var(--text);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.frame {
+  background: var(--frame);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 0 0 8px #2b2b2d, 0 40px 120px rgba(0, 0, 0, 0.6);
+}
+
+.card {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.012)), var(--card);
+  border: 1px solid var(--line);
+  border-radius: 28px;
+}
+
+.inner {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.02));
+  border: 1px solid var(--line);
+  border-radius: 20px;
+}
+
+.pill {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+
+.pill-active {
+  background: #fff;
+  color: #0b0b0c;
+  border-color: #fff;
+}
+
+.hatch {
+  background-color: rgba(255, 255, 255, 0.025);
+  background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.075) 0 2px, transparent 2px 7px);
+}
+
+.field {
+  width: 100%;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 0.65rem 0.9rem;
+  font-size: 0.9rem;
+  color: var(--text);
+  outline: none;
+  transition: border-color 0.15s, background 0.15s;
+}
+.field:focus {
+  border-color: rgba(92, 155, 255, 0.7);
+  background: rgba(255, 255, 255, 0.06);
+}
+.field option {
+  background: #19191b;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  padding: 0.6rem 1.1rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  transition: background 0.15s, transform 0.1s;
+  cursor: pointer;
+}
+.btn:hover {
+  background: rgba(255, 255, 255, 0.11);
+}
+.btn:active {
+  transform: scale(0.98);
+}
+.btn-primary {
+  background: #fff;
+  color: #0b0b0c;
+  border-color: #fff;
+}
+.btn-primary:hover {
+  background: #e8e8ea;
+}
+.btn-danger:hover {
+  background: rgba(255, 90, 95, 0.2);
+  color: var(--red);
+}
+
+.scroll-thin::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.scroll-thin::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 6px;
+}
+
+@media print {
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+}

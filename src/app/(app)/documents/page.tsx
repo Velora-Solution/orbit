@@ -1,0 +1,71 @@
+import Link from "next/link";
+import { Printer } from "lucide-react";
+import { createClient } from "@/lib/supabase/server";
+import { getRefOptions, getSettings } from "@/lib/session";
+import { EntityForm } from "@/components/EntityForm";
+import { Empty, PageHeader, StatusBadge } from "@/components/ui";
+import { fmtDate, money } from "@/lib/format";
+import { quoteTotals, type LineItem } from "@/lib/entities";
+
+export default async function DocumentsPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  const { tab = "contracts" } = await searchParams;
+  const s = await getSettings();
+  const supabase = await createClient();
+  const refs = await getRefOptions();
+  const isQ = tab === "quotes";
+  const { data } = isQ
+    ? await supabase.from("quotes").select("*, clients(name), projects(name)").order("created_at", { ascending: false })
+    : await supabase.from("contracts").select("*, clients(name), projects(name)").order("created_at", { ascending: false });
+
+  return (
+    <>
+      <PageHeader
+        title="Contracts & quotes"
+        subtitle="Contracts with deposit and delivery dates, and proforma quotes (devis)."
+        actions={<EntityForm entity={isQ ? "quotes" : "contracts"} refs={refs} />}
+      />
+      <div className="pill mb-4 inline-flex p-1 text-sm">
+        {[["contracts", "Contracts"], ["quotes", "Quotes (devis)"]].map(([k, l]) => (
+          <Link key={k} href={`/documents?tab=${k}`} className={`rounded-full px-5 py-2 ${(k === "quotes") === isQ ? "bg-white font-medium text-black" : "text-muted"}`}>{l}</Link>
+        ))}
+      </div>
+      {(data ?? []).length === 0 ? (
+        <Empty>Nothing here yet.</Empty>
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2">
+          {(data ?? []).map((d) => {
+            const rel = (d.clients as { name: string } | null)?.name;
+            const proj = (d.projects as { name: string } | null)?.name;
+            return (
+              <div key={d.id} className="card p-5">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h3 className="truncate text-lg font-medium">{isQ ? d.number : d.title}</h3>
+                    <p className="truncate text-sm text-muted">{[rel, proj].filter(Boolean).join(" · ") || "—"}</p>
+                  </div>
+                  <StatusBadge status={d.status} />
+                </div>
+                {isQ ? (
+                  <div className="mt-4 text-sm">
+                    <div className="text-2xl font-medium">{money(quoteTotals(d.items as LineItem[], d.tax_rate).total, s.currency)}</div>
+                    <div className="text-xs text-muted">Issued {fmtDate(d.issue_date)} · valid until {fmtDate(d.valid_until)}</div>
+                  </div>
+                ) : (
+                  <div className="mt-4 grid grid-cols-3 gap-2 text-xs text-muted">
+                    <div><div className="text-base text-white">{money(d.total_amount, s.currency)}</div>total</div>
+                    <div><div className="text-base text-white">{money(d.deposit_amount, s.currency)}</div>deposit {d.deposit_paid ? "✓" : "…"}</div>
+                    <div><div className="text-base text-white">{fmtDate(d.delivery_date)}</div>delivery</div>
+                  </div>
+                )}
+                <div className="mt-4 flex items-center gap-2">
+                  <EntityForm entity={isQ ? "quotes" : "contracts"} record={d} refs={refs} variant="ghost" />
+                  <Link href={`/print/${isQ ? "quote" : "contract"}/${d.id}`} className="btn"><Printer size={15} /> Print / PDF</Link>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </>
+  );
+}

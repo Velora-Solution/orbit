@@ -1,0 +1,51 @@
+import type { ReactNode } from "react";
+import { Shell, type Alert } from "@/components/Shell";
+import { createClient } from "@/lib/supabase/server";
+import { getSettings } from "@/lib/session";
+import { todayIso, daysAgo, fmtDate, money } from "@/lib/format";
+
+export default async function AppLayout({ children }: { children: ReactNode }) {
+  const s = await getSettings();
+  const supabase = await createClient();
+  const today = todayIso();
+  const soon = daysAgo(-7);
+
+  const [tasks, invoices, projects] = await Promise.all([
+    supabase.from("tasks").select("id,title,due_date,project_id").neq("status", "done").lt("due_date", today).limit(5),
+    supabase.from("invoices").select("id,number,amount,due_date").neq("status", "paid").lt("due_date", today).limit(5),
+    supabase
+      .from("projects")
+      .select("id,name,deadline")
+      .in("status", ["active", "planned"])
+      .gte("deadline", today)
+      .lte("deadline", soon)
+      .limit(5),
+  ]);
+
+  const alerts: Alert[] = [
+    ...(tasks.data ?? []).map((t) => ({
+      id: "t" + t.id,
+      text: `Task overdue: ${t.title} (${fmtDate(t.due_date)})`,
+      href: `/projects/${t.project_id}`,
+      tone: "bad" as const,
+    })),
+    ...(invoices.data ?? []).map((i) => ({
+      id: "i" + i.id,
+      text: `Invoice ${i.number} overdue — ${money(i.amount, s.currency)}`,
+      href: "/finances",
+      tone: "bad" as const,
+    })),
+    ...(projects.data ?? []).map((p) => ({
+      id: "p" + p.id,
+      text: `Deadline soon: ${p.name} (${fmtDate(p.deadline)})`,
+      href: `/projects/${p.id}`,
+      tone: "warn" as const,
+    })),
+  ];
+
+  return (
+    <Shell name={s.name} email={s.email} alerts={alerts}>
+      {children}
+    </Shell>
+  );
+}

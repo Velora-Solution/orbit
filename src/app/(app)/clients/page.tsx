@@ -1,0 +1,56 @@
+import Link from "next/link";
+import { Mail, Phone } from "lucide-react";
+import { createClient } from "@/lib/supabase/server";
+import { getSettings } from "@/lib/session";
+import { EntityForm } from "@/components/EntityForm";
+import { Empty, PageHeader } from "@/components/ui";
+import { money } from "@/lib/format";
+
+export default async function ClientsPage() {
+  const s = await getSettings();
+  const supabase = await createClient();
+  const [{ data: clients }, { data: invoices }, { data: projects }] = await Promise.all([
+    supabase.from("clients").select("*").order("name"),
+    supabase.from("invoices").select("client_id,amount,status"),
+    supabase.from("projects").select("client_id,status"),
+  ]);
+
+  return (
+    <>
+      <PageHeader title="Clients" subtitle="Contacts, contracts, quotes and billing per client." actions={<EntityForm entity="clients" />} />
+      {(clients ?? []).length === 0 ? (
+        <Empty>No clients yet. Add your first client.</Empty>
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+          {clients!.map((c) => {
+            const billed = (invoices ?? []).filter((i) => i.client_id === c.id).reduce((a, i) => a + Number(i.amount), 0);
+            const due = (invoices ?? []).filter((i) => i.client_id === c.id && i.status !== "paid").reduce((a, i) => a + Number(i.amount), 0);
+            const n = (projects ?? []).filter((p) => p.client_id === c.id).length;
+            return (
+              <Link key={c.id} href={`/clients/${c.id}`} className="card block p-5 transition hover:border-white/20 hover:bg-white/[0.03]">
+                <div className="flex items-center gap-3">
+                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-gradient-to-br from-accent to-violet font-semibold text-black">
+                    {c.name.slice(0, 2).toUpperCase()}
+                  </span>
+                  <div className="min-w-0">
+                    <h3 className="truncate text-lg font-medium">{c.name}</h3>
+                    <p className="truncate text-sm text-muted">{c.company ?? "Individual"}</p>
+                  </div>
+                </div>
+                <div className="mt-4 space-y-1 text-xs text-muted">
+                  {c.email && <div className="flex items-center gap-2"><Mail size={13} /> {c.email}</div>}
+                  {c.phone && <div className="flex items-center gap-2"><Phone size={13} /> {c.phone}</div>}
+                </div>
+                <div className="mt-4 grid grid-cols-3 gap-2 text-center text-xs">
+                  <div className="inner p-2"><div className="text-base font-medium">{n}</div>projects</div>
+                  <div className="inner p-2"><div className="text-base font-medium">{money(billed, s.currency)}</div>billed</div>
+                  <div className="inner p-2"><div className={`text-base font-medium ${due > 0 ? "text-warn" : ""}`}>{money(due, s.currency)}</div>due</div>
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      )}
+    </>
+  );
+}
