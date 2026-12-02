@@ -10,7 +10,9 @@ import {
   FileText,
   FolderKanban,
   Home,
+  LayoutGrid,
   LogOut,
+  PiggyBank,
   Search,
   Receipt,
   Sparkles,
@@ -28,8 +30,11 @@ const NAV = [
   { href: "/documents", label: "Contrats et devis", short: "Contrats", icon: FileText },
   { href: "/finances", label: "Finances", short: "Finances", icon: Wallet },
   { href: "/billing", label: "Facturation", short: "Factures", icon: Receipt },
+  { href: "/savings", label: "Épargne et objectifs", short: "Épargne", icon: PiggyBank },
   { href: "/assistant", label: "Assistant", short: "Assistant", icon: Sparkles },
 ];
+
+const MOBILE_MAIN = ["/", "/projects", "/clients", "/finances"];
 
 export type Alert = { id: string; text: string; href: string; tone: "bad" | "warn" };
 
@@ -39,6 +44,7 @@ const TITLES: [string, string][] = [
   ["/documents", "Contrats et devis"],
   ["/finances", "Finances"],
   ["/billing", "Facturation"],
+  ["/savings", "Épargne"],
   ["/assistant", "Assistant"],
   ["/account", "Paramètres du compte"],
   ["/settings", "Entreprise"],
@@ -73,6 +79,7 @@ export function Shell({
   const [q, setQ] = useState("");
   const [bell, setBell] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [more, setMore] = useState(false);
   const title = path === "/" ? "Vue d’ensemble" : TITLES.find(([p]) => path.startsWith(p))?.[1] ?? "Orbit";
   const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
   const initials = name
@@ -212,22 +219,44 @@ export function Shell({
         <main className="min-w-0 flex-1">{children}</main>
       </div>
 
-      {/* Navigation mobile */}
-      <nav className="fixed inset-x-3 bottom-3 z-40 lg:hidden">
-        <div className="card flex items-center justify-between gap-0.5 rounded-[28px] bg-[#101012]/95 px-1.5 py-1.5 backdrop-blur">
-          {NAV.map(({ href, label, short, icon: Icon }) => (
+      {/* Navigation mobile : 4 raccourcis + « Plus » (le reste dans un tiroir) */}
+      {more && (
+        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
+          <button className="absolute inset-0 bg-black/60" aria-label="Fermer" onClick={() => setMore(false)} />
+          <div className="card absolute inset-x-3 bottom-3 rounded-[28px] bg-[#101012] p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+            <div className="grid grid-cols-3 gap-2">
+              {[...NAV.filter((n) => !MOBILE_MAIN.includes(n.href)), { href: "/account", label: "Mon compte", short: "Mon compte", icon: UserCog }, { href: "/settings", label: "Entreprise", short: "Entreprise", icon: Building2 }].map(({ href, short, icon: Icon }) => (
+                <Link key={href} href={href} onClick={() => setMore(false)} className={`flex flex-col items-center gap-1.5 rounded-2xl py-3.5 text-xs ${active(href) ? "bg-white font-medium text-black" : "bg-white/[0.05] text-white"}`}>
+                  <Icon size={22} />{short}
+                </Link>
+              ))}
+            </div>
+            <form action={logout} className="mt-3"><button className="btn w-full justify-center"><LogOut size={16} /> Se déconnecter</button></form>
+          </div>
+        </div>
+      )}
+      <nav className="fixed inset-x-3 bottom-3 z-40 lg:hidden" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
+        <div className="card flex items-center justify-between gap-1 rounded-[28px] bg-[#101012]/95 px-2 py-1.5 backdrop-blur">
+          {[...NAV.filter((n) => MOBILE_MAIN.includes(n.href))].map(({ href, label, short, icon: Icon }) => (
             <Link
               key={href}
               href={href}
               aria-label={label}
-              className={`flex min-w-0 flex-1 flex-col items-center gap-1 rounded-2xl py-1.5 text-[10px] leading-none transition ${
-                active(href) ? "bg-white font-medium text-black" : "text-muted"
-              }`}
+              className={`flex min-w-0 flex-1 flex-col items-center gap-1 rounded-2xl py-2 text-[11px] leading-none transition ${active(href) ? "bg-white font-medium text-black" : "text-muted"}`}
             >
-              <Icon size={19} />
+              <Icon size={20} />
               <span className="max-w-full truncate">{short}</span>
             </Link>
           ))}
+          <button
+            type="button"
+            aria-label="Plus"
+            onClick={() => setMore(true)}
+            className={`flex min-w-0 flex-1 flex-col items-center gap-1 rounded-2xl py-2 text-[11px] leading-none transition ${NAV.some((n) => !MOBILE_MAIN.includes(n.href) && active(n.href)) || active("/account") || active("/settings") ? "bg-white font-medium text-black" : "text-muted"}`}
+          >
+            <LayoutGrid size={20} />
+            <span>Plus</span>
+          </button>
         </div>
       </nav>
     </div>

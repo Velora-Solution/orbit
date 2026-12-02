@@ -16,7 +16,7 @@ function Msg({ s }: { s: ActionResult }) {
 export function ProfileForm({ s }: { s: Settings }) {
   const [state, action, pending] = useActionState<ActionResult, FormData>(updateProfile, {});
   return (
-    <form action={action} className="grid gap-3 sm:grid-cols-2">
+    <form action={action} className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2">
       <div><label className="mb-1 block text-xs text-muted">Nom complet</label><input className="field" name="full_name" defaultValue={s.name} required /></div>
       <div><label className="mb-1 block text-xs text-muted">Fonction</label><input className="field" name="job_title" defaultValue={s.jobTitle} placeholder="Ex. Développeur indépendant" /></div>
       <div><label className="mb-1 block text-xs text-muted">Téléphone</label><input className="field" name="phone" defaultValue={s.phone} placeholder="+261 34 00 000 00" /></div>
@@ -30,7 +30,7 @@ export function ProfileForm({ s }: { s: Settings }) {
 export function PasswordForm() {
   const [state, action, pending] = useActionState<ActionResult, FormData>(changePassword, {});
   return (
-    <form action={action} className="grid gap-3 sm:grid-cols-2">
+    <form action={action} className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2">
       <div><label className="mb-1 block text-xs text-muted">Nouveau mot de passe</label><input className="field" type="password" name="password" minLength={8} autoComplete="new-password" required /></div>
       <div><label className="mb-1 block text-xs text-muted">Confirmation</label><input className="field" type="password" name="confirm" minLength={8} autoComplete="new-password" required /></div>
       <Msg s={state} />

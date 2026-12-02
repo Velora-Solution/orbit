@@ -66,7 +66,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
         <Stat label="Marge" value={money(received - spent, s.currency)} hint="encaissé − dépenses" />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[1.4fr_1fr]">
         <Card>
           <div className="mb-2 flex items-center justify-between">
             <h3 className="text-xl font-medium">Tâches</h3>

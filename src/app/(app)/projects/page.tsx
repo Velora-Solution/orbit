@@ -44,7 +44,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
       {list.length === 0 ? (
         <Empty>Aucun projet pour le moment. Créez le premier avec « Nouveau projet ».</Empty>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2 2xl:grid-cols-3">
           {list.map((p) => {
             const pt = (tasks ?? []).filter((t) => t.project_id === p.id);
             const pct = projectProgress(pt, p.status);

@@ -25,7 +25,8 @@ export type EntityName =
   | "quotes"
   | "invoices"
   | "expenses"
-  | "recurring_charges";
+  | "recurring_charges"
+  | "savings_goals";
 
 export type Entity = {
   label: string;
@@ -154,6 +155,16 @@ export const ENTITIES: Record<EntityName, Entity> = {
       },
       { name: "vendor", label: "Fournisseur", type: "text", half: true },
       { name: "project_id", label: "Projet", type: "ref", ref: "projects" },
+    ],
+  },
+  savings_goals: {
+    label: "Objectifs d’épargne",
+    singular: "objectif d’épargne",
+    fields: [
+      { name: "name", label: "Nom de l’objectif (ex. Voiture, Fonds d’urgence)", type: "text", required: true },
+      { name: "target_amount", label: "Montant à atteindre (0 = épargne libre)", type: "number", money: true, default: 0, half: true },
+      { name: "target_date", label: "Date souhaitée", type: "date", half: true },
+      { name: "note", label: "Note", type: "text" },
     ],
   },
   recurring_charges: {

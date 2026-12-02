@@ -74,6 +74,7 @@ const LINK: Record<EntityName, (id: string) => string> = {
   invoices: () => "/finances",
   expenses: () => "/finances?tab=expenses",
   recurring_charges: () => "/finances?tab=recurring",
+  savings_goals: () => "/savings",
 };
 
 /* ------------------------------ Point d’entrée ------------------------------ */

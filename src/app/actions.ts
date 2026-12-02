@@ -169,6 +169,32 @@ export async function saveExpenses(
   return { ok: true, count: list.length };
 }
 
+/** Dépôt (montant positif) ou retrait (montant négatif) sur un objectif d’épargne. */
+export async function addSavingsEntry(goalId: string, p: { amount: number; entry_on?: string; note?: string }): Promise<ActionResult> {
+  const amount = Math.round(Number(p.amount) * 100) / 100;
+  if (!Number.isFinite(amount) || amount === 0) return { error: "Le montant doit être différent de zéro." };
+  const supabase = await createClient();
+  const { data: goal } = await supabase.from("savings_goals").select("id").eq("id", goalId).maybeSingle();
+  if (!goal) return { error: "Objectif introuvable." };
+  if (amount < 0) {
+    const { data: rows } = await supabase.from("savings_entries").select("amount").eq("goal_id", goalId);
+    const saved = (rows ?? []).reduce((a, r) => a + Number(r.amount), 0);
+    if (-amount > saved + 0.005) return { error: `Vous ne pouvez retirer que ${Math.round(saved).toLocaleString("fr-FR")} Ar (montant épargné).` };
+  }
+  const { error } = await supabase.from("savings_entries").insert({ goal_id: goalId, amount, entry_on: p.entry_on || todayIso(), note: p.note?.trim() || null });
+  if (error) return { error: error.message };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+export async function deleteSavingsEntry(id: string): Promise<ActionResult> {
+  const supabase = await createClient();
+  const { error } = await supabase.from("savings_entries").delete().eq("id", id);
+  if (error) return { error: error.message };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
 export async function setProjectDone(id: string): Promise<ActionResult> {
   const supabase = await createClient();
   const { error } = await supabase.from("projects").update({ status: "done" }).eq("id", id);
