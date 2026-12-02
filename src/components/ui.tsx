@@ -93,20 +93,42 @@ export function Stat({ label, value, hint }: { label: string; value: ReactNode; 
   );
 }
 
+/** Symbole Orbit : un anneau et un satellite, repris du « O » du logotype. */
 export function Logo({ className = "h-7 w-7" }: { className?: string }) {
   return (
     <svg viewBox="0 0 64 64" className={className} aria-hidden>
       <defs>
-        <linearGradient id="orbit-g" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+        <linearGradient id="orbit-g" x1="40" y1="8" x2="56" y2="28" gradientUnits="userSpaceOnUse">
           <stop stopColor="#7db0ff" />
           <stop offset="1" stopColor="#a78bfa" />
         </linearGradient>
+        <mask id="orbit-m"><rect width="64" height="64" fill="#fff" /><circle cx="46.1" cy="17.9" r="10.5" fill="#000" /></mask>
       </defs>
-      <g transform="rotate(-28 32 32)">
-        <ellipse cx="32" cy="32" rx="24" ry="10" fill="none" stroke="url(#orbit-g)" strokeWidth="4" />
+      <circle cx="32" cy="32" r="20" fill="none" stroke="currentColor" strokeWidth="7" mask="url(#orbit-m)" />
+      <circle cx="46.1" cy="17.9" r="6" fill="url(#orbit-g)" />
+    </svg>
+  );
+}
+
+/** Logotype ORBIT : lettres géométriques à trait constant, le « O » porte le satellite. */
+export function Wordmark({ className = "h-5 w-auto" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 194 48" className={className} role="img" aria-label="Orbit">
+      <defs>
+        <linearGradient id="orbit-wg" x1="28" y1="4" x2="42" y2="18" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#7db0ff" />
+          <stop offset="1" stopColor="#a78bfa" />
+        </linearGradient>
+        <mask id="orbit-wm"><rect width="194" height="48" fill="#fff" /><circle cx="34.7" cy="11.3" r="8" fill="#000" /></mask>
+      </defs>
+      <g fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="square" strokeLinejoin="miter">
+        <circle cx="22" cy="24" r="18" mask="url(#orbit-wm)" />
+        <path d="M58 42V6h18a11 11 0 0 1 0 22H58M73 28l14 14" />
+        <path d="M102 42V6h16a9 9 0 0 1 0 18h-16M102 24h18a9 9 0 0 1 0 18h-18" />
+        <path d="M144 6v36" />
+        <path d="M156 6h34M173 6v36" />
       </g>
-      <circle cx="32" cy="32" r="10" fill="#fff" />
-      <circle cx="53" cy="21.5" r="4.5" fill="#a78bfa" />
+      <circle cx="34.7" cy="11.3" r="4.6" fill="url(#orbit-wg)" />
     </svg>
   );
 }

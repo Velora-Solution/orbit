@@ -18,7 +18,7 @@ import {
   Users,
   Wallet,
 } from "lucide-react";
-import { Logo } from "./ui";
+import { Logo, Wordmark } from "./ui";
 import { logout } from "@/app/actions";
 
 const NAV = [
@@ -86,8 +86,8 @@ export function Shell({
     <div className="min-h-dvh lg:flex lg:gap-6 lg:p-5">
       {/* Barre latérale (bureau) */}
       <aside className="card sticky top-5 hidden h-[calc(100dvh-2.5rem)] w-[96px] shrink-0 flex-col items-center rounded-[36px] py-5 lg:flex">
-        <Link href="/" aria-label="Orbit" className="mb-6 grid h-12 w-12 place-items-center">
-          <Logo className="h-9 w-9" />
+        <Link href="/" aria-label="Orbit" className="mb-7 mt-1 grid place-items-center px-2">
+          <Wordmark className="h-[18px] w-auto" />
         </Link>
         <nav className="scroll-thin flex w-full flex-1 flex-col items-center gap-1.5 overflow-y-auto px-2">
           {NAV.map(({ href, label, short, icon: Icon }) => (
