@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { Modal } from "./Modal";
 import { MoneyInput } from "./MoneyInput";
+import { ExpenseBatch } from "./ExpenseBatch";
+import { CustomSelect } from "./CustomSelect";
 import { ENTITIES, type EntityName, type Field, type LineItem } from "@/lib/entities";
 import { deleteRow, saveRow } from "@/app/actions";
 import type { Tranche } from "@/lib/billing";
@@ -28,7 +30,11 @@ type Props = {
   allowDelete?: boolean;
 };
 
-export function EntityForm({ entity, record, refs = {}, defaults = {}, label, variant = "primary", allowDelete, icon, title }: Props) {
+export function EntityForm(props: Props) {
+  return props.entity === "expenses" && !props.record ? <ExpenseBatch {...props} /> : <EntityFormInner {...props} />;
+}
+
+function EntityFormInner({ entity, record, refs = {}, defaults = {}, label, variant = "primary", allowDelete, icon, title }: Props) {
   const cfg = ENTITIES[entity];
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -331,33 +337,3 @@ function ScheduleEditor({ rows, onChange, ctx }: { rows: Tranche[]; onChange: (v
   );
 }
 
-const NEW = "__new__";
-
-/** Liste déroulante dont on peut ajouter une valeur (ex. nouvelle catégorie de dépense). */
-function CustomSelect({ f, str, onChange, extra }: { f: Field; str: string; onChange: (v: unknown) => void; extra: string[] }) {
-  const base = f.options!.map((o) => o.value);
-  const all = [...new Set([...base, ...extra, ...(str ? [str] : [])])];
-  const [adding, setAdding] = useState(false);
-  if (adding) {
-    return (
-      <div className="flex gap-2">
-        <input
-          className="field"
-          autoFocus
-          placeholder="Nom de la nouvelle catégorie"
-          value={str === NEW ? "" : str}
-          maxLength={60}
-          onChange={(e) => onChange(e.target.value)}
-          onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }}
-        />
-        <button type="button" className="btn" onClick={() => { setAdding(false); onChange(f.default ?? base[0]); }}>Annuler</button>
-      </div>
-    );
-  }
-  return (
-    <select className="field" value={str} onChange={(e) => { if (e.target.value === NEW) { setAdding(true); onChange(""); } else onChange(e.target.value); }}>
-      {all.map((v) => <option key={v} value={v}>{v}</option>)}
-      <option value={NEW}>＋ Nouvelle catégorie…</option>
-    </select>
-  );
-}

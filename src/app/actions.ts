@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { isEntity } from "@/lib/entities";
+import { isEntity, EXPENSE_CATEGORIES } from "@/lib/entities";
 import { insertRecord, updateRecord } from "@/lib/records";
 import { getSettings, parseSteps } from "@/lib/session";
 import { addPayment, addRefund, cancelInvoice as cancelInv, restoreInvoice as restoreInv, createTrancheInvoice, syncInvoice } from "@/lib/payments";
@@ -56,8 +56,41 @@ export async function saveRow(
   const res = id ? await updateRecord(supabase, entity, id, values) : await insertRecord(supabase, entity, values);
   if (res.error) return { error: res.error.message };
   if (entity === "invoices" && res.data?.id) await syncInvoice(supabase, res.data.id as string);
+  if (entity === "expenses" || entity === "recurring_charges") await rememberCategories(supabase, [String((res.data as { category?: string } | null)?.category ?? "")]);
   revalidatePath("/", "layout");
   return { ok: true, id: (res.data as { id?: string } | null)?.id };
+}
+
+/** Mémorise les catégories personnalisées (dépenses et charges) avec les catégories de base. */
+async function rememberCategories(supabase: Awaited<ReturnType<typeof createClient>>, cats: string[]) {
+  const clean = [...new Set(cats.map((c) => c.trim()).filter(Boolean))];
+  if (!clean.length) return;
+  const { data } = await supabase.auth.getUser();
+  const known = ((data.user?.user_metadata as Record<string, unknown> | undefined)?.expense_categories as string[] | undefined) ?? [];
+  const base = new Set<string>(EXPENSE_CATEGORIES);
+  const fresh = clean.filter((c) => !base.has(c) && !known.includes(c));
+  if (!fresh.length) return;
+  await supabase.auth.updateUser({ data: { expense_categories: [...known, ...fresh].slice(0, 100) } });
+}
+
+/** Enregistre plusieurs articles d’une même dépense (même date, projet et fournisseur). */
+export async function saveExpenses(
+  common: { spent_on?: string; project_id?: string; vendor?: string },
+  rows: { description: string; category: string; amount: number | string }[],
+): Promise<ActionResult & { count?: number }> {
+  const supabase = await createClient();
+  const list = rows
+    .map((r) => ({ description: String(r.description ?? "").trim(), category: String(r.category ?? "").trim() || "Autre", amount: Number(r.amount) }))
+    .filter((r) => r.description && r.amount > 0)
+    .slice(0, 50);
+  if (!list.length) return { error: "Ajoutez au moins un article avec une description et un montant." };
+  for (const r of list) {
+    const res = await insertRecord(supabase, "expenses", { ...common, ...r });
+    if (res.error) return { error: res.error.message };
+  }
+  await rememberCategories(supabase, list.map((r) => r.category));
+  revalidatePath("/", "layout");
+  return { ok: true, count: list.length };
 }
 
 export async function setProjectDone(id: string): Promise<ActionResult> {

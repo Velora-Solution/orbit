@@ -78,7 +78,9 @@ export async function getRefOptions() {
     supabase.from("expenses").select("category").limit(1000),
     supabase.from("recurring_charges").select("category").limit(500),
   ]);
-  const categories = [...new Set([...(ce.data ?? []), ...(cr.data ?? [])].map((x) => String(x.category ?? "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr"));
+  const { data: auth } = await supabase.auth.getUser();
+  const saved = ((auth.user?.user_metadata as Record<string, unknown> | undefined)?.expense_categories as string[] | undefined) ?? [];
+  const categories = [...new Set([...saved.map((c) => ({ category: c })), ...(ce.data ?? []), ...(cr.data ?? [])].map((x) => String(x.category ?? "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr"));
   return {
     clients: (c.data ?? []).map((x) => ({ value: x.id as string, label: x.name as string })),
     projects: (p.data ?? []).map((x) => ({ value: x.id as string, label: x.name as string })),
