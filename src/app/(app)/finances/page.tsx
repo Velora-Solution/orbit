@@ -141,9 +141,9 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
             <table className="w-full min-w-[640px] text-left text-sm">
               <thead className="text-xs text-muted">
                 {isExp ? (
-                  <tr><th className="p-3">Date</th><th>Description</th><th>Catégorie</th><th>Projet</th><th className="text-right">Montant</th><th /></tr>
+                  <tr><th className="p-3">Date</th><th>Description</th><th>Catégorie</th><th>Projet</th><th className="text-right">Montant</th><th><span className="sr-only">Actions</span></th></tr>
                 ) : (
-                  <tr><th className="p-3">Numéro</th><th>Client</th><th>Échéance</th><th>Statut</th><th className="text-right">Montant</th><th className="text-right">Reste</th><th /></tr>
+                  <tr><th className="p-3">Numéro</th><th>Client</th><th>Échéance</th><th>Statut</th><th className="text-right">Montant</th><th className="text-right">Reste</th><th><span className="sr-only">Actions</span></th></tr>
                 )}
               </thead>
               <tbody className="divide-y divide-line">

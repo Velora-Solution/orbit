@@ -59,10 +59,10 @@ export function ExpenseBatch({ refs = {}, defaults = {}, label, variant = "prima
           }}
         >
           <div className="grid grid-cols-2 gap-3">
-            <div className="col-span-2 sm:col-span-1"><label className="mb-1 block text-xs text-muted">Date</label><input className="field" type="date" value={date} onChange={(e) => setDate(e.target.value)} required /></div>
-            <div className="col-span-2 sm:col-span-1"><label className="mb-1 block text-xs text-muted">Fournisseur (facultatif)</label><input className="field" value={vendor} onChange={(e) => setVendor(e.target.value)} /></div>
-            <div className="col-span-2"><label className="mb-1 block text-xs text-muted">Projet (facultatif)</label>
-              <select className="field" value={project} onChange={(e) => setProject(e.target.value)}>
+            <label className="block col-span-2 sm:col-span-1"><span className="mb-1 block text-xs text-muted">Date</span><input className="field" type="date" value={date} onChange={(e) => setDate(e.target.value)} required /></label>
+            <label className="block col-span-2 sm:col-span-1"><span className="mb-1 block text-xs text-muted">Fournisseur (facultatif)</span><input className="field" value={vendor} onChange={(e) => setVendor(e.target.value)} /></label>
+            <div className="col-span-2"><label htmlFor="exp-project" className="mb-1 block text-xs text-muted">Projet (facultatif)</label>
+              <select id="exp-project" className="field" value={project} onChange={(e) => setProject(e.target.value)}>
                 <option value="">— Aucun —</option>
                 {(refs.projects ?? []).map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
               </select>
@@ -74,7 +74,7 @@ export function ExpenseBatch({ refs = {}, defaults = {}, label, variant = "prima
             {rows.map((r, i) => (
               <div key={i} className="inner grid grid-cols-[minmax(0,1fr)_auto] gap-2 p-3 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,0.9fr)_auto]">
                 <input className="field col-span-2 sm:col-span-1" placeholder="Description (ex. Câble HDMI)" value={r.description} onChange={(e) => set(i, { description: e.target.value })} />
-                <div className="col-span-2 sm:col-span-1"><CustomSelect f={field} str={r.category} onChange={(v) => set(i, { category: String(v) })} extra={refs.categories ?? []} /></div>
+                <div className="col-span-2 sm:col-span-1"><CustomSelect label={`Catégorie de l’article ${i + 1}`} f={field} str={r.category} onChange={(v) => set(i, { category: String(v) })} extra={refs.categories ?? []} /></div>
                 <div><MoneyInput value={r.amount} onChange={(v) => set(i, { amount: v })} /></div>
                 <button type="button" className="pill grid h-10 w-10 place-items-center self-center text-muted hover:text-bad disabled:opacity-30" disabled={rows.length <= 1} onClick={() => setRows((rs) => rs.filter((_, k) => k !== i))} aria-label="Retirer l’article"><Trash2 size={14} /></button>
               </div>

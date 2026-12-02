@@ -46,8 +46,8 @@ export function SavingsEntryButton({ goalId, goalName, kind, saved, suggestion, 
         >
           <p className="text-sm text-muted">Épargné actuellement : <strong className="text-white">{money(saved, currency)}</strong></p>
           <div>
-            <label className="mb-1 block text-xs text-muted">Montant</label>
-            <MoneyInput value={amount} onChange={setAmount} required autoFocus />
+            <label htmlFor="amt-field" className="mb-1 block text-xs text-muted">Montant</label>
+            <MoneyInput id="amt-field" value={amount} onChange={setAmount} required autoFocus />
             {chips.length > 0 && (
               <div className="mt-2 flex flex-wrap gap-2 text-xs">
                 {chips.map(([l, v]) => <button key={l as string} type="button" className="pill px-3 py-1 hover:bg-white/10" onClick={() => setAmount(String(Math.round(v as number)))}>{l as string} · {money(v as number, currency)}</button>)}
@@ -55,8 +55,8 @@ export function SavingsEntryButton({ goalId, goalName, kind, saved, suggestion, 
             )}
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <div><label className="mb-1 block text-xs text-muted">Date</label><input className="field" type="date" value={date} onChange={(e) => setDate(e.target.value)} required /></div>
-            <div><label className="mb-1 block text-xs text-muted">Note (facultatif)</label><input className="field" value={note} onChange={(e) => setNote(e.target.value)} /></div>
+            <label className="block"><span className="mb-1 block text-xs text-muted">Date</span><input className="field" type="date" value={date} onChange={(e) => setDate(e.target.value)} required /></label>
+            <label className="block"><span className="mb-1 block text-xs text-muted">Note (facultatif)</span><input className="field" value={note} onChange={(e) => setNote(e.target.value)} /></label>
           </div>
           {err && <p className="rounded-xl bg-bad/15 px-3 py-2 text-sm text-bad">{err}</p>}
           <div className="flex justify-end"><button className="btn btn-primary" disabled={pending || n <= 0}>{pending ? "Enregistrement…" : dep ? `Déposer ${money(n, currency)}` : `Retirer ${money(n, currency)}`}</button></div>

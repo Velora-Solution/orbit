@@ -53,7 +53,7 @@ export function CancelInvoice({ invoiceId, number, received, currency, cancelled
               {!refund && <p className="text-xs text-warn">Sans remboursement, l’annulation sera refusée tant que des paiements restent sur la facture.</p>}
             </div>
           )}
-          <div><label className="mb-1 block text-xs text-muted">Motif (facultatif)</label><input className="field" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Ex. erreur de facturation, prestation annulée" /></div>
+          <label className="block"><span className="mb-1 block text-xs text-muted">Motif (facultatif)</span><input className="field" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Ex. erreur de facturation, prestation annulée" /></label>
           {err && <p className="rounded-xl bg-bad/15 px-3 py-2 text-sm text-bad">{err}</p>}
           <div className="flex justify-end gap-2"><button type="button" className="btn" onClick={() => setOpen(false)}>Retour</button><button className="btn btn-primary" disabled={pending}>{pending ? "Annulation…" : "Annuler la facture"}</button></div>
         </form>

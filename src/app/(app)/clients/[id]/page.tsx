@@ -72,7 +72,7 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
                 </li>
               );
             })}
-            {(projects.data ?? []).length === 0 && <p className="text-sm text-muted">Aucun projet.</p>}
+            {(projects.data ?? []).length === 0 && <li className="text-muted">Aucun projet.</li>}
           </ul>
         </Card>
 
@@ -86,7 +86,7 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
                 <div className="mt-2 flex gap-3"><EntityForm entity="contracts" record={c} refs={refs} variant="icon" /><Link href={`/print/contract/${c.id}`} className="self-center text-xs text-accent">Imprimer / PDF</Link></div>
               </li>
             ))}
-            {(contracts.data ?? []).length === 0 && <p className="text-muted">Aucun contrat.</p>}
+            {(contracts.data ?? []).length === 0 && <li className="text-muted">Aucun contrat.</li>}
           </ul>
         </Card>
 
@@ -100,7 +100,7 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
                 <div className="mt-2 flex gap-3"><EntityForm entity="quotes" record={q} refs={refs} variant="icon" /><Link href={`/print/quote/${q.id}`} className="self-center text-xs text-accent">Imprimer / PDF</Link></div>
               </li>
             ))}
-            {(quotes.data ?? []).length === 0 && <p className="text-muted">Aucun devis.</p>}
+            {(quotes.data ?? []).length === 0 && <li className="text-muted">Aucun devis.</li>}
           </ul>
         </Card>
 
@@ -113,7 +113,7 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
                 <span className="flex items-center gap-2"><StatusBadge status={i.status} />{money(i.amount, s.currency)}</span>
               </li>
             ))}
-            {(invoices.data ?? []).length === 0 && <p className="text-muted">Aucune facture.</p>}
+            {(invoices.data ?? []).length === 0 && <li className="text-muted">Aucune facture.</li>}
           </ul>
         </Card>
       </div>

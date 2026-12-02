@@ -64,20 +64,20 @@ export function PaymentButton({
             <div><div className="text-base text-warn">{money(remaining, currency)}</div>reste à payer</div>
           </div>
           <div className="col-span-2">
-            <label className="mb-1 block text-xs text-muted">Montant reçu</label>
-            <MoneyInput value={amount} onChange={setAmount} required autoFocus />
+            <label htmlFor="amt-field" className="mb-1 block text-xs text-muted">Montant reçu</label>
+            <MoneyInput id="amt-field" value={amount} onChange={setAmount} required autoFocus />
             <div className="mt-2 flex flex-wrap gap-2 text-xs">
               {[["Solde", remaining], ["50 % du total", total / 2], ["30 % du total", total * 0.3]].filter(([, v]) => (v as number) > 0 && (v as number) <= remaining + 0.005).map(([l, v]) => (
                 <button key={l as string} type="button" className="pill px-3 py-1 hover:bg-white/10" onClick={() => setAmount(String(Math.round(v as number)))}>{l as string} · {money(v as number, currency)}</button>
               ))}
             </div>
           </div>
-          <div className="col-span-2 sm:col-span-1"><label className="mb-1 block text-xs text-muted">Date de réception</label><input className="field" type="date" value={date} onChange={(e) => setDate(e.target.value)} required /></div>
-          <div className="col-span-2 sm:col-span-1"><label className="mb-1 block text-xs text-muted">Moyen de paiement</label>
-            <select className="field" value={method} onChange={(e) => setMethod(e.target.value)}>{PAYMENT_METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}</select>
+          <label className="block col-span-2 sm:col-span-1"><span className="mb-1 block text-xs text-muted">Date de réception</span><input className="field" type="date" value={date} onChange={(e) => setDate(e.target.value)} required /></label>
+          <div className="col-span-2 sm:col-span-1"><label htmlFor="pay-method" className="mb-1 block text-xs text-muted">Moyen de paiement</label>
+            <select id="pay-method" className="field" value={method} onChange={(e) => setMethod(e.target.value)}>{PAYMENT_METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}</select>
           </div>
           {method !== "especes" && (
-            <div className="col-span-2"><label className="mb-1 block text-xs text-muted">Référence de transaction (facultatif)</label><input className="field" value={ref} onChange={(e) => setRef(e.target.value)} placeholder="N° MVola, virement…" /></div>
+            <label className="block col-span-2"><span className="mb-1 block text-xs text-muted">Référence de transaction (facultatif)</span><input className="field" value={ref} onChange={(e) => setRef(e.target.value)} placeholder="N° MVola, virement…" /></label>
           )}
           <p className="col-span-2 text-sm text-muted">
             {n > 0 && after > 0 && <>Après ce paiement, il restera <strong className="text-white">{money(after, currency)}</strong> à recevoir : la facture passera en « Partielle ».</>}

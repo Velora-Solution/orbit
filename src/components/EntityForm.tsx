@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { Modal } from "./Modal";
@@ -35,6 +35,7 @@ export function EntityForm(props: Props) {
 }
 
 function EntityFormInner({ entity, record, refs = {}, defaults = {}, label, variant = "primary", allowDelete, icon, title }: Props) {
+  const uid = useId();
   const cfg = ENTITIES[entity];
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -109,8 +110,9 @@ function EntityFormInner({ entity, record, refs = {}, defaults = {}, label, vari
         <form onSubmit={submit} className="grid grid-cols-2 gap-3">
           {cfg.fields.map((f) => (
             <div key={f.name} className={f.half && f.type !== "ref" ? "col-span-2 sm:col-span-1" : "col-span-2"}>
-              {f.type !== "checkbox" && <label className="mb-1 block text-xs text-muted">{f.label}</label>}
+              {f.type !== "checkbox" && <label htmlFor={`${uid}-${f.name}`} className="mb-1 block text-xs text-muted">{f.label}</label>}
               <FieldInput
+                id={`${uid}-${f.name}`}
                 f={f}
                 value={values[f.name]}
                 onChange={(v) => set(f.name, v)}
@@ -147,24 +149,24 @@ function EntityFormInner({ entity, record, refs = {}, defaults = {}, label, vari
   );
 }
 
-function FieldInput({ f, value, onChange, refs, clientId, onCreated, ctx }: { f: Field; value: unknown; onChange: (v: unknown) => void; refs: RefOptions; clientId: string; onCreated: (kind: "clients" | "projects", opt: { value: string; label: string }) => void; ctx: Record<string, unknown> }) {
+function FieldInput({ id, f, value, onChange, refs, clientId, onCreated, ctx }: { id?: string; f: Field; value: unknown; onChange: (v: unknown) => void; refs: RefOptions; clientId: string; onCreated: (kind: "clients" | "projects", opt: { value: string; label: string }) => void; ctx: Record<string, unknown> }) {
   const str = value === null || value === undefined ? "" : String(value);
   const [quickOpen, setQuickOpen] = useState(false);
   switch (f.type) {
     case "textarea":
-      return <textarea className="field min-h-24" value={str} onChange={(e) => onChange(e.target.value)} placeholder={f.placeholder} />;
+      return <textarea id={id} className="field min-h-24" value={str} onChange={(e) => onChange(e.target.value)} placeholder={f.placeholder} />;
     case "number":
       return f.money ? (
-        <MoneyInput value={str} onChange={onChange} required={f.required} />
+        <MoneyInput id={id} value={str} onChange={onChange} required={f.required} />
       ) : (
-        <input className="field" type="number" step="any" value={str} onChange={(e) => onChange(e.target.value)} required={f.required} />
+        <input id={id} className="field" type="number" step="any" value={str} onChange={(e) => onChange(e.target.value)} required={f.required} />
       );
     case "date":
-      return <input className="field" type="date" value={str} onChange={(e) => onChange(e.target.value)} />;
+      return <input id={id} className="field" type="date" value={str} onChange={(e) => onChange(e.target.value)} />;
     case "select":
-      if (f.custom) return <CustomSelect f={f} str={str} onChange={onChange} extra={refs.categories ?? []} />;
+      if (f.custom) return <CustomSelect id={id} f={f} str={str} onChange={onChange} extra={refs.categories ?? []} />;
       return (
-        <select className="field" value={str} onChange={(e) => onChange(e.target.value)}>
+        <select id={id} className="field" value={str} onChange={(e) => onChange(e.target.value)}>
           {f.options!.map((o) => (
             <option key={o.value} value={o.value}>{o.label}</option>
           ))}
@@ -176,7 +178,7 @@ function FieldInput({ f, value, onChange, refs, clientId, onCreated, ctx }: { f:
       return (
         <>
           <div className="flex items-center gap-2">
-            <select className="field" value={str} onChange={(e) => onChange(e.target.value)} required={f.required}>
+            <select id={id} className="field" value={str} onChange={(e) => onChange(e.target.value)} required={f.required}>
               <option value="">— aucun —</option>
               {list.map((o) => (
                 <option key={o.value} value={o.value}>{o.label}</option>
@@ -197,7 +199,7 @@ function FieldInput({ f, value, onChange, refs, clientId, onCreated, ctx }: { f:
     case "checkbox":
       return (
         <label className="inner flex cursor-pointer items-center gap-3 px-4 py-3 text-sm">
-          <input type="checkbox" className="h-4 w-4 accent-[#5c9bff]" checked={!!value} onChange={(e) => onChange(e.target.checked)} />
+          <input id={id} type="checkbox" className="h-4 w-4 accent-[#5c9bff]" checked={!!value} onChange={(e) => onChange(e.target.checked)} />
           {f.label}
         </label>
       );
@@ -206,7 +208,7 @@ function FieldInput({ f, value, onChange, refs, clientId, onCreated, ctx }: { f:
     case "items":
       return <ItemsEditor items={(value as LineItem[]) ?? []} onChange={onChange} />;
     default:
-      return <input className="field" value={str} onChange={(e) => onChange(e.target.value)} required={f.required} placeholder={f.placeholder} />;
+      return <input id={id} className="field" value={str} onChange={(e) => onChange(e.target.value)} required={f.required} placeholder={f.placeholder} />;
   }
 }
 
@@ -216,9 +218,9 @@ function ItemsEditor({ items, onChange }: { items: LineItem[]; onChange: (v: Lin
     <div className="space-y-2">
       {items.map((it, i) => (
         <div key={i} className="grid grid-cols-[1fr_64px_96px_32px] items-center gap-2">
-          <input className="field" placeholder="Désignation" value={it.description} onChange={(e) => upd(i, { description: e.target.value })} />
-          <input className="field px-2" type="number" step="any" placeholder="Qté" value={it.qty} onChange={(e) => upd(i, { qty: Number(e.target.value) })} />
-          <MoneyInput className="field px-2" placeholder="Prix" value={it.price} onChange={(v) => upd(i, { price: Number(v) || 0 })} />
+          <input aria-label="Désignation" className="field" placeholder="Désignation" value={it.description} onChange={(e) => upd(i, { description: e.target.value })} />
+          <input aria-label="Quantité" className="field px-2" type="number" step="any" placeholder="Qté" value={it.qty} onChange={(e) => upd(i, { qty: Number(e.target.value) })} />
+          <MoneyInput aria-label="Prix unitaire" className="field px-2" placeholder="Prix" value={it.price} onChange={(v) => upd(i, { price: Number(v) || 0 })} />
           <button type="button" onClick={() => onChange(items.filter((_, k) => k !== i))} className="grid h-8 w-8 place-items-center rounded-full text-muted hover:bg-white/10 hover:text-bad" aria-label="Supprimer la ligne">
             <Trash2 size={14} />
           </button>
@@ -323,9 +325,9 @@ function ScheduleEditor({ rows, onChange, ctx }: { rows: Tranche[]; onChange: (v
       </div>
       {rows.map((r, i) => (
         <div key={i} className="grid grid-cols-[1fr_110px_36px] gap-2 sm:grid-cols-[1fr_120px_140px_32px]">
-          <input className="field col-span-3 sm:col-span-1" placeholder="Libellé (ex. Acompte)" value={r.label} onChange={(e) => upd(i, { label: e.target.value })} />
-          <MoneyInput className="field px-2" placeholder="Montant" value={r.amount} onChange={(v) => upd(i, { amount: Number(v) || 0 })} />
-          <input className="field px-2" type="date" title="Date d’échéance" value={r.due_date ?? ""} onChange={(e) => upd(i, { due_date: e.target.value || null })} />
+          <input aria-label="Libellé de la tranche" className="field col-span-3 sm:col-span-1" placeholder="Libellé (ex. Acompte)" value={r.label} onChange={(e) => upd(i, { label: e.target.value })} />
+          <MoneyInput aria-label="Montant de la tranche" className="field px-2" placeholder="Montant" value={r.amount} onChange={(v) => upd(i, { amount: Number(v) || 0 })} />
+          <input aria-label="Date d’échéance" className="field px-2" type="date" title="Date d’échéance" value={r.due_date ?? ""} onChange={(e) => upd(i, { due_date: e.target.value || null })} />
           <button type="button" onClick={() => onChange(rows.filter((_, k) => k !== i))} className="grid h-8 w-8 place-items-center self-center rounded-full text-muted hover:bg-white/10 hover:text-bad" aria-label="Supprimer la tranche"><Trash2 size={14} /></button>
         </div>
       ))}

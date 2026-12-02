@@ -23,7 +23,7 @@ export function CategoryManager({ rows, all }: { rows: CategoryRow[]; all: strin
     <>
       <div className="scroll-thin overflow-x-auto">
         <table className="w-full min-w-[520px] text-left text-sm">
-          <thead className="text-xs text-muted"><tr><th className="p-3">Catégorie</th><th className="text-right">Dépenses</th><th className="text-right">Charges récurrentes</th><th className="text-right">Montant total</th><th /></tr></thead>
+          <thead className="text-xs text-muted"><tr><th className="p-3">Catégorie</th><th className="text-right">Dépenses</th><th className="text-right">Charges récurrentes</th><th className="text-right">Montant total</th><th><span className="sr-only">Actions</span></th></tr></thead>
           <tbody className="divide-y divide-line">
             {rows.map((r) => (
               <tr key={r.name}>

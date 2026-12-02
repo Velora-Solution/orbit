@@ -168,3 +168,38 @@ body {
   .sheet-bg { background: #fff; padding: 0; }
   .sheet { box-shadow: none; margin: 0; width: 210mm; min-height: 297mm; }
 }
+
+/* Accessibilité : focus visible au clavier, animations courtes, respect de « réduire les animations » */
+:where(a, button, summary, [role="tab"], [tabindex="0"]):focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+.field:focus-visible {
+  outline: none;
+}
+button:disabled,
+.btn:disabled {
+  cursor: not-allowed;
+}
+@keyframes orbit-fade {
+  from { opacity: 0; }
+}
+@keyframes orbit-rise {
+  from { opacity: 0; transform: translateY(14px); }
+}
+.modal-root > .absolute {
+  animation: orbit-fade 0.15s ease-out;
+}
+.modal-panel {
+  animation: orbit-rise 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

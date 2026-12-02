@@ -40,17 +40,17 @@ export function RefundButton({ invoiceId, number, received, currency }: { invoic
         >
           <p className="col-span-2 text-sm text-muted">Déjà reçu sur cette facture : <strong className="text-white">{money(received, currency)}</strong>. Le remboursement est enregistré comme un paiement négatif : il diminue le chiffre d’affaires encaissé et rouvre le reste à payer de la facture.</p>
           <div className="col-span-2">
-            <label className="mb-1 block text-xs text-muted">Montant remboursé</label>
-            <MoneyInput value={amount} onChange={setAmount} required autoFocus />
+            <label htmlFor="amt-field" className="mb-1 block text-xs text-muted">Montant remboursé</label>
+            <MoneyInput id="amt-field" value={amount} onChange={setAmount} required autoFocus />
             <div className="mt-2 flex flex-wrap gap-2 text-xs">
               {[["Tout", received], ["Moitié", received / 2]].filter(([, v]) => (v as number) > 0).map(([l, v]) => (
                 <button key={l as string} type="button" className="pill px-3 py-1 hover:bg-white/10" onClick={() => setAmount(String(Math.round(v as number)))}>{l as string} · {money(v as number, currency)}</button>
               ))}
             </div>
           </div>
-          <div className="col-span-2 sm:col-span-1"><label className="mb-1 block text-xs text-muted">Date du remboursement</label><input className="field" type="date" value={date} onChange={(e) => setDate(e.target.value)} required /></div>
-          <div className="col-span-2 sm:col-span-1"><label className="mb-1 block text-xs text-muted">Moyen</label><select className="field" value={method} onChange={(e) => setMethod(e.target.value)}>{PAYMENT_METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}</select></div>
-          <div className="col-span-2"><label className="mb-1 block text-xs text-muted">Motif</label><input className="field" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Ex. prestation annulée par le client" /></div>
+          <label className="block col-span-2 sm:col-span-1"><span className="mb-1 block text-xs text-muted">Date du remboursement</span><input className="field" type="date" value={date} onChange={(e) => setDate(e.target.value)} required /></label>
+          <label className="block col-span-2 sm:col-span-1"><span className="mb-1 block text-xs text-muted">Moyen</span><select className="field" value={method} onChange={(e) => setMethod(e.target.value)}>{PAYMENT_METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}</select></label>
+          <label className="block col-span-2"><span className="mb-1 block text-xs text-muted">Motif</span><input className="field" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Ex. prestation annulée par le client" /></label>
           {err && <p className="col-span-2 rounded-xl bg-bad/15 px-3 py-2 text-sm text-bad">{err}</p>}
           <div className="col-span-2 flex justify-end"><button className="btn btn-primary" disabled={pending || n <= 0}>{pending ? "Enregistrement…" : `Rembourser ${money(n, currency)}`}</button></div>
         </form>

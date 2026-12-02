@@ -27,6 +27,7 @@ type Props = {
   autoFocus?: boolean;
   title?: string;
   "aria-label"?: string;
+  id?: string;
 };
 
 /** Champ montant : sépare automatiquement les milliers pendant la saisie et conserve la position du curseur. */

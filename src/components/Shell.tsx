@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   Bell,
   Building2,
@@ -80,6 +80,12 @@ export function Shell({
   const [bell, setBell] = useState(false);
   const [menu, setMenu] = useState(false);
   const [more, setMore] = useState(false);
+  // Échap referme les menus ouverts ; ils se ferment aussi à chaque changement de page.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { setMenu(false); setBell(false); setMore(false); } };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
   const title = path === "/" ? "Vue d’ensemble" : TITLES.find(([p]) => path.startsWith(p))?.[1] ?? "Orbit";
   const shortTitle = ({ "Vue d’ensemble": "Accueil", "Contrats et devis": "Contrats", "Paramètres du compte": "Compte" } as Record<string, string>)[title] ?? title;
   const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
@@ -163,7 +169,7 @@ export function Shell({
             )}
           </div>
           <div className="relative">
-            <button onClick={() => { setBell((b) => !b); setMenu(false); }} className="pill relative grid h-11 w-11 place-items-center sm:h-12 sm:w-12" aria-label="Notifications">
+            <button onClick={() => { setBell((b) => !b); setMenu(false); }} className="pill relative grid h-11 w-11 place-items-center sm:h-12 sm:w-12" aria-label={alerts.length ? `Notifications (${alerts.length})` : "Notifications"} aria-expanded={bell}>
               <Bell size={18} />
               {alerts.length > 0 && <span className="absolute right-3 top-3 h-2.5 w-2.5 rounded-full bg-bad ring-2 ring-black" />}
             </button>
@@ -253,6 +259,7 @@ export function Shell({
           <button
             type="button"
             aria-label="Plus"
+            aria-expanded={more}
             onClick={() => setMore(true)}
             className={`flex min-w-0 flex-1 flex-col items-center gap-1 rounded-2xl py-2 text-[11px] leading-none transition ${NAV.some((n) => !MOBILE_MAIN.includes(n.href) && active(n.href)) || active("/account") || active("/settings") ? "bg-white font-medium text-black" : "text-muted"}`}
           >

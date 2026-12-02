@@ -261,7 +261,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
               </ul>
               <div className="scroll-thin hidden overflow-x-auto md:block">
                 <table className="w-full min-w-[820px] text-left text-sm">
-                  <thead className="text-xs text-muted"><tr><th className="p-3">Numéro</th><th>Client</th><th>Émise le</th><th>Échéance</th><th>Statut</th><th className="text-right">Montant</th><th className="text-right">Payé</th><th className="text-right">Reste</th><th /></tr></thead>
+                  <thead className="text-xs text-muted"><tr><th className="p-3">Numéro</th><th>Client</th><th>Émise le</th><th>Échéance</th><th>Statut</th><th className="text-right">Montant</th><th className="text-right">Payé</th><th className="text-right">Reste</th><th><span className="sr-only">Actions</span></th></tr></thead>
                   <tbody className="divide-y divide-line">
                     {list.map((i) => {
                       const got = paidMap.get(i.id) ?? 0;
@@ -317,7 +317,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
             </ul>
             <div className="scroll-thin hidden overflow-x-auto md:block">
               <table className="w-full min-w-[720px] text-left text-sm">
-                <thead className="text-xs text-muted"><tr><th className="p-3">Date</th><th>Facture</th><th>Client</th><th>Moyen</th><th>Référence</th><th className="text-right">Montant</th><th /></tr></thead>
+                <thead className="text-xs text-muted"><tr><th className="p-3">Date</th><th>Facture</th><th>Client</th><th>Moyen</th><th>Référence</th><th className="text-right">Montant</th><th><span className="sr-only">Actions</span></th></tr></thead>
                 <tbody className="divide-y divide-line">
                   {payments.map((p) => {
                     const inv = invById.get(p.invoice_id);
@@ -415,7 +415,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
           <Card title="12 derniers mois"><MonthBars months={months} max={maxM} currency={cur} /></Card>
           <div className="card overflow-hidden p-2 sm:p-3">
-            <div className="scroll-thin overflow-x-auto">
+            <div className="scroll-thin overflow-x-auto" tabIndex={0} role="region" aria-label="Récapitulatif mensuel">
               <table className="w-full min-w-[480px] text-left text-sm">
                 <thead className="text-xs text-muted"><tr><th className="p-3">Mois</th><th className="text-right">Facturé</th><th className="text-right">Encaissé</th><th className="text-right">Dépenses</th><th className="text-right">Net</th></tr></thead>
                 <tbody className="divide-y divide-line">
