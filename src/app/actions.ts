@@ -6,8 +6,8 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isEntity } from "@/lib/entities";
 import { insertRecord, updateRecord } from "@/lib/records";
-import { getSettings } from "@/lib/session";
-import { addPayment, createTrancheInvoice, syncInvoice } from "@/lib/payments";
+import { getSettings, parseSteps } from "@/lib/session";
+import { addPayment, addRefund, cancelInvoice as cancelInv, restoreInvoice as restoreInv, createTrancheInvoice, syncInvoice } from "@/lib/payments";
 import { daysAgo, todayIso } from "@/lib/format";
 
 export type ActionResult = { error?: string; ok?: boolean; message?: string };
@@ -92,6 +92,42 @@ export async function recordPayment(
   return { ok: true };
 }
 
+export async function refundPayment(
+  invoiceId: string,
+  p: { amount: number; paid_on?: string; method?: string; reference?: string; note?: string },
+): Promise<ActionResult> {
+  const supabase = await createClient();
+  const r = await addRefund(supabase, invoiceId, p);
+  if (r.error) return { error: r.error };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+export async function cancelInvoice(invoiceId: string, opts: { refund?: boolean; method?: string; reason?: string }): Promise<ActionResult> {
+  const supabase = await createClient();
+  const r = await cancelInv(supabase, invoiceId, opts);
+  if (r.error) return { error: r.error };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+export async function restoreInvoice(invoiceId: string): Promise<ActionResult> {
+  const supabase = await createClient();
+  const r = await restoreInv(supabase, invoiceId);
+  if (r.error) return { error: r.error };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+export async function markRelance(id: string, action: "sent" | "dismissed" | "reopen", channel?: string): Promise<ActionResult> {
+  const supabase = await createClient();
+  const patch = action === "sent" ? { sent_at: new Date().toISOString(), channel: channel ?? null, dismissed_at: null } : action === "dismissed" ? { dismissed_at: new Date().toISOString() } : { sent_at: null, dismissed_at: null };
+  const { error } = await supabase.from("reminders").update(patch).eq("id", id);
+  if (error) return { error: error.message };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
 export async function deletePayment(id: string): Promise<ActionResult> {
   const supabase = await createClient();
   const { data: pay } = await supabase.from("payments").select("invoice_id").eq("id", id).maybeSingle();
@@ -132,6 +168,9 @@ export async function updateSettings(_: ActionResult, formData: FormData): Promi
       business_footer: f(formData, "business_footer"),
       default_tax: Number.isFinite(tax) && tax >= 0 ? tax : 0,
       payment_days: Number.isFinite(days) && days >= 0 ? days : 30,
+      relance_on: formData.get("relance_on") ? "1" : "0",
+      relance_before: String(Math.max(0, Math.min(60, Math.round(Number(f(formData, "relance_before")) || 0)))),
+      relance_after: parseSteps(f(formData, "relance_after")).join(","),
     },
   });
   if (error) return { error: error.message };

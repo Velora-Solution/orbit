@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { paidByInvoice } from "@/lib/billing";
+import { paidByInvoice, isOpen } from "@/lib/billing";
 import { Mail, Phone } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getSettings } from "@/lib/session";
@@ -12,7 +12,7 @@ export default async function ClientsPage() {
   const supabase = await createClient();
   const [{ data: clients }, { data: invoices }, { data: projects }, { data: pays }] = await Promise.all([
     supabase.from("clients").select("*").order("name"),
-    supabase.from("invoices").select("id,client_id,amount,status"),
+    supabase.from("invoices").select("id,client_id,amount,status").neq("status", "cancelled"),
     supabase.from("projects").select("client_id,status"),
     supabase.from("payments").select("invoice_id,amount"),
   ]);
@@ -27,7 +27,7 @@ export default async function ClientsPage() {
         <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
           {clients!.map((c) => {
             const billed = (invoices ?? []).filter((i) => i.client_id === c.id).reduce((a, i) => a + Number(i.amount), 0);
-            const due = (invoices ?? []).filter((i) => i.client_id === c.id && i.status !== "paid").reduce((a, i) => a + Math.max(0, Number(i.amount) - (paidMap.get(i.id) ?? 0)), 0);
+            const due = (invoices ?? []).filter((i) => i.client_id === c.id && isOpen(i.status)).reduce((a, i) => a + Math.max(0, Number(i.amount) - (paidMap.get(i.id) ?? 0)), 0);
             const n = (projects ?? []).filter((p) => p.client_id === c.id).length;
             return (
               <Link key={c.id} href={`/clients/${c.id}`} className="card block p-5 transition hover:border-white/20 hover:bg-white/[0.03]">

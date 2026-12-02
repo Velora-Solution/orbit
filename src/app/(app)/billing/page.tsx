@@ -9,12 +9,16 @@ import { ContractPayments } from "@/components/ContractPayments";
 import { DeletePayment } from "@/components/DeletePayment";
 import { GenerateInvoice } from "@/components/GenerateInvoice";
 import { PaymentButton } from "@/components/PaymentButton";
-import { methodLabel, paidByInvoice, tranchesOf, trancheState } from "@/lib/billing";
+import { RefundButton } from "@/components/RefundButton";
+import { CancelInvoice } from "@/components/CancelInvoice";
+import { RelanceCard } from "@/components/RelanceCard";
+import { relanceMessage, stepLabel, waNumber } from "@/lib/relances";
+import { methodLabel, paidByInvoice, tranchesOf, trancheState, isOpen } from "@/lib/billing";
 import { fmtDate, money, relativeDays, short, todayIso } from "@/lib/format";
 import { MONTHS_SHORT, tr } from "@/lib/i18n";
 
-const TABS = [["overview", "Vue d’ensemble"], ["invoices", "Historique des factures"], ["payments", "Paiements reçus"], ["clients", "Par client"], ["recap", "Récapitulatif mensuel"]] as const;
-const FILTERS = [["all", "Toutes"], ["open", "À encaisser"], ["late", "En retard"], ["partial", "Partielles"], ["paid", "Payées"]] as const;
+const TABS = [["overview", "Vue d’ensemble"], ["invoices", "Historique des factures"], ["payments", "Paiements reçus"], ["clients", "Par client"], ["relances", "Relances"], ["recap", "Récapitulatif mensuel"]] as const;
+const FILTERS = [["all", "Toutes"], ["open", "À encaisser"], ["late", "En retard"], ["partial", "Partielles"], ["paid", "Payées"], ["cancelled", "Annulées"]] as const;
 
 export default async function BillingPage({ searchParams }: { searchParams: Promise<{ tab?: string; f?: string }> }) {
   const { tab = "overview", f = "all" } = await searchParams;
@@ -26,13 +30,13 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   const year = today.slice(0, 4);
   const cur = s.currency;
   const paidMap = paidByInvoice(d.payments);
-  const rem = (i: { id: string; amount: number }) => Math.max(0, i.amount - (paidMap.get(i.id) ?? 0));
+  const rem = (i: { id: string; amount: number; status?: string }) => (i.status === "cancelled" ? 0 : Math.max(0, i.amount - (paidMap.get(i.id) ?? 0)));
   const cname = (id: string | null) => d.clients.find((x) => x.id === id)?.name ?? "—";
-  const invById = new Map(d.invoices.map((i) => [i.id, i]));
+  const invById = new Map([...d.invoices, ...d.cancelled].map((i) => [i.id, i]));
 
   const invoicedYear = d.invoices.filter((i) => (i.issue_date ?? "").startsWith(year)).reduce((a, i) => a + i.amount, 0);
   const receivedYear = d.payments.filter((p) => p.paid_on.startsWith(year)).reduce((a, p) => a + p.amount, 0);
-  const open = d.invoices.filter((i) => i.status !== "paid");
+  const open = d.invoices.filter((i) => isOpen(i.status));
   const toCollect = open.reduce((a, i) => a + rem(i), 0);
   const late = open.filter((i) => i.due_date && i.due_date < today);
   const lateTotal = late.reduce((a, i) => a + rem(i), 0);
@@ -70,23 +74,33 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   });
   const invLite = d.invoices.map((i) => ({ id: i.id, number: i.number, amount: i.amount, contract_id: i.contract_id, schedule_index: i.schedule_index, due_date: i.due_date, status: i.status }));
 
-  let list = [...d.invoices].sort((a, b) => (b.issue_date ?? "").localeCompare(a.issue_date ?? ""));
-  if (f === "open") list = list.filter((i) => i.status !== "paid");
-  if (f === "late") list = list.filter((i) => i.status !== "paid" && i.due_date && i.due_date < today);
+  let list = [...d.invoices, ...(f === "all" || f === "cancelled" ? d.cancelled : [])].sort((a, b) => (b.issue_date ?? "").localeCompare(a.issue_date ?? ""));
+  if (f === "open") list = list.filter((i) => isOpen(i.status));
+  if (f === "late") list = list.filter((i) => isOpen(i.status) && i.due_date && i.due_date < today);
   if (f === "partial") list = list.filter((i) => i.status === "partial");
   if (f === "paid") list = list.filter((i) => i.status === "paid");
+  if (f === "cancelled") list = list.filter((i) => i.status === "cancelled");
 
   const byClient = d.clients
     .map((cl) => {
       const inv = d.invoices.filter((i) => i.client_id === cl.id);
       const billed = inv.reduce((a, i) => a + i.amount, 0);
       const got = inv.reduce((a, i) => a + (paidMap.get(i.id) ?? 0), 0);
-      const lt = inv.filter((i) => i.status !== "paid" && i.due_date && i.due_date < today).reduce((a, i) => a + rem(i), 0);
+      const lt = inv.filter((i) => isOpen(i.status) && i.due_date && i.due_date < today).reduce((a, i) => a + rem(i), 0);
       return { cl, billed, got, left: billed - got, late: lt, n: inv.length };
     })
     .filter((r) => r.n > 0)
     .sort((a, b) => b.left - a.left);
 
+  const pendingRel = d.reminders.filter((r) => !r.sent_at && !r.dismissed_at);
+  const doneRel = d.reminders.filter((r) => r.sent_at).sort((a, b) => (b.sent_at ?? "").localeCompare(a.sent_at ?? ""));
+  const relInfo = (r: (typeof d.reminders)[number]) => {
+    const inv = invById.get(r.invoice_id);
+    const cl = d.clients.find((x) => x.id === inv?.client_id);
+    if (!inv) return null;
+    const msg = relanceMessage({ step: r.step, offset: r.offset_days, client: cl?.name ?? "", number: inv.number, remaining: rem(inv), total: inv.amount, dueDate: inv.due_date, currency: cur, sender: s.name, business: s.businessName, payment: s.businessBank });
+    return { inv, cl, ...msg };
+  };
   const payments = [...d.payments].sort((a, b) => b.paid_on.localeCompare(a.paid_on));
 
   return (
@@ -188,7 +202,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                   <tbody className="divide-y divide-line">
                     {list.map((i) => {
                       const got = paidMap.get(i.id) ?? 0;
-                      const isLate = i.status !== "paid" && i.due_date && i.due_date < today;
+                      const isLate = isOpen(i.status) && i.due_date && i.due_date < today;
                       return (
                         <tr key={i.id}>
                           <td className="p-3">{i.number}<span className="block text-xs text-muted">{tr(i.kind)}</span></td>
@@ -200,7 +214,9 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                           <td className="text-right text-ok">{money(got, cur)}</td>
                           <td className={`text-right font-medium ${rem(i) > 0 ? "" : "text-muted"}`}>{money(rem(i), cur)}</td>
                           <td className="p-3"><div className="flex items-center justify-end gap-2">
-                            {i.status !== "paid" && <PaymentButton invoiceId={i.id} number={i.number} total={i.amount} remaining={rem(i)} currency={cur} />}
+                            {isOpen(i.status) && <PaymentButton invoiceId={i.id} number={i.number} total={i.amount} remaining={rem(i)} currency={cur} />}
+                            {got > 0.005 && i.status !== "cancelled" && <RefundButton invoiceId={i.id} number={i.number} received={got} currency={cur} />}
+                            <CancelInvoice invoiceId={i.id} number={i.number} received={Math.max(0, got)} currency={cur} cancelled={i.status === "cancelled"} />
                             <Link href={`/print/invoice/${i.id}`} className="pill grid h-8 w-8 place-items-center text-muted hover:bg-white/10 hover:text-white" aria-label="Aperçu PDF" title="Aperçu / PDF"><Printer size={14} /></Link>
                           </div></td>
                         </tr>
@@ -230,7 +246,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                         <td>{cname(inv?.client_id ?? null)}</td>
                         <td>{methodLabel(p.method)}</td>
                         <td className="text-muted">{p.reference ?? p.note ?? "—"}</td>
-                        <td className="text-right font-medium text-ok">{money(p.amount, cur)}</td>
+                        <td className={`text-right font-medium ${p.amount < 0 ? "text-bad" : "text-ok"}`}>{p.amount < 0 ? "Remboursement " : ""}{money(p.amount, cur)}</td>
                         <td className="p-3 text-right"><DeletePayment id={p.id} /></td>
                       </tr>
                     );
@@ -263,6 +279,42 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
               </table>
             </div>
           )}
+        </div>
+      )}
+
+      {tab === "relances" && (
+        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <Card title={`À envoyer (${pendingRel.length})`}>
+            {!s.relanceOn && <p className="mb-3 rounded-xl bg-warn/15 px-3 py-2 text-xs text-warn">Les relances automatiques sont désactivées. Activez-les dans <Link href="/settings" className="underline">Entreprise</Link>.</p>}
+            {pendingRel.length === 0 ? (
+              <Empty>Aucune relance à envoyer. Orbit prépare automatiquement un rappel {s.relanceBefore > 0 ? `${s.relanceBefore} jour(s) avant l’échéance, ` : ""}le jour J{s.relanceAfter.length ? ` puis ${s.relanceAfter.map((n) => `J+${n}`).join(", ")}` : ""} pour chaque facture non payée.</Empty>
+            ) : (
+              <ul className="space-y-3">
+                {pendingRel.map((r) => {
+                  const x = relInfo(r);
+                  if (!x) return null;
+                  const days = r.step.startsWith("after") ? Number(r.step.slice(5)) : 0;
+                  return <RelanceCard key={r.id} id={r.id} title={`${x.cl?.name ?? "Client"} — ${x.inv.number}`} meta={`${stepLabel(r.step, r.offset_days)} · échéance ${fmtDate(x.inv.due_date)}`} amount={money(rem(x.inv), cur)} subject={x.subject} body={x.body} email={x.cl?.email ?? ""} wa={waNumber(x.cl?.phone)} tone={days >= 7 ? "bad" : days > 0 || r.step === "due" ? "warn" : "accent"} />;
+                })}
+              </ul>
+            )}
+            <p className="mt-4 text-xs text-muted">Le message s’ouvre dans votre messagerie ou WhatsApp, prêt à envoyer : Orbit ne l’envoie jamais à votre insu. Les relances s’arrêtent dès que la facture est payée ou annulée.</p>
+          </Card>
+          <Card title="Historique des relances envoyées">
+            {doneRel.length === 0 ? <Empty>Aucune relance envoyée pour le moment.</Empty> : (
+              <ul className="divide-y divide-line text-sm">
+                {doneRel.slice(0, 40).map((r) => {
+                  const inv = invById.get(r.invoice_id);
+                  return (
+                    <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                      <div className="min-w-0"><div className="truncate font-medium">{cname(inv?.client_id ?? null)} — {inv?.number ?? "—"}</div><div className="text-xs text-muted">{stepLabel(r.step, r.offset_days)}</div></div>
+                      <div className="text-right text-xs text-muted">{fmtDate((r.sent_at ?? "").slice(0, 10))}<br />{r.channel === "whatsapp" ? "WhatsApp" : r.channel === "email" ? "E-mail" : "Envoyée"}</div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </Card>
         </div>
       )}
 

@@ -12,6 +12,9 @@ const R = "(?![\\p{L}\\d_])";
 /** Expressions (appliquées en premier, plus longues d’abord). */
 const PHRASES: Rule[] = [
   // Paiements, échéancier, charges récurrentes
+  ["fampahatsiahivana(?: ny)? (?:fandoavana|paiement|faktiora)|fampahatsiahivana", "relance de paiement"],
+  ["famerenana vola|averina ny vola|avereno ny vola|mamerina vola", "rembourser"],
+  ["foano ny faktiora|foanana ny faktiora|esorina ny faktiora", "annuler la facture"],
   ["fandoavana manaraka|tohin'ny (fandoavana|paiement)|paiement manaraka|ny manaraka amin'ny (fandoavana|paiement)", "prochain paiement"],
   ["fandoavana (efa )?(voaray|tonga)|vola voaray", "paiements reçus"],
   ["tantaran'ny (fandoavana|paiement)", "historique des paiements"],

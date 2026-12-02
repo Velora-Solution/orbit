@@ -28,7 +28,7 @@ export function PaymentButton({
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState(String(Math.round(remaining)));
   const [date, setDate] = useState(todayIso());
-  const [method, setMethod] = useState("mvola");
+  const [method, setMethod] = useState("especes");
   const [ref, setRef] = useState("");
   const [note, setNote] = useState("");
   const [err, setErr] = useState<string | null>(null);
@@ -39,10 +39,10 @@ export function PaymentButton({
     e.preventDefault();
     setErr(null);
     start(async () => {
-      const r = await recordPayment(invoiceId, { amount: Number(amount), paid_on: date, method, reference: ref, note });
+      const r = await recordPayment(invoiceId, { amount: Number(amount), paid_on: date, method, reference: method === "especes" ? "" : ref, note });
       if (r.error) return setErr(r.error);
       setOpen(false);
-      setRef(""); setNote("");
+      setRef(""); setNote(""); setMethod("especes");
       router.refresh();
     });
   };
@@ -76,8 +76,9 @@ export function PaymentButton({
           <div className="col-span-2 sm:col-span-1"><label className="mb-1 block text-xs text-muted">Moyen de paiement</label>
             <select className="field" value={method} onChange={(e) => setMethod(e.target.value)}>{PAYMENT_METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}</select>
           </div>
-          <div className="col-span-2 sm:col-span-1"><label className="mb-1 block text-xs text-muted">Référence de transaction</label><input className="field" value={ref} onChange={(e) => setRef(e.target.value)} placeholder="N° MVola, virement…" /></div>
-          <div className="col-span-2 sm:col-span-1"><label className="mb-1 block text-xs text-muted">Note</label><input className="field" value={note} onChange={(e) => setNote(e.target.value)} /></div>
+          {method !== "especes" && (
+            <div className="col-span-2"><label className="mb-1 block text-xs text-muted">Référence de transaction (facultatif)</label><input className="field" value={ref} onChange={(e) => setRef(e.target.value)} placeholder="N° MVola, virement…" /></div>
+          )}
           <p className="col-span-2 text-sm text-muted">
             {n > 0 && after > 0 && <>Après ce paiement, il restera <strong className="text-white">{money(after, currency)}</strong> à recevoir : la facture passera en « Partielle ».</>}
             {n > 0 && after === 0 && <>La facture sera soldée et marquée « Payée ».</>}

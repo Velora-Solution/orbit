@@ -22,7 +22,14 @@ export type Settings = {
   businessFooter: string;
   defaultTax: number;
   paymentDays: number;
+  relanceOn: boolean;
+  relanceBefore: number;
+  relanceAfter: number[];
 };
+
+export function parseSteps(v: string): number[] {
+  return [...new Set(String(v).split(/[,\s;]+/).map((x) => Math.round(Number(x))).filter((n) => n > 0 && n <= 365))].sort((a, b) => a - b).slice(0, 6);
+}
 
 export const getSettings = cache(async (): Promise<Settings> => {
   const supabase = await createClient();
@@ -50,6 +57,9 @@ export const getSettings = cache(async (): Promise<Settings> => {
     businessFooter: m.business_footer ?? "",
     defaultTax: Number(m.default_tax ?? 0) || 0,
     paymentDays: Number(m.payment_days ?? 30) || 30,
+    relanceOn: m.relance_on !== "0",
+    relanceBefore: m.relance_before === undefined || m.relance_before === "" ? 3 : Math.max(0, Number(m.relance_before) || 0),
+    relanceAfter: parseSteps(m.relance_after ?? "3,7,15"),
   };
 });
 

@@ -9,6 +9,7 @@ export type Quote = { id: string; client_id: string | null; project_id: string |
 export type Invoice = { id: string; client_id: string | null; project_id: string | null; contract_id: string | null; number: string; kind: string; amount: number; due_date: string | null; status: string; paid_at: string | null; schedule_index: number | null; paid_amount: number; issue_date: string | null };
 export type Payment = { id: string; invoice_id: string; amount: number; paid_on: string; method: string; reference: string | null; note: string | null };
 export type Recurring = { id: string; project_id: string | null; description: string; vendor: string | null; category: string; amount: number; frequency: string; start_date: string; end_date: string | null; active: boolean; last_generated: string | null };
+export type Reminder = { id: string; invoice_id: string; step: string; offset_days: number; created_at: string; sent_at: string | null; channel: string | null; dismissed_at: string | null };
 export type Expense = { id: string; project_id: string | null; category: string; description: string | null; vendor: string | null; amount: number; spent_on: string };
 
 export type Data = {
@@ -18,6 +19,8 @@ export type Data = {
   contracts: Contract[];
   quotes: Quote[];
   invoices: Invoice[];
+  cancelled: Invoice[];
+  reminders: Reminder[];
   expenses: Expense[];
   payments: Payment[];
   recurring: Recurring[];
@@ -32,17 +35,20 @@ const num = <T extends Record<string, unknown>>(rows: T[] | null, keys: string[]
 
 export async function loadAll(supabase: SupabaseClient): Promise<Data> {
   const q = (t: string) => supabase.from(t).select("*").limit(5000);
-  const [c, p, t, k, qu, i, e, pay, rec] = await Promise.all([q("clients"), q("projects"), q("tasks"), q("contracts"), q("quotes"), q("invoices"), q("expenses"), q("payments"), q("recurring_charges")]);
+  const [c, p, t, k, qu, i, e, pay, rec, rem] = await Promise.all([q("clients"), q("projects"), q("tasks"), q("contracts"), q("quotes"), q("invoices"), q("expenses"), q("payments"), q("recurring_charges"), q("reminders")]);
   const payments = num(pay.data as Payment[], ["amount"]);
   const paid = new Map<string, number>();
   payments.forEach((x) => paid.set(x.invoice_id, (paid.get(x.invoice_id) ?? 0) + x.amount));
+  const allInv = num(i.data as Invoice[], ["amount"]).map((x) => ({ ...x, paid_amount: paid.get(x.id) ?? 0 }));
   return {
     clients: (c.data ?? []) as Client[],
     projects: num(p.data as Project[], ["budget"]),
     tasks: num(t.data as Task[], ["weight"]),
     contracts: num(k.data as Contract[], ["total_amount", "deposit_amount"]).map((x) => ({ ...x, schedule: Array.isArray(x.schedule) ? x.schedule : [] })),
     quotes: num(qu.data as Quote[], ["tax_rate"]),
-    invoices: num(i.data as Invoice[], ["amount"]).map((x) => ({ ...x, paid_amount: paid.get(x.id) ?? 0 })),
+    invoices: allInv.filter((x) => x.status !== "cancelled"),
+    cancelled: allInv.filter((x) => x.status === "cancelled"),
+    reminders: (rem.data ?? []) as Reminder[],
     expenses: num(e.data as Expense[], ["amount"]),
     payments,
     recurring: num(rec.data as Recurring[], ["amount"]),

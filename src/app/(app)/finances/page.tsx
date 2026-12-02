@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getRefOptions, getSettings } from "@/lib/session";
 import { EntityForm } from "@/components/EntityForm";
 import { PaymentButton } from "@/components/PaymentButton";
-import { paidByInvoice } from "@/lib/billing";
+import { paidByInvoice, isOpen } from "@/lib/billing";
 import { Empty, PageHeader, Stat, StatusBadge } from "@/components/ui";
 import { daysAgo, fmtDate, money, todayIso } from "@/lib/format";
 import { monthlyEquivalent, nextDue } from "@/lib/recurring";
@@ -30,7 +30,7 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
   const today = todayIso();
 
   const revenue = (pay.data ?? []).filter((p) => String(p.paid_on).startsWith(year)).reduce((a, p) => a + Number(p.amount), 0);
-  const outstanding = invoices.filter((i) => i.status !== "paid").reduce((a, i) => a + Math.max(0, Number(i.amount) - (paidMap.get(i.id) ?? 0)), 0);
+  const outstanding = invoices.filter((i) => isOpen(i.status)).reduce((a, i) => a + Math.max(0, Number(i.amount) - (paidMap.get(i.id) ?? 0)), 0);
   const spent = expenses.filter((e) => e.spent_on.startsWith(year)).reduce((a, e) => a + Number(e.amount), 0);
   const isExp = tab === "expenses";
   const isRec = tab === "recurring";
@@ -115,11 +115,11 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
                       <tr key={i.id}>
                         <td className="p-3">{i.number}<span className="block text-xs text-muted">{tr(i.kind)}</span></td>
                         <td>{(i.clients as { name: string } | null)?.name ?? "—"}<span className="block text-xs text-muted">{(i.projects as { name: string } | null)?.name}</span></td>
-                        <td className={i.status !== "paid" && i.due_date && i.due_date < today ? "text-bad" : "text-muted"}>{fmtDate(i.due_date)}</td>
+                        <td className={isOpen(i.status) && i.due_date && i.due_date < today ? "text-bad" : "text-muted"}>{fmtDate(i.due_date)}</td>
                         <td><StatusBadge status={i.status} /></td>
                         <td className="text-right font-medium">{money(i.amount, s.currency)}</td>
                         <td className={`text-right ${i.status === "paid" ? "text-muted" : "font-medium"}`}>{money(Math.max(0, Number(i.amount) - (paidMap.get(i.id) ?? 0)), s.currency)}</td>
-                        <td className="p-3"><div className="flex items-center justify-end gap-2">{i.status !== "paid" && <PaymentButton invoiceId={i.id} number={i.number} total={Number(i.amount)} remaining={Math.max(0, Number(i.amount) - (paidMap.get(i.id) ?? 0))} currency={s.currency} />}<Link href={`/print/invoice/${i.id}`} className="pill grid h-8 w-8 place-items-center text-muted hover:bg-white/10 hover:text-white" title="Aperçu / PDF" aria-label="Aperçu PDF"><Printer size={14} /></Link><EntityForm entity="invoices" record={i} refs={refs} variant="icon" /></div></td>
+                        <td className="p-3"><div className="flex items-center justify-end gap-2">{isOpen(i.status) && <PaymentButton invoiceId={i.id} number={i.number} total={Number(i.amount)} remaining={Math.max(0, Number(i.amount) - (paidMap.get(i.id) ?? 0))} currency={s.currency} />}<Link href={`/print/invoice/${i.id}`} className="pill grid h-8 w-8 place-items-center text-muted hover:bg-white/10 hover:text-white" title="Aperçu / PDF" aria-label="Aperçu PDF"><Printer size={14} /></Link><EntityForm entity="invoices" record={i} refs={refs} variant="icon" /></div></td>
                       </tr>
                     ))}
               </tbody>

@@ -6,10 +6,10 @@ import { tranchesOf } from "./billing";
 /** Recalcule le statut (impayée / partielle / payée) et la date de paiement d’une facture à partir de ses paiements. */
 export async function syncInvoice(supabase: SupabaseClient, invoiceId: string) {
   const [{ data: inv }, { data: pays }] = await Promise.all([
-    supabase.from("invoices").select("amount,contract_id,schedule_index,kind").eq("id", invoiceId).maybeSingle(),
+    supabase.from("invoices").select("amount,contract_id,schedule_index,kind,status").eq("id", invoiceId).maybeSingle(),
     supabase.from("payments").select("amount,paid_on").eq("invoice_id", invoiceId),
   ]);
-  if (!inv) return;
+  if (!inv || inv.status === "cancelled") return;
   const paid = (pays ?? []).reduce((s, p) => s + Number(p.amount), 0);
   const amount = Number(inv.amount);
   const full = amount > 0 && paid >= amount - 0.005;
@@ -31,8 +31,56 @@ export async function addPayment(
   if (!(amount > 0)) return { error: "Le montant doit être supérieur à zéro." };
   if (amount > remaining + 0.005) return { error: `Le montant dépasse le reste à payer (${Math.round(remaining).toLocaleString("fr-FR")}).` };
   const { error } = await supabase.from("payments").insert({
-    invoice_id: invoiceId, amount, paid_on: p.paid_on || todayIso(), method: p.method || "autre", reference: p.reference?.trim() || null, note: p.note?.trim() || null,
+    invoice_id: invoiceId, amount, paid_on: p.paid_on || todayIso(), method: p.method || "especes", reference: p.reference?.trim() || null, note: p.note?.trim() || null,
   });
+  if (error) return { error: error.message };
+  await syncInvoice(supabase, invoiceId);
+  return {};
+}
+
+/** Rembourse (tout ou partie) ce qui a été reçu sur une facture : enregistré comme un paiement négatif. */
+export async function addRefund(
+  supabase: SupabaseClient,
+  invoiceId: string,
+  p: { amount: number; paid_on?: string; method?: string; reference?: string; note?: string },
+): Promise<{ error?: string }> {
+  const { data: pays } = await supabase.from("payments").select("amount").eq("invoice_id", invoiceId);
+  const net = (pays ?? []).reduce((s, x) => s + Number(x.amount), 0);
+  const amount = Math.round(Number(p.amount) * 100) / 100;
+  if (!(amount > 0)) return { error: "Le montant doit être supérieur à zéro." };
+  if (amount > net + 0.005) return { error: `Vous ne pouvez pas rembourser plus que ce qui a été reçu (${Math.round(net).toLocaleString("fr-FR")}).` };
+  const { error } = await supabase.from("payments").insert({
+    invoice_id: invoiceId, amount: -amount, paid_on: p.paid_on || todayIso(), method: p.method || "autre", reference: p.reference?.trim() || null, note: p.note?.trim() || "Remboursement",
+  });
+  if (error) return { error: error.message };
+  await syncInvoice(supabase, invoiceId);
+  return {};
+}
+
+/** Annule une facture (elle reste dans l’historique mais ne compte plus). Les sommes déjà reçues doivent être remboursées. */
+export async function cancelInvoice(supabase: SupabaseClient, invoiceId: string, opts: { refund?: boolean; method?: string; reason?: string } = {}): Promise<{ error?: string; refunded?: number }> {
+  const { data: inv } = await supabase.from("invoices").select("id,status,contract_id,schedule_index,kind").eq("id", invoiceId).maybeSingle();
+  if (!inv) return { error: "Facture introuvable" };
+  if (inv.status === "cancelled") return { error: "Cette facture est déjà annulée." };
+  const { data: pays } = await supabase.from("payments").select("amount").eq("invoice_id", invoiceId);
+  const net = Math.round((pays ?? []).reduce((s, x) => s + Number(x.amount), 0) * 100) / 100;
+  let refunded = 0;
+  if (net > 0.005) {
+    if (!opts.refund) return { error: `${Math.round(net).toLocaleString("fr-FR")} ont déjà été reçus sur cette facture : remboursez-les (option « Rembourser le client ») avant de l’annuler.` };
+    const r = await addRefund(supabase, invoiceId, { amount: net, method: opts.method, note: opts.reason ? `Remboursement — ${opts.reason}` : "Remboursement (annulation de la facture)" });
+    if (r.error) return r;
+    refunded = net;
+  }
+  const { error } = await supabase.from("invoices").update({ status: "cancelled", paid_at: null }).eq("id", invoiceId);
+  if (error) return { error: error.message };
+  if (inv.contract_id && (inv.schedule_index === 0 || inv.kind === "deposit")) await supabase.from("contracts").update({ deposit_paid: false }).eq("id", inv.contract_id);
+  await supabase.from("reminders").update({ dismissed_at: new Date().toISOString() }).eq("invoice_id", invoiceId).is("sent_at", null).is("dismissed_at", null);
+  return { refunded };
+}
+
+/** Réactive une facture annulée. */
+export async function restoreInvoice(supabase: SupabaseClient, invoiceId: string): Promise<{ error?: string }> {
+  const { error } = await supabase.from("invoices").update({ status: "unpaid" }).eq("id", invoiceId).eq("status", "cancelled");
   if (error) return { error: error.message };
   await syncInvoice(supabase, invoiceId);
   return {};
@@ -50,7 +98,7 @@ export async function createTrancheInvoice(
   const tranches = tranchesOf(c);
   const t = tranches[index];
   if (!t) return { error: "Tranche introuvable" };
-  const { data: existing } = await supabase.from("invoices").select("id,number").eq("contract_id", contractId).eq("schedule_index", index).maybeSingle();
+  const { data: existing } = await supabase.from("invoices").select("id,number").eq("contract_id", contractId).eq("schedule_index", index).neq("status", "cancelled").maybeSingle();
   if (existing) return { id: existing.id as string, number: existing.number as string, existing: true };
   const kind = tranches.length === 1 ? "full" : index === 0 ? "deposit" : index === tranches.length - 1 ? "balance" : "other";
   const res = await insertRecord(supabase, "invoices", {

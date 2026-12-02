@@ -1,3 +1,4 @@
+import { isOpen } from "../billing";
 import { fmtDate, iso, money, relativeDays } from "../format";
 import { tr } from "../i18n";
 import { projectProgress } from "../progress";
@@ -6,6 +7,7 @@ import type { Client, Contract, Data, Expense, Invoice, Project } from "./data";
 import type { Period } from "./nlp";
 import { methodLabel, tranchesOf, trancheState } from "../billing";
 import { monthlyEquivalent, nextDue } from "../recurring";
+import { relanceMessage, stepLabel } from "../relances";
 
 export type Ctx = { data: Data; currency: string; today: Date; name: string };
 
@@ -37,7 +39,7 @@ export function alerts(c: Ctx) {
   const t = today(c);
   const lines: string[] = [];
   const lateTasks = d.tasks.filter((x) => x.status !== "done" && x.due_date && x.due_date < t);
-  const lateInv = d.invoices.filter((x) => x.status !== "paid" && x.due_date && x.due_date < t);
+  const lateInv = d.invoices.filter((x) => isOpen(x.status) && x.due_date && x.due_date < t);
   const soonProj = d.projects.filter((p) => ["active", "planned"].includes(p.status) && p.deadline && p.deadline >= t && (daysTo(c, p.deadline) ?? 99) <= 7);
   const lateProj = d.projects.filter((p) => ["active", "planned"].includes(p.status) && p.deadline && p.deadline < t);
   const depositsDue = d.contracts.filter((k) => ["signed", "sent"].includes(k.status) && !k.deposit_paid && k.deposit_amount > 0);
@@ -62,7 +64,7 @@ export function summary(c: Ctx) {
   const avg = active.length ? Math.round(active.reduce((s, p) => s + progressOf(d, p), 0) / active.length) : 0;
   const caYear = sum(d.payments.filter((p) => p.paid_on.startsWith(y)));
   const caMonth = sum(d.payments.filter((p) => p.paid_on.startsWith(month)));
-  const open = d.invoices.filter((i) => i.status !== "paid");
+  const open = d.invoices.filter((i) => isOpen(i.status));
   const overdue = open.filter((i) => i.due_date && i.due_date < t);
   const expYear = sum(d.expenses.filter((e) => e.spent_on.startsWith(y)));
   const expMonth = sum(d.expenses.filter((e) => e.spent_on.startsWith(month)));
@@ -151,7 +153,7 @@ export function revenue(c: Ctx, p: Period, opts: { client?: Client } = {}) {
   const prev = pays.filter((x) => inRange(x.paid_on, p.prevFrom, p.prevTo));
   const total = sum(cur);
   const prevTotal = sum(prev);
-  const open = d.invoices.filter((i) => (!opts.client || i.client_id === opts.client.id) && i.status !== "paid");
+  const open = d.invoices.filter((i) => (!opts.client || i.client_id === opts.client.id) && isOpen(i.status));
   const overdue = open.filter((i) => i.due_date && i.due_date < today(c));
   const title = `## Chiffre d’affaires — ${p.label}${opts.client ? ` (client ${opts.client.name})` : ""}`;
 
@@ -185,8 +187,8 @@ export function invoices(c: Ctx, filter: "overdue" | "unpaid" | "paid" | "all", 
   const t = today(c);
   let list = d.invoices.filter((i) => (!opts.client || i.client_id === opts.client.id) && (!opts.project || i.project_id === opts.project.id));
   const titles = { overdue: "Factures en retard", unpaid: "Factures à encaisser", paid: "Factures payées", all: "Factures" };
-  if (filter === "overdue") list = list.filter((i) => i.status !== "paid" && i.due_date && i.due_date < t);
-  if (filter === "unpaid") list = list.filter((i) => i.status !== "paid");
+  if (filter === "overdue") list = list.filter((i) => isOpen(i.status) && i.due_date && i.due_date < t);
+  if (filter === "unpaid") list = list.filter((i) => isOpen(i.status));
   if (filter === "paid") list = list.filter((i) => i.status === "paid");
   list = [...list].sort((a, b) => (a.due_date ?? "9").localeCompare(b.due_date ?? "9"));
   const head = `## ${titles[filter]}${opts.client ? ` — ${opts.client.name}` : ""}${opts.project ? ` — ${opts.project.name}` : ""}`;
@@ -194,7 +196,7 @@ export function invoices(c: Ctx, filter: "overdue" | "unpaid" | "paid" | "all", 
   return [
     head,
     `**${list.length} facture(s)** · montant **${money(sum(list), c.currency)}** · reste à encaisser **${money(sumRem(list), c.currency)}**.`,
-    table(["N°", "Client", "Type", "Échéance", "Montant", "Reste", "Statut"], list.slice(0, 25).map((i) => [i.number, clientName(d, i.client_id), tr(i.kind), `${fmtDate(i.due_date)}${i.status !== "paid" && i.due_date ? ` (${relativeDays(i.due_date)})` : ""}`, money(i.amount, c.currency), money(rem(i), c.currency), tr(i.status)])),
+    table(["N°", "Client", "Type", "Échéance", "Montant", "Reste", "Statut"], list.slice(0, 25).map((i) => [i.number, clientName(d, i.client_id), tr(i.kind), `${fmtDate(i.due_date)}${isOpen(i.status) && i.due_date ? ` (${relativeDays(i.due_date)})` : ""}`, money(i.amount, c.currency), money(rem(i), c.currency), tr(i.status)])),
     list.length > 25 ? `… ${list.length - 25} autre(s). Utilisez « Exporte mes factures » pour tout obtenir.` : "",
     filter === "overdue" ? "Conseil : relancez ces clients en priorité ; je peux marquer une facture comme payée dès réception (« Enregistre un paiement de 500 000 Ar sur la facture INV-… »)." : "",
   ].filter(Boolean).join("\n\n");
@@ -444,4 +446,20 @@ export function paymentsReceived(c: Ctx, opts: { client?: Client } = {}) {
   const head = `## Paiements reçus${opts.client ? ` — ${opts.client.name}` : ""}`;
   if (!list.length) return `${head}\n\nAucun paiement enregistré.`;
   return [head, `**${list.length} paiement(s)** pour **${money(sum(list), c.currency)}**.`, table(["Date", "Facture", "Client", "Moyen", "Montant"], list.slice(0, 20).map((p) => [fmtDate(p.paid_on), inv.get(p.invoice_id)?.number ?? "—", clientName(d, inv.get(p.invoice_id)?.client_id ?? null), methodLabel(p.method), money(p.amount, c.currency)])), "Historique complet : page [Facturation](/billing?tab=payments)."].join("\n\n");
+}
+
+/** Relances de paiement à envoyer (préparées automatiquement par Orbit). */
+export function relancesList(c: Ctx, client?: Client) {
+  const { data: d, currency } = c;
+  const inv = new Map(d.invoices.map((i) => [i.id, i]));
+  const list = d.reminders.filter((r) => !r.sent_at && !r.dismissed_at && inv.has(r.invoice_id) && (!client || inv.get(r.invoice_id)!.client_id === client.id));
+  if (!list.length) return `## Relances\n\nAucune relance à envoyer${client ? ` pour **${client.name}**` : ""} : Orbit en prépare automatiquement avant l’échéance, le jour J et après le retard.\n\n[Ouvrir les relances](/billing?tab=relances)`;
+  const rows = list.map((r) => {
+    const i = inv.get(r.invoice_id)!;
+    return [clientName(d, i.client_id), i.number, fmtDate(i.due_date), stepLabel(r.step, r.offset_days), money(Math.max(0, i.amount - i.paid_amount), currency)];
+  });
+  const first = list[0];
+  const fi = inv.get(first.invoice_id)!;
+  const msg = relanceMessage({ step: first.step, offset: first.offset_days, client: clientName(d, fi.client_id), number: fi.number, remaining: Math.max(0, fi.amount - fi.paid_amount), total: fi.amount, dueDate: fi.due_date, currency, sender: c.name, business: "", payment: "" });
+  return `## Relances à envoyer\n\n**${list.length}** relance(s) prête(s) :\n\n${table(["Client", "Facture", "Échéance", "Étape", "Reste"], rows)}\n\nExemple de message pour **${clientName(d, fi.client_id)}** :\n\n> ${msg.body.split("\n").filter(Boolean).slice(0, 3).join(" ")}\n\n[Envoyer par e-mail ou WhatsApp](/billing?tab=relances)`;
 }

@@ -6,7 +6,7 @@ import { Lines, Parties, Section, Sheet, Totals, when } from "@/components/print
 import { money, todayIso } from "@/lib/format";
 import { quoteTotals, type LineItem } from "@/lib/entities";
 import { tr } from "@/lib/i18n";
-import { methodLabel } from "@/lib/billing";
+import { methodLabel, isOpen } from "@/lib/billing";
 
 export default async function PrintInvoice({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -27,7 +27,7 @@ export default async function PrintInvoice({ params }: { params: Promise<{ id: s
   const t = stored.length ? quoteTotals(stored, rate) : quoteTotals(items, rate);
   const total = stored.length ? t.total : Number(i.amount);
   const paid = (pays ?? []).reduce((a, p) => a + Number(p.amount), 0);
-  const late = i.status !== "paid" && i.due_date && i.due_date < todayIso();
+  const late = isOpen(i.status) && i.due_date && i.due_date < todayIso();
   const subject = `Facture ${i.number}${s.businessName ? ` — ${s.businessName}` : ""}`;
   const body = `Bonjour${client?.name ? ` ${client.name}` : ""},\n\nVeuillez trouver ci-joint la facture ${i.number} d’un montant de ${money(total, s.currency)}${i.due_date ? `, à régler avant le ${when(i.due_date)}` : ""}.\n\nCordialement,\n${s.businessName || s.name}`;
 
@@ -38,7 +38,7 @@ export default async function PrintInvoice({ params }: { params: Promise<{ id: s
         s={s}
         title="Facture"
         number={i.number}
-        stamp={i.status === "paid" ? { text: "Payée", tone: "ok" } : i.status === "partial" ? { text: "Acompte reçu", tone: "muted" } : late ? { text: "En retard", tone: "bad" } : undefined}
+        stamp={i.status === "cancelled" ? { text: "Annulée", tone: "bad" } : i.status === "paid" ? { text: "Payée", tone: "ok" } : i.status === "partial" ? { text: "Acompte reçu", tone: "muted" } : late ? { text: "En retard", tone: "bad" } : undefined}
         meta={[
           ["Date d’émission", when(i.issue_date)],
           ["Échéance", when(i.due_date)],
@@ -55,8 +55,8 @@ export default async function PrintInvoice({ params }: { params: Promise<{ id: s
           </Section>
         )}
         {i.status === "paid" && i.paid_at && <p className="mt-3 text-[12px] text-gray-600">Facture acquittée le {when(i.paid_at)}. Merci pour votre règlement.</p>}
-        {i.status !== "paid" && s.businessBank && <Section title="Moyens de paiement">{s.businessBank}</Section>}
-        {i.status !== "paid" && <Section title="Conditions de règlement">{`${paid > 0 ? `Le solde de ${money(Math.max(0, total - paid), s.currency)} est` : "Le paiement est"} à régler au plus tard le ${when(i.due_date)}. Merci d’indiquer le numéro de facture ${i.number} en référence de votre règlement.`}</Section>}
+        {isOpen(i.status) && s.businessBank && <Section title="Moyens de paiement">{s.businessBank}</Section>}
+        {isOpen(i.status) && <Section title="Conditions de règlement">{`${paid > 0 ? `Le solde de ${money(Math.max(0, total - paid), s.currency)} est` : "Le paiement est"} à régler au plus tard le ${when(i.due_date)}. Merci d’indiquer le numéro de facture ${i.number} en référence de votre règlement.`}</Section>}
         {i.notes && <Section title="Notes">{i.notes}</Section>}
       </Sheet>
     </>

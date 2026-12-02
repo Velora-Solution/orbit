@@ -28,6 +28,9 @@ export function tranchesOf(c: ContractLike): Tranche[] {
   ];
 }
 
+/** Une facture « ouverte » attend encore un règlement (ni soldée, ni annulée). */
+export const isOpen = (status: string) => status !== "paid" && status !== "cancelled";
+
 export const sumBy = <T,>(a: T[], f: (x: T) => number) => a.reduce((s, x) => s + f(x), 0);
 
 export function paidByInvoice(payments: { invoice_id: string; amount: number | string }[]) {
@@ -40,7 +43,7 @@ export type InvoiceLite = { id: string; amount: number | string; contract_id: st
 
 /** Statut d’une tranche de contrat à partir des factures émises et des paiements reçus. */
 export function trancheState<I extends InvoiceLite>(index: number, tr: Tranche, contractId: string, invoices: I[], paid: Map<string, number>) {
-  const inv = invoices.find((i) => i.contract_id === contractId && i.schedule_index === index);
+  const inv = invoices.find((i) => i.contract_id === contractId && i.schedule_index === index && i.status !== "cancelled");
   if (!inv) return { kind: "todo" as const, invoice: null as I | null, paid: 0, remaining: tr.amount };
   const p = paid.get(inv.id) ?? 0;
   const remaining = Math.max(0, Number(inv.amount) - p);

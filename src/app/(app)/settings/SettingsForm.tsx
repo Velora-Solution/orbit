@@ -27,6 +27,12 @@ export function SettingsForm({ s }: { s: Settings }) {
       </div>
       <div><L>TVA par défaut (%)</L><input className="field" type="number" step="any" min="0" name="default_tax" defaultValue={s.defaultTax} /></div>
       <div><L>Délai de paiement par défaut (jours)</L><input className="field" type="number" min="0" name="payment_days" defaultValue={s.paymentDays} /></div>
+      <div className="inner sm:col-span-2 grid gap-3 p-4 sm:grid-cols-2">
+        <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" name="relance_on" defaultChecked={s.relanceOn} className="h-4 w-4" /> <span><strong>Relances automatiques</strong> : préparer les rappels de paiement des factures ouvertes</span></label>
+        <div><L>Rappel avant l’échéance (jours, 0 = aucun)</L><input className="field" type="number" min="0" max="60" name="relance_before" defaultValue={s.relanceBefore} /></div>
+        <div><L>Relances après l’échéance (jours, séparés par des virgules)</L><input className="field" name="relance_after" defaultValue={s.relanceAfter.join(", ")} placeholder="3, 7, 15" /></div>
+        <p className="text-xs text-muted sm:col-span-2">Orbit prépare chaque relance (message prêt à envoyer) le jour dit, tant que la facture n’est pas payée ni annulée. Vous l’envoyez en un clic par e-mail ou WhatsApp depuis Facturation → Relances.</p>
+      </div>
       {state.error && <p className="rounded-xl bg-bad/15 px-3 py-2 text-sm text-bad sm:col-span-2">{state.error}</p>}
       {state.message && <p className="rounded-xl bg-ok/15 px-3 py-2 text-sm text-ok sm:col-span-2">{state.message}</p>}
       <div className="sm:col-span-2"><button className="btn btn-primary" disabled={pending}>{pending ? "Enregistrement…" : "Enregistrer"}</button></div>

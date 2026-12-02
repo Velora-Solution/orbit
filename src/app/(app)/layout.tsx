@@ -3,6 +3,7 @@ import { Shell, type Alert } from "@/components/Shell";
 import { createClient } from "@/lib/supabase/server";
 import { getSettings } from "@/lib/session";
 import { generateRecurring } from "@/lib/recurring";
+import { generateRelances } from "@/lib/relances";
 import { todayIso, daysAgo, fmtDate, money } from "@/lib/format";
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
@@ -13,12 +14,17 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   } catch {
     /* les charges récurrentes seront générées au prochain chargement */
   }
+  try {
+    await generateRelances(supabase, s);
+  } catch {
+    /* les relances seront préparées au prochain chargement */
+  }
   const today = todayIso();
   const soon = daysAgo(-7);
 
-  const [tasks, invoices, projects] = await Promise.all([
+  const [tasks, invoices, projects, relances] = await Promise.all([
     supabase.from("tasks").select("id,title,due_date,project_id").neq("status", "done").lt("due_date", today).limit(5),
-    supabase.from("invoices").select("id,number,amount,due_date,paid_amount:payments(amount)").neq("status", "paid").lt("due_date", today).limit(5),
+    supabase.from("invoices").select("id,number,amount,due_date,paid_amount:payments(amount)").not("status", "in", "(paid,cancelled)").lt("due_date", today).limit(5),
     supabase
       .from("projects")
       .select("id,name,deadline")
@@ -26,6 +32,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       .gte("deadline", today)
       .lte("deadline", soon)
       .limit(5),
+    supabase.from("reminders").select("id", { count: "exact", head: true }).is("sent_at", null).is("dismissed_at", null),
   ]);
 
   const alerts: Alert[] = [
@@ -41,6 +48,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       href: "/billing",
       tone: "bad" as const,
     })),
+    ...((relances.count ?? 0) > 0 ? [{ id: "relances", text: `${relances.count} relance(s) de paiement à envoyer`, href: "/billing?tab=relances", tone: "warn" as const }] : []),
     ...(projects.data ?? []).map((p) => ({
       id: "p" + p.id,
       text: `Échéance proche : ${p.name} (${fmtDate(p.deadline)})`,

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { paidByInvoice } from "@/lib/billing";
+import { paidByInvoice, isOpen } from "@/lib/billing";
 import { ArrowUpRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getSettings, getRefOptions } from "@/lib/session";
@@ -17,7 +17,7 @@ export default async function OverviewPage() {
 
   const [paidRes, invRes, expRes, projRes, taskRes, refs] = await Promise.all([
     supabase.from("payments").select("invoice_id,amount,paid_on"),
-    supabase.from("invoices").select("id,number,amount,status,due_date,paid_at,clients(name)").order("due_date", { ascending: true, nullsFirst: false }).limit(500),
+    supabase.from("invoices").select("id,number,amount,status,due_date,paid_at,clients(name)").neq("status", "cancelled").order("due_date", { ascending: true, nullsFirst: false }).limit(500),
     supabase.from("expenses").select("amount,spent_on,category").gte("spent_on", daysAgo(366)),
     supabase.from("projects").select("id,name,status,deadline"),
     supabase.from("tasks").select("id,title,status,weight,due_date,project_id"),
@@ -38,7 +38,7 @@ export default async function OverviewPage() {
   tasks.forEach((t) => t.due_date && t.status !== "done" && events.push({ date: t.due_date, label: `Tâche : ${t.title}`, kind: "task" }));
   projects.forEach((p) => p.deadline && events.push({ date: p.deadline, label: `Échéance : ${p.name}`, kind: "project" }));
   invoices.forEach((i) => {
-    if (i.due_date && i.status !== "paid") {
+    if (i.due_date && isOpen(i.status)) {
       events.push({ date: i.due_date, label: `Facture ${i.number} · ${money(remOf(i), s.currency)}`, kind: "invoice", amount: remOf(i) });
       const k = (i.due_date as string).slice(0, 7);
       dueTotal[k] = (dueTotal[k] ?? 0) + remOf(i);
@@ -50,7 +50,7 @@ export default async function OverviewPage() {
   const good = eligible.filter((i) => i.status === "paid" && (!i.due_date || !i.paid_at || i.paid_at <= i.due_date));
   const score = eligible.length ? Math.round((good.length / eligible.length) * 100) : null;
 
-  const open = invoices.filter((i) => i.status !== "paid");
+  const open = invoices.filter((i) => isOpen(i.status));
   const shown = (open.length ? open : [...invoices].reverse()).slice(0, 3);
 
   // AI summary (deterministic, from live data)

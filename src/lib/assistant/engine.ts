@@ -1,3 +1,4 @@
+import { isOpen } from "../billing";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { ENTITIES, type EntityName } from "../entities";
 import { fmtDate, iso, money } from "../format";
@@ -8,11 +9,11 @@ import { toFrench } from "./lexicon";
 import { loadAll, type Client, type Data, type Project } from "./data";
 import { amountAfter, findMatches, no, norm, parseAmounts, parseDate, parsePeriod, yes } from "./nlp";
 import { webSearch } from "./web";
-import { addPayment, createTrancheInvoice } from "../payments";
+import { addPayment, addRefund, cancelInvoice, createTrancheInvoice } from "../payments";
 import { methodLabel, tranchesOf, trancheState } from "../billing";
 
 export type Pending = {
-  kind: "create" | "delete" | "payment" | "tranche";
+  kind: "create" | "delete" | "payment" | "tranche" | "refund" | "cancel";
   entity: EntityName;
   id?: string;
   values?: Record<string, unknown>;
@@ -104,6 +105,8 @@ export async function answer(input: Input): Promise<Reply> {
   if (rec) return rec;
   const payR = doPayment(message, t, c);
   if (payR) return payR;
+  const refundR = doRefundOrCancel(message, t, c);
+  if (refundR) return refundR;
   const tranche = doTrancheInvoice(message, t, c);
   if (tranche) return tranche;
   if (/\b(supprime\w*|efface\w*|retire\w*|enleve\w*)\b/.test(t)) return doDelete(message, data);
@@ -131,6 +134,7 @@ function analyse(message: string, t: string, c: A.Ctx, ctx?: AssistantContext): 
   else if (has(/\b(prochains? paiements?|paiements? suivants?|prochaine? (tranche|echeance de paiement)|apres l'acompte|echeancier|prochain versement|reste a payer apres)\b/)) intent = "next-payment";
   else if (has(/\b(paiements? (a recevoir|attendus?|prevus?|en attente|a venir)|encaissements? (a venir|prevus?|attendus?)|prochains? encaissements?|qui (me )?doit|argent attendu|a encaisser)\b/)) intent = "expected";
   else if (has(/\b(paiements? (recus?|effectues?|encaisses?)|historique (des )?(paiements?|versements?|encaissements?)|derniers? paiements?|versements?)\b/)) intent = "payments";
+  else if (has(/\b(relances?|rappels? (de |des )?(paiements?|factures?)|a relancer|qui relancer|relancer)\b/)) intent = "relances";
   else if (has(/\b(devis|proforma)\b/)) intent = "quotes";
   else if (has(/\b(contrats?|acomptes?|signature)\b/) && !has(/\bfactur/)) intent = "contracts";
   else if (has(/\b(factur\w*|impaye\w*|relance\w*|a encaisser|reste a payer|a payer|reglement)\b/)) intent = has(/\bretard|impaye|echue?s?|relance/) ? "invoices-overdue" : has(/\bpayee?s?\b/) && !has(/impaye/) ? "invoices-paid" : "invoices";
@@ -153,6 +157,8 @@ function analyse(message: string, t: string, c: A.Ctx, ctx?: AssistantContext): 
       return ret(A.nextPayment(c, { client, project }), "next-payment", ["Quels sont mes prochains paiements ?", "Historique des paiements reçus", "Quelles factures sont en retard ?"]);
     case "expected":
       return ret(A.upcomingPayments(c, { client }), "expected", ["Historique des paiements reçus", "Quelles factures sont en retard ?", "Quel est le prochain paiement de mes clients ?"]);
+    case "relances":
+      return ret(A.relancesList(c, client), "relances", ["Quelles factures sont en retard ?", "Quels sont mes prochains paiements ?"]);
     case "payments":
       return ret(A.paymentsReceived(c, { client }), "payments", ["Quels sont mes prochains paiements ?", "Quel est mon chiffre d’affaires cette année ?"]);
     case "summary":
@@ -260,7 +266,7 @@ function doExport(t: string): Reply {
 /* ------------------------------ Création ------------------------------ */
 
 const confirmReply = (p: Pending, lines: string[]): Reply => ({
-  text: `Je m’apprête à **${p.kind === "delete" ? "supprimer" : p.kind === "payment" ? "enregistrer" : p.kind === "tranche" ? "générer" : "créer"}** :\n\n${lines.map((l) => `- ${l}`).join("\n")}\n\n**Confirmez-vous ?**`,
+  text: `Je m’apprête à **${p.kind === "delete" ? "supprimer" : p.kind === "payment" || p.kind === "refund" ? "enregistrer" : p.kind === "cancel" ? "annuler" : p.kind === "tranche" ? "générer" : "créer"}** :\n\n${lines.map((l) => `- ${l}`).join("\n")}\n\n**Confirmez-vous ?**`,
   pending: p,
   suggestions: ["Oui, confirmer", "Non, annuler"],
 });
@@ -388,7 +394,7 @@ function doPayment(message: string, t: string, c: A.Ctx): Reply | null {
   if (question || !payWord || /\b(depense|j'ai (depense|achete))\b/.test(t)) return null;
   const num = message.match(/\b(INV|DEV)-\d{4}-\d{3,5}\b/i)?.[0]?.toUpperCase();
   const cl = bestClient(message, data);
-  const open = data.invoices.filter((i) => i.status !== "paid");
+  const open = data.invoices.filter((i) => isOpen(i.status));
   let cand = num ? data.invoices.filter((i) => i.number.toUpperCase() === num) : open.filter((i) => !cl || i.client_id === cl.id);
   if (!num && !cl) {
     const k = findMatches(message, data.contracts, (x) => x.title, 0.7)[0]?.item;
@@ -419,13 +425,49 @@ function doPayment(message: string, t: string, c: A.Ctx): Reply | null {
   let amount = stated ?? (pctM ? Math.round((inv.amount * parseFloat(pctM[1].replace(",", "."))) / 100) : remaining);
   if (full) amount = remaining;
   if (amount > remaining + 0.5) return { text: `Le montant (${money(amount, c.currency)}) dépasse le reste à payer de la facture **${inv.number}** (${money(remaining, c.currency)}).`, suggestions: [`Enregistre un paiement de ${Math.round(remaining)} Ar sur la facture ${inv.number}`] };
-  const method = METHOD_RULES.find(([re]) => re.test(t))?.[1] ?? "autre";
+  const method = METHOD_RULES.find(([re]) => re.test(t))?.[1] ?? "especes";
   const paidOn = dateHit?.iso ?? iso(c.today);
   const after = remaining - amount;
   return confirmReply({ kind: "payment", entity: "invoices", invoiceId: inv.id, amount, method, paidOn, label: `paiement de ${money(amount, c.currency)} sur ${inv.number}` }, [
     `**Paiement** de ${money(amount, c.currency)} sur la facture **${inv.number}** (${A.clientName(data, inv.client_id)})`,
-    `Reçu le ${fmtDate(paidOn)}${method !== "autre" ? ` par ${methodLabel(method)}` : ""}`,
+    `Reçu le ${fmtDate(paidOn)}par ${methodLabel(method)}`,
     after > 0.5 ? `Reste à payer après ce paiement : ${money(after, c.currency)} (la facture passera en « Partielle »)` : "La facture sera soldée (« Payée »)",
+  ]);
+}
+
+/** « Rembourse 100 000 Ar à Rakoto », « Annule la facture INV-2026-0004 » */
+function doRefundOrCancel(message: string, t: string, c: A.Ctx): Reply | null {
+  const { data } = c;
+  if (t.includes("?") || /\b(quels?|quelles?|combien|liste\w*|montre\w*|historique)\b/.test(t)) return null;
+  const refund = /\b(rembours\w*|restitu\w*|rend[sz]? l'argent)\b/.test(t);
+  const cancel = /\b(annul\w*)\b/.test(t) && /\b(factur\w*|INV-\d{4})/i.test(message);
+  if (!refund && !cancel) return null;
+  const num = message.match(/\b(INV)-\d{4}-\d{3,5}\b/i)?.[0]?.toUpperCase();
+  const cl = bestClient(message, data);
+  let cand = num ? data.invoices.filter((i) => i.number.toUpperCase() === num) : data.invoices.filter((i) => !cl || i.client_id === cl.id);
+  if (!num && !cl) return { text: `Pour quelle facture ? Donnez le numéro (ex. **INV-2026-0004**) ou le nom du client.`, suggestions: ["Quelles factures sont impayées ?"] };
+  if (refund) cand = cand.filter((i) => i.paid_amount > 0.5);
+  if (!cand.length) return { text: refund ? `Aucun paiement à rembourser${cl ? ` pour **${cl.name}**` : ""}.` : `Je ne trouve pas cette facture.`, suggestions: SUGGEST_MAIN };
+  if (cand.length > 1 && !num) return { text: `Plusieurs factures correspondent. Précisez le numéro :\n\n${cand.slice(0, 6).map((i) => `- **${i.number}** — ${money(i.amount, c.currency)}, reçu ${money(i.paid_amount, c.currency)}`).join("\n")}`, suggestions: cand.slice(0, 3).map((i) => `${refund ? "Rembourse" : "Annule"} la facture ${i.number}`) };
+  const inv = cand[0];
+  const client = A.clientName(data, inv.client_id);
+  if (cancel) {
+    const got = inv.paid_amount;
+    return confirmReply({ kind: "cancel", entity: "invoices", invoiceId: inv.id, amount: got, label: `annulation de la facture ${inv.number}` }, [
+      `**Annulation** de la facture **${inv.number}** (${client}, ${money(inv.amount, c.currency)})`,
+      got > 0.5 ? `Les **${money(got, c.currency)}** déjà reçus seront enregistrés en remboursement` : "Aucun paiement reçu : rien à rembourser",
+      "La facture reste dans l’historique et pourra être réactivée",
+    ]);
+  }
+  const clean = message.replace(/\b(INV)-\d{4}-\d{3,5}\b/gi, " ");
+  const stated = parseAmounts(clean).find((a) => a.hasUnit || a.value >= 1000)?.value;
+  const amount = stated ?? inv.paid_amount;
+  if (amount > inv.paid_amount + 0.5) return { text: `Le remboursement (${money(amount, c.currency)}) dépasse ce qui a été reçu sur **${inv.number}** (${money(inv.paid_amount, c.currency)}).`, suggestions: SUGGEST_MAIN };
+  const method = METHOD_RULES.find(([re]) => re.test(t))?.[1] ?? "especes";
+  return confirmReply({ kind: "refund", entity: "invoices", invoiceId: inv.id, amount, method, paidOn: iso(c.today), label: `remboursement de ${money(amount, c.currency)} sur ${inv.number}` }, [
+    `**Remboursement** de ${money(amount, c.currency)} sur la facture **${inv.number}** (${client})`,
+    `Par ${methodLabel(method)}, le ${fmtDate(iso(c.today))}`,
+    `Reste reçu sur la facture après remboursement : ${money(inv.paid_amount - amount, c.currency)}`,
   ]);
 }
 
@@ -567,6 +609,14 @@ async function execute(supabase: SupabaseClient, p: Pending, currency = "MGA", n
     const head = `✅ Paiement de **${money(p.amount, currency)}** enregistré sur la facture **${inv?.number ?? ""}** — ${left > 0.5 ? `il reste **${money(left, currency)}** à recevoir (statut « Partielle »)` : "facture **soldée** 🎉"}.`;
     const follow = k ? A.nextPayment(c, { contract: k }).replace(/^## .*\n\n/, "") : left > 0.5 ? "" : "";
     return { text: [head, follow, "[Ouvrir la facturation](/billing)"].filter(Boolean).join("\n\n"), suggestions: ["Quels sont mes prochains paiements ?", "Historique des paiements reçus"] };
+  }
+  if (p.kind === "refund" && p.invoiceId && p.amount) {
+    const r = await addRefund(supabase, p.invoiceId, { amount: p.amount, paid_on: p.paidOn, method: p.method, note: "Remboursement via l’assistant" });
+    return r.error ? { text: `Remboursement non enregistré : ${r.error}` } : { text: `✅ Remboursement de **${money(p.amount, currency)}** enregistré. [Ouvrir la facturation](/billing?tab=payments)`, suggestions: ["Historique des paiements reçus", "Quelles factures sont impayées ?"] };
+  }
+  if (p.kind === "cancel" && p.invoiceId) {
+    const r = await cancelInvoice(supabase, p.invoiceId, { refund: true, method: "especes" });
+    return r.error ? { text: `Annulation impossible : ${r.error}` } : { text: `✅ Facture annulée${r.refunded ? ` et **${money(r.refunded, currency)}** remboursés` : ""}. [Ouvrir la facturation](/billing?tab=invoices&f=cancelled)`, suggestions: SUGGEST_MAIN };
   }
   if (p.kind === "tranche" && p.contractId !== undefined && p.index !== undefined) {
     const { data: auth } = await supabase.auth.getUser();
