@@ -1,4 +1,7 @@
 {
   "regions": ["fra1"],
-  "crons": [{ "path": "/api/cron/relances", "schedule": "0 5 * * *" }]
+  "crons": [
+    { "path": "/api/cron/relances", "schedule": "0 5 * * *" },
+    { "path": "/api/cron/keepalive", "schedule": "30 5 * * *" }
+  ]
 }
