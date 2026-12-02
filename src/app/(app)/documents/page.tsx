@@ -7,7 +7,7 @@ import { EntityForm } from "@/components/EntityForm";
 import { ContractPayments } from "@/components/ContractPayments";
 import { paidByInvoice, type InvoiceLite } from "@/lib/billing";
 import { GenerateInvoice } from "@/components/GenerateInvoice";
-import { Empty, PageHeader, StatusBadge } from "@/components/ui";
+import { Empty, PageHeader, StatusBadge, TabBar } from "@/components/ui";
 import { daysAgo, fmtDate, money, todayIso } from "@/lib/format";
 import { quoteTotals, type LineItem } from "@/lib/entities";
 
@@ -34,15 +34,11 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
         subtitle="Contrats avec acompte et dates de livraison, et devis proforma."
         actions={<EntityForm entity={isQ ? "quotes" : "contracts"} refs={refs} defaults={isQ ? { tax_rate: s.defaultTax, issue_date: todayIso(), valid_until: daysAgo(-30) } : { signed_date: todayIso() }} />}
       />
-      <div className="pill mb-4 inline-flex p-1 text-sm">
-        {[["contracts", "Contrats"], ["quotes", "Devis"]].map(([k, l]) => (
-          <Link key={k} href={`/documents?tab=${k}`} className={`rounded-full px-5 py-2 ${(k === "quotes") === isQ ? "bg-white font-medium text-black" : "text-muted"}`}>{l}</Link>
-        ))}
-      </div>
+      <TabBar base="/documents" current={isQ ? "quotes" : "contracts"} tabs={[["contracts", "Contrats"], ["quotes", "Devis"]]} />
       {(data ?? []).length === 0 ? (
         <Empty>Rien pour le moment.</Empty>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2">
           {(data ?? []).map((d) => {
             const rel = (d.clients as { name: string } | null)?.name;
             const proj = (d.projects as { name: string } | null)?.name;

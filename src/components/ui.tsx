@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { tr } from "@/lib/i18n";
 
@@ -130,5 +131,18 @@ export function Wordmark({ className = "h-5 w-auto" }: { className?: string }) {
       </g>
       <circle cx="34.7" cy="11.3" r="4.6" fill="url(#orbit-wg)" />
     </svg>
+  );
+}
+
+// Onglets : défilement horizontal sur petit écran (jamais de débordement de la page).
+export function TabBar({ tabs, current, base }: { tabs: [string, string][]; current: string; base: string }) {
+  return (
+    <div className="scroll-thin mb-4 flex max-w-full overflow-x-auto" role="tablist">
+      <div className="pill inline-flex shrink-0 p-1 text-sm">
+        {tabs.map(([k, l]) => (
+          <Link key={k} role="tab" aria-selected={k === current} href={`${base}?tab=${k}`} className={`whitespace-nowrap rounded-full px-4 py-2 sm:px-5 ${k === current ? "bg-white font-medium text-black" : "text-muted"}`}>{l}</Link>
+        ))}
+      </div>
+    </div>
   );
 }

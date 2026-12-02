@@ -156,12 +156,15 @@ export function RevenueCard({ paid, today, currency }: { paid: { d: string; a: n
                       )}
                     </div>
                     {isSel && (
-                      <div className="absolute left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#2b3b57] px-2.5 py-1 text-[11px] font-medium text-white shadow-lg" style={{ bottom: `calc(${h * 0.88}% - 6px)` }}>
+                      <div
+                        className={`absolute z-10 whitespace-nowrap rounded-full bg-[#2b3b57] px-2.5 py-1 text-[11px] font-medium text-white shadow-lg ${i >= cur.length - 2 ? "right-0" : i === 0 ? "left-0" : "left-1/2 -translate-x-1/2"}`}
+                        style={{ bottom: `calc(${h * 0.88}% - 6px)` }}
+                      >
                         {dense ? short(b.value) : d === null ? "nouveau" : `${d >= 0 ? "▲ +" : "▼ "}${Math.round(d)}%`}
                       </div>
                     )}
                   </div>
-                  <span className={`mt-3 h-4 text-[10px] sm:text-sm ${isSel ? "text-white" : "text-muted"} ${dense && i % 3 !== 0 ? "invisible" : ""}`}>{b.label}</span>
+                  <span className={`mt-3 h-4 text-[10px] sm:text-sm ${isSel ? "text-white" : "text-muted"} ${dense && i % 3 !== 0 ? "invisible" : ""}`}>{dense ? b.label : <><span className="sm:hidden">{b.label.charAt(0).toUpperCase()}</span><span className="hidden sm:inline">{b.label}</span></>}</span>
                 </div>
               );
             })}

@@ -9,7 +9,7 @@ import { CategoryManager } from "@/components/CategoryManager";
 import { EntityForm } from "@/components/EntityForm";
 import { PaymentButton } from "@/components/PaymentButton";
 import { paidByInvoice, isOpen } from "@/lib/billing";
-import { Card, Empty, PageHeader, Stat, StatusBadge } from "@/components/ui";
+import { Card, Empty, PageHeader, Stat, StatusBadge, TabBar } from "@/components/ui";
 import { daysAgo, fmtDate, money, todayIso } from "@/lib/format";
 import { monthlyEquivalent, nextDue } from "@/lib/recurring";
 import { tr } from "@/lib/i18n";
@@ -64,11 +64,7 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
         <Stat label="Dépenses" value={money(spent, s.currency)} hint={monthlyTotal > 0 ? `dont ${money(monthlyTotal, s.currency)} / mois de charges fixes` : undefined} />
         <Stat label="Résultat net" value={<span className={revenue - spent < 0 ? "text-bad" : "text-ok"}>{money(revenue - spent, s.currency)}</span>} />
       </div>
-      <div className="pill mb-4 inline-flex p-1 text-sm">
-        {[["invoices", "Factures"], ["expenses", "Dépenses"], ["recurring", "Charges récurrentes"], ["categories", "Catégories"]].map(([k, l]) => (
-          <Link key={k} href={`/finances?tab=${k}`} className={`rounded-full px-4 py-2 sm:px-5 ${k === tab || (k === "invoices" && !isExp && !isRec) ? "bg-white font-medium text-black" : "text-muted"}`}>{l}</Link>
-        ))}
-      </div>
+      <TabBar base="/finances" current={isCat ? "categories" : isRec ? "recurring" : isExp ? "expenses" : "invoices"} tabs={[["invoices", "Factures"], ["expenses", "Dépenses"], ["recurring", "Charges récurrentes"], ["categories", "Catégories"]]} />
 
       {isCat ? (
         <Card title="Catégories de dépenses et de charges">
@@ -76,7 +72,7 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
           <CategoryManager rows={catRows} all={refs.categories ?? []} />
         </Card>
       ) : isRec ? (
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2">
           {recurring.length === 0 && <div className="md:col-span-2"><Empty>Aucune charge récurrente. Ajoutez vos abonnements, loyers, salaires ou licences : une dépense est créée automatiquement à chaque échéance.</Empty></div>}
           {recurring.map((r) => {
             const next = nextDue(r.start_date, r.frequency, r.last_generated);
@@ -105,7 +101,43 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
         {(isExp ? expenses : invoices).length === 0 ? (
           <Empty>Rien d’enregistré pour le moment.</Empty>
         ) : (
-          <div className="overflow-x-auto scroll-thin">
+          <>
+          <ul className="divide-y divide-line md:hidden">
+            {isExp
+              ? expenses.map((e) => (
+                  <li key={e.id} className="p-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="truncate font-medium">{e.description}</div>
+                        <div className="mt-0.5 text-xs text-muted">{fmtDate(e.spent_on)} · {e.category}{(e.projects as { name: string } | null)?.name ? ` · ${(e.projects as { name: string }).name}` : ""}</div>
+                      </div>
+                      <div className="shrink-0 font-medium">{money(e.amount, s.currency)}</div>
+                    </div>
+                    <div className="mt-2 flex items-center justify-end gap-2"><EntityForm entity="expenses" record={e} refs={refs} variant="icon" /><DeleteButton entity="expenses" id={e.id} what="cette dépense" /></div>
+                  </li>
+                ))
+              : invoices.map((i) => {
+                  const paid = paidMap.get(i.id) ?? 0;
+                  const remaining = Math.max(0, Number(i.amount) - paid);
+                  return (
+                    <li key={i.id} className="p-3">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="font-medium">{i.number} <span className="text-xs font-normal text-muted">· {tr(i.kind)}</span></div>
+                          <div className="truncate text-sm text-muted">{(i.clients as { name: string } | null)?.name ?? "—"}</div>
+                        </div>
+                        <StatusBadge status={i.status} />
+                      </div>
+                      <div className="mt-2 flex items-end justify-between gap-3 text-sm">
+                        <div className={isOpen(i.status) && i.due_date && i.due_date < today ? "text-bad" : "text-muted"}>Échéance {fmtDate(i.due_date)}</div>
+                        <div className="text-right"><div className="font-medium">{money(i.amount, s.currency)}</div>{isOpen(i.status) && remaining > 0.005 && paid > 0.005 && <div className="text-xs text-muted">reste {money(remaining, s.currency)}</div>}</div>
+                      </div>
+                      <div className="mt-2 flex flex-wrap items-center justify-end gap-2">{isOpen(i.status) && <PaymentButton invoiceId={i.id} number={i.number} total={Number(i.amount)} remaining={remaining} currency={s.currency} />}<Link href={`/print/invoice/${i.id}`} className="pill grid h-8 w-8 place-items-center text-muted hover:bg-white/10 hover:text-white" title="Aperçu / PDF" aria-label="Aperçu PDF"><Printer size={14} /></Link>{paid > 0.005 && i.status !== "cancelled" && <RefundButton invoiceId={i.id} number={i.number} received={paid} currency={s.currency} />}<EntityForm entity="invoices" record={i} refs={refs} variant="icon" /><CancelInvoice invoiceId={i.id} number={i.number} received={Math.max(0, paid)} currency={s.currency} cancelled={i.status === "cancelled"} /></div>
+                    </li>
+                  );
+                })}
+          </ul>
+          <div className="hidden overflow-x-auto scroll-thin md:block">
             <table className="w-full min-w-[640px] text-left text-sm">
               <thead className="text-xs text-muted">
                 {isExp ? (
@@ -140,6 +172,7 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
       )}

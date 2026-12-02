@@ -81,6 +81,7 @@ export function Shell({
   const [menu, setMenu] = useState(false);
   const [more, setMore] = useState(false);
   const title = path === "/" ? "Vue d’ensemble" : TITLES.find(([p]) => path.startsWith(p))?.[1] ?? "Orbit";
+  const shortTitle = ({ "Vue d’ensemble": "Accueil", "Contrats et devis": "Contrats", "Paramètres du compte": "Compte" } as Record<string, string>)[title] ?? title;
   const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
   const initials = name
     .split(" ")
@@ -125,7 +126,7 @@ export function Shell({
           <Link href="/" className="lg:hidden" aria-label="Orbit">
             <Logo className="h-8 w-8" />
           </Link>
-          <h1 className="min-w-0 flex-1 truncate text-2xl font-medium tracking-tight sm:text-4xl">{title}</h1>
+          <h1 className="min-w-0 flex-1 truncate text-2xl font-medium tracking-tight sm:text-4xl"><span className="sm:hidden">{shortTitle}</span><span className="hidden sm:inline">{title}</span></h1>
           <form
             className="pill hidden h-12 w-72 items-center gap-3 px-4 md:flex"
             onSubmit={(e) => {

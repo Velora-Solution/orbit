@@ -65,7 +65,7 @@ export default async function OverviewPage() {
     : 0;
   const summary = projects.length + invoices.length === 0
     ? "Bienvenue ! Commencez par ajouter un client et un projet : l’avancement, les échéances et les finances seront suivis automatiquement ici."
-    : `Vous avez ${active.length} projet${active.length > 1 ? "s" : ""} en cours (avancement moyen : ${avg} %). Le chiffre d’affaires de l’année s’élève à ${money(revenueYear, s.currency)}, dont ${money(outstanding, s.currency)} restent à encaisser. ${overdueTasks.length || overdueInv.length ? `Attention : ${overdueTasks.length} tâche(s) et ${overdueInv.length} facture(s) en retard.` : "Aucune tâche ni facture en retard : tout est sous contrôle."}`;
+    : `Vous avez ${active.length} projet${active.length > 1 ? "s" : ""} en cours (avancement moyen : ${avg} %). Le chiffre d’affaires de l’année s’élève à ${money(revenueYear, s.currency)}, dont ${money(outstanding, s.currency)} restent à encaisser. ${overdueTasks.length || overdueInv.length ? `Attention : ${[overdueTasks.length ? `${overdueTasks.length} tâche${overdueTasks.length > 1 ? "s" : ""}` : "", overdueInv.length ? `${overdueInv.length} facture${overdueInv.length > 1 ? "s" : ""}` : ""].filter(Boolean).join(" et ")} en retard.` : "Aucune tâche ni facture en retard : tout est sous contrôle."}`;
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:gap-5 xl:grid-cols-[minmax(0,1fr)_430px]">

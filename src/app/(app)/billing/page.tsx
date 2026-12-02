@@ -132,15 +132,6 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
           </>
         }
       />
-      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
-        <Stat label={`Facturé en ${year}`} value={money(invoicedYear, cur)} />
-        <Stat label={`Encaissé en ${year}`} value={<span className="text-ok">{money(receivedYear, cur)}</span>} />
-        <Stat label="Reste à encaisser" value={money(toCollect, cur)} hint={`${open.length} facture(s) ouverte(s)`} />
-        <Stat label="En retard" value={<span className={lateTotal ? "text-bad" : ""}>{money(lateTotal, cur)}</span>} hint={`${late.length} facture(s)`} />
-        <Stat label={`Net ${year} (après dépenses)`} value={<span className={netYear < 0 ? "text-bad" : "text-ok"}>{money(netYear, cur)}</span>} hint={`${money(expensesYear, cur)} de dépenses et charges`} />
-        <Stat label="Pas encore facturé" value={money(toInvoice, cur)} hint="tranches de contrats" />
-      </div>
-
       <div className="scroll-thin mb-4 flex max-w-full overflow-x-auto">
         <div className="pill inline-flex shrink-0 p-1 text-sm">
           {TABS.map(([k, l]) => (
@@ -150,7 +141,18 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
       </div>
 
       {tab === "overview" && (
-        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
+        <Stat label={`Facturé en ${year}`} value={money(invoicedYear, cur)} />
+        <Stat label={`Encaissé en ${year}`} value={<span className="text-ok">{money(receivedYear, cur)}</span>} />
+        <Stat label="Reste à encaisser" value={money(toCollect, cur)} hint={`${open.length} facture(s) ouverte(s)`} />
+        <Stat label="En retard" value={<span className={lateTotal ? "text-bad" : ""}>{money(lateTotal, cur)}</span>} hint={`${late.length} facture(s)`} />
+        <Stat label={`Net ${year} (après dépenses)`} value={<span className={netYear < 0 ? "text-bad" : "text-ok"}>{money(netYear, cur)}</span>} hint={`${money(expensesYear, cur)} de dépenses et charges`} />
+        <Stat label="Pas encore facturé" value={money(toInvoice, cur)} hint="tranches de contrats" />
+      </div>
+      )}
+
+      {tab === "overview" && (
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-2">
           <Card title="Paiements à recevoir">
             {expected.length === 0 ? (
               <Empty>Rien à encaisser pour le moment 🎉</Empty>
@@ -232,7 +234,32 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
           </div>
           <div className="card overflow-hidden p-2 sm:p-3">
             {list.length === 0 ? <Empty>Aucune facture correspondante.</Empty> : (
-              <div className="scroll-thin overflow-x-auto">
+              <>
+              <ul className="divide-y divide-line md:hidden">
+                {list.map((i) => {
+                  const got = paidMap.get(i.id) ?? 0;
+                  const isLate = isOpen(i.status) && i.due_date && i.due_date < today;
+                  return (
+                    <li key={i.id} className="p-3">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0"><div className="font-medium">{i.number} <span className="text-xs font-normal text-muted">· {tr(i.kind)}</span></div><div className="truncate text-sm text-muted">{cname(i.client_id)}</div></div>
+                        <StatusBadge status={i.status} />
+                      </div>
+                      <div className="mt-2 flex items-end justify-between gap-3 text-sm">
+                        <div className={isLate ? "text-bad" : "text-muted"}>Échéance {fmtDate(i.due_date)}</div>
+                        <div className="text-right"><div className="font-medium">{money(i.amount, cur)}</div>{got > 0.005 && <div className="text-xs text-muted">payé {money(got, cur)}{rem(i) > 0.005 ? ` · reste ${money(rem(i), cur)}` : ""}</div>}</div>
+                      </div>
+                      <div className="mt-2 flex flex-wrap items-center justify-end gap-2">
+                        {isOpen(i.status) && <PaymentButton invoiceId={i.id} number={i.number} total={i.amount} remaining={rem(i)} currency={cur} />}
+                        {got > 0.005 && i.status !== "cancelled" && <RefundButton invoiceId={i.id} number={i.number} received={got} currency={cur} />}
+                        <CancelInvoice invoiceId={i.id} number={i.number} received={Math.max(0, got)} currency={cur} cancelled={i.status === "cancelled"} />
+                        <Link href={`/print/invoice/${i.id}`} className="pill grid h-8 w-8 place-items-center text-muted hover:bg-white/10 hover:text-white" aria-label="Aperçu PDF" title="Aperçu / PDF"><Printer size={14} /></Link>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+              <div className="scroll-thin hidden overflow-x-auto md:block">
                 <table className="w-full min-w-[820px] text-left text-sm">
                   <thead className="text-xs text-muted"><tr><th className="p-3">Numéro</th><th>Client</th><th>Émise le</th><th>Échéance</th><th>Statut</th><th className="text-right">Montant</th><th className="text-right">Payé</th><th className="text-right">Reste</th><th /></tr></thead>
                   <tbody className="divide-y divide-line">
@@ -261,6 +288,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                   </tbody>
                 </table>
               </div>
+              </>
             )}
           </div>
         </>
@@ -269,7 +297,25 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
       {tab === "payments" && (
         <div className="card overflow-hidden p-2 sm:p-3">
           {payments.length === 0 ? <Empty>Aucun paiement enregistré. Utilisez le bouton « Enregistrer un paiement » sur une facture.</Empty> : (
-            <div className="scroll-thin overflow-x-auto">
+            <>
+            <ul className="divide-y divide-line md:hidden">
+              {payments.map((p) => {
+                const inv = invById.get(p.invoice_id);
+                return (
+                  <li key={p.id} className="flex items-center justify-between gap-3 p-3">
+                    <div className="min-w-0">
+                      <div className="font-medium">{inv?.number ?? "—"} <span className="text-xs font-normal text-muted">· {cname(inv?.client_id ?? null)}</span></div>
+                      <div className="text-xs text-muted">{fmtDate(p.paid_on)} · {methodLabel(p.method)}{p.reference ?? p.note ? ` · ${p.reference ?? p.note}` : ""}</div>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <span className={`font-medium ${p.amount < 0 ? "text-bad" : "text-ok"}`}>{money(p.amount, cur)}</span>
+                      <DeletePayment id={p.id} />
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="scroll-thin hidden overflow-x-auto md:block">
               <table className="w-full min-w-[720px] text-left text-sm">
                 <thead className="text-xs text-muted"><tr><th className="p-3">Date</th><th>Facture</th><th>Client</th><th>Moyen</th><th>Référence</th><th className="text-right">Montant</th><th /></tr></thead>
                 <tbody className="divide-y divide-line">
@@ -290,6 +336,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                 </tbody>
               </table>
             </div>
+            </>
           )}
         </div>
       )}
@@ -297,7 +344,16 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
       {tab === "clients" && (
         <div className="card overflow-hidden p-2 sm:p-3">
           {byClient.length === 0 ? <Empty>Aucune facture client pour le moment.</Empty> : (
-            <div className="scroll-thin overflow-x-auto">
+            <>
+            <ul className="divide-y divide-line md:hidden">
+              {byClient.map((r) => (
+                <li key={r.cl.id} className="p-3">
+                  <div className="flex items-center justify-between gap-3"><Link href={`/clients/${r.cl.id}`} className="truncate font-medium hover:underline">{r.cl.name}</Link><span className="shrink-0 text-xs text-muted">{r.n} facture(s)</span></div>
+                  <div className="mt-1 grid grid-cols-3 gap-2 text-xs"><div><div className="text-muted">Facturé</div>{money(r.billed, cur)}</div><div><div className="text-muted">Encaissé</div><span className="text-ok">{money(r.got, cur)}</span></div><div><div className="text-muted">Reste</div><span className="font-medium">{money(r.left, cur)}</span>{r.late > 0 && <div className="text-bad">dont {money(r.late, cur)} en retard</div>}</div></div>
+                </li>
+              ))}
+            </ul>
+            <div className="scroll-thin hidden overflow-x-auto md:block">
               <table className="w-full min-w-[640px] text-left text-sm">
                 <thead className="text-xs text-muted"><tr><th className="p-3">Client</th><th className="text-right">Factures</th><th className="text-right">Facturé</th><th className="text-right">Encaissé</th><th className="text-right">Reste à payer</th><th className="text-right">Dont en retard</th></tr></thead>
                 <tbody className="divide-y divide-line">
@@ -314,12 +370,13 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                 </tbody>
               </table>
             </div>
+            </>
           )}
         </div>
       )}
 
       {tab === "relances" && (
-        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-2">
           <Card title={`À envoyer (${pendingRel.length})`}>
             {!s.relanceOn && <p className="mb-3 rounded-xl bg-warn/15 px-3 py-2 text-xs text-warn">Les relances automatiques sont désactivées. Activez-les dans <Link href="/settings" className="underline">Entreprise</Link>.</p>}
             {pendingRel.length === 0 ? (
@@ -355,7 +412,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
       )}
 
       {tab === "recap" && (
-        <div className="grid gap-4">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
           <Card title="12 derniers mois"><MonthBars months={months} max={maxM} currency={cur} /></Card>
           <div className="card overflow-hidden p-2 sm:p-3">
             <div className="scroll-thin overflow-x-auto">
