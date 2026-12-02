@@ -35,9 +35,11 @@ export function SettingsForm({ s, mailReady }: { s: Settings; mailReady: boolean
           {mailReady ? <span className="text-ok">Service d’e-mail connecté ✓</span> : <span className="text-warn">Service d’e-mail non configuré : la clé RESEND_API_KEY doit être ajoutée dans Vercel, sinon les relances restent à envoyer manuellement.</span>}</span></label>
         <p className="text-xs text-muted sm:col-span-2">Orbit prépare chaque relance (message prêt à envoyer) le jour dit, tant que la facture n’est pas payée ni annulée. Vous l’envoyez en un clic par e-mail ou WhatsApp depuis Facturation → Relances.</p>
       </div>
-      {state.error && <p className="rounded-xl bg-bad/15 px-3 py-2 text-sm text-bad sm:col-span-2">{state.error}</p>}
-      {state.message && <p className="rounded-xl bg-ok/15 px-3 py-2 text-sm text-ok sm:col-span-2">{state.message}</p>}
-      <div className="sm:col-span-2"><button className="btn btn-primary" disabled={pending}>{pending ? "Enregistrement…" : "Enregistrer"}</button></div>
+      <div className="sticky bottom-24 z-30 -mx-1 flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-[#101012]/95 px-3 py-2.5 backdrop-blur sm:col-span-2 lg:bottom-28">
+        <button className="btn btn-primary" disabled={pending}>{pending ? "Enregistrement…" : "Enregistrer"}</button>
+        {state.error && <p className="min-w-0 flex-1 text-sm text-bad">{state.error}</p>}
+        {state.message && <p className="min-w-0 flex-1 text-sm text-ok">{state.message}</p>}
+      </div>
     </form>
   );
 }
