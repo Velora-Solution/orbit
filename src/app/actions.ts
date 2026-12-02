@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isEntity } from "@/lib/entities";
@@ -20,10 +21,16 @@ export async function login(_: ActionResult, formData: FormData): Promise<Action
 
 export async function signup(_: ActionResult, formData: FormData): Promise<ActionResult> {
   const supabase = await createClient();
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host");
+  const proto = h.get("x-forwarded-proto") ?? (host?.startsWith("localhost") ? "http" : "https");
   const { data, error } = await supabase.auth.signUp({
     email: String(formData.get("email") ?? ""),
     password: String(formData.get("password") ?? ""),
-    options: { data: { full_name: String(formData.get("name") ?? ""), currency: "USD" } },
+    options: {
+      emailRedirectTo: `${proto}://${host}/auth/callback`,
+      data: { full_name: String(formData.get("name") ?? ""), currency: "USD" },
+    },
   });
   if (error) return { error: error.message };
   if (data.session) redirect("/");
