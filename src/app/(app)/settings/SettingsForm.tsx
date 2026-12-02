@@ -6,22 +6,30 @@ import type { Settings } from "@/lib/session";
 
 const CURRENCIES = [["MGA", "Ariary (Ar)"], ["EUR", "Euro (€)"], ["USD", "Dollar US ($)"]];
 
+const L = ({ children }: { children: React.ReactNode }) => <label className="mb-1 block text-xs text-muted">{children}</label>;
+
 export function SettingsForm({ s }: { s: Settings }) {
   const [state, action, pending] = useActionState<ActionResult, FormData>(updateSettings, {});
   return (
     <form action={action} className="grid gap-3 sm:grid-cols-2">
-      <div><label className="mb-1 block text-xs text-muted">Votre nom</label><input className="field" name="full_name" defaultValue={s.name} /></div>
-      <div><label className="mb-1 block text-xs text-muted">Adresse e-mail</label><input className="field opacity-60" value={s.email} disabled readOnly /></div>
+      <div className="sm:col-span-2"><L>Raison sociale ou nom commercial</L><input className="field" name="business_name" defaultValue={s.businessName} placeholder="Ex. Velora Solution" /></div>
+      <div className="sm:col-span-2"><L>Adresse</L><input className="field" name="business_address" defaultValue={s.businessAddress} placeholder="Lot, quartier, ville, pays" /></div>
+      <div><L>Téléphone</L><input className="field" name="business_phone" defaultValue={s.businessPhone} /></div>
+      <div><L>E-mail professionnel</L><input className="field" type="email" name="business_email" defaultValue={s.businessEmail} /></div>
+      <div><L>NIF</L><input className="field" name="business_nif" defaultValue={s.businessNif} /></div>
+      <div><L>STAT / RCS</L><input className="field" name="business_stat" defaultValue={s.businessStat} /></div>
+      <div className="sm:col-span-2"><L>Site web ou autres coordonnées</L><input className="field" name="business_contact" defaultValue={s.businessContact} /></div>
+      <div className="sm:col-span-2"><L>Moyens de paiement (affichés sur les factures)</L><textarea className="field min-h-24" name="business_bank" defaultValue={s.businessBank} placeholder={"Banque, IBAN / RIB\nMVola : 034 00 000 00 (au nom de …)\nOrange Money : 032 00 000 00"} /></div>
+      <div className="sm:col-span-2"><L>Mentions légales en pied de page</L><textarea className="field min-h-20" name="business_footer" defaultValue={s.businessFooter} placeholder="Ex. Pénalités de retard : 1,5 % par mois. Aucun escompte pour paiement anticipé." /></div>
       <div>
-        <label className="mb-1 block text-xs text-muted">Devise</label>
+        <L>Devise</L>
         <select className="field" name="currency" defaultValue={s.currency}>{CURRENCIES.map(([c, l]) => <option key={c} value={c}>{l}</option>)}</select>
       </div>
-      <div><label className="mb-1 block text-xs text-muted">Nom de l’entreprise ou de la marque</label><input className="field" name="business_name" defaultValue={s.businessName} /></div>
-      <div className="sm:col-span-2"><label className="mb-1 block text-xs text-muted">Adresse de l’entreprise</label><input className="field" name="business_address" defaultValue={s.businessAddress} /></div>
-      <div className="sm:col-span-2"><label className="mb-1 block text-xs text-muted">Coordonnées (téléphone, e-mail, NIF/STAT…)</label><input className="field" name="business_contact" defaultValue={s.businessContact} /></div>
+      <div><L>TVA par défaut (%)</L><input className="field" type="number" step="any" min="0" name="default_tax" defaultValue={s.defaultTax} /></div>
+      <div><L>Délai de paiement par défaut (jours)</L><input className="field" type="number" min="0" name="payment_days" defaultValue={s.paymentDays} /></div>
       {state.error && <p className="rounded-xl bg-bad/15 px-3 py-2 text-sm text-bad sm:col-span-2">{state.error}</p>}
       {state.message && <p className="rounded-xl bg-ok/15 px-3 py-2 text-sm text-ok sm:col-span-2">{state.message}</p>}
-      <div className="sm:col-span-2"><button className="btn btn-primary" disabled={pending}>{pending ? "Enregistrement…" : "Enregistrer les paramètres"}</button></div>
+      <div className="sm:col-span-2"><button className="btn btn-primary" disabled={pending}>{pending ? "Enregistrement…" : "Enregistrer"}</button></div>
     </form>
   );
 }

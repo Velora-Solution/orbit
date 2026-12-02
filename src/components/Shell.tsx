@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import {
   Bell,
+  Building2,
   ChevronDown,
   FileText,
   FolderKanban,
@@ -13,6 +14,7 @@ import {
   Search,
   Settings as Cog,
   Sparkles,
+  UserCog,
   Users,
   Wallet,
 } from "lucide-react";
@@ -26,7 +28,7 @@ const NAV = [
   { href: "/documents", label: "Contrats et devis", icon: FileText },
   { href: "/finances", label: "Finances", icon: Wallet },
   { href: "/assistant", label: "Assistant", icon: Sparkles },
-  { href: "/settings", label: "Paramètres", icon: Cog },
+  { href: "/settings", label: "Entreprise", icon: Cog },
 ];
 
 export type Alert = { id: string; text: string; href: string; tone: "bad" | "warn" };
@@ -37,25 +39,39 @@ const TITLES: [string, string][] = [
   ["/documents", "Contrats et devis"],
   ["/finances", "Finances"],
   ["/assistant", "Assistant"],
-  ["/settings", "Paramètres"],
+  ["/account", "Paramètres du compte"],
+  ["/settings", "Entreprise"],
   ["/search", "Recherche"],
 ];
+
+function Avatar({ url, initials, big }: { url: string; initials: string; big?: boolean }) {
+  const size = big ? "h-11 w-11" : "h-9 w-9 sm:h-10 sm:w-10";
+  return url ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={url} alt="" className={`${size} shrink-0 rounded-full object-cover`} />
+  ) : (
+    <span className={`${size} grid shrink-0 place-items-center rounded-full bg-gradient-to-br from-accent to-violet text-sm font-semibold text-black`}>{initials}</span>
+  );
+}
 
 export function Shell({
   children,
   name,
   email,
+  avatarUrl,
   alerts,
 }: {
   children: ReactNode;
   name: string;
   email: string;
+  avatarUrl: string;
   alerts: Alert[];
 }) {
   const path = usePathname();
   const router = useRouter();
   const [q, setQ] = useState("");
   const [bell, setBell] = useState(false);
+  const [menu, setMenu] = useState(false);
   const title = path === "/" ? "Vue d’ensemble" : TITLES.find(([p]) => path.startsWith(p))?.[1] ?? "Orbit";
   const active = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
   const initials = name
@@ -119,18 +135,50 @@ export function Shell({
           <Link href="/search" className="pill grid h-11 w-11 place-items-center md:hidden" aria-label="Rechercher">
             <Search size={18} />
           </Link>
-          <Link href="/settings" className="pill hidden h-12 items-center gap-3 py-1 pl-1 pr-4 sm:flex">
-            <span className="grid h-10 w-10 place-items-center rounded-full bg-gradient-to-br from-accent to-violet text-sm font-semibold text-black">
-              {initials}
-            </span>
-            <span className="leading-tight">
-              <span className="block text-sm">{name}</span>
-              <span className="block max-w-40 truncate text-xs text-muted">{email}</span>
-            </span>
-            <ChevronDown size={14} className="ml-2 text-muted" />
-          </Link>
           <div className="relative">
-            <button onClick={() => setBell((b) => !b)} className="pill relative grid h-11 w-11 place-items-center sm:h-12 sm:w-12" aria-label="Notifications">
+            <button
+              onClick={() => { setMenu((m) => !m); setBell(false); }}
+              className="pill flex h-11 items-center gap-3 py-1 pl-1 pr-1 sm:h-12 sm:pr-4"
+              aria-label="Menu du compte"
+              aria-expanded={menu}
+            >
+              <Avatar url={avatarUrl} initials={initials} />
+              <span className="hidden leading-tight text-left sm:block">
+                <span className="block text-sm">{name}</span>
+                <span className="block max-w-40 truncate text-xs text-muted">{email}</span>
+              </span>
+              <ChevronDown size={14} className={`ml-1 hidden text-muted transition sm:block ${menu ? "rotate-180" : ""}`} />
+            </button>
+            {menu && (
+              <>
+                <div className="fixed inset-0 z-30" onClick={() => setMenu(false)} />
+                <div className="card absolute right-0 z-40 mt-2 w-72 max-w-[88vw] bg-[#121214] p-2 shadow-2xl">
+                  <div className="flex items-center gap-3 px-3 py-3">
+                    <Avatar url={avatarUrl} initials={initials} big />
+                    <div className="min-w-0">
+                      <div className="truncate text-sm font-medium">{name}</div>
+                      <div className="truncate text-xs text-muted">{email}</div>
+                    </div>
+                  </div>
+                  <div className="my-1 h-px bg-line" />
+                  <Link href="/account" onClick={() => setMenu(false)} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm hover:bg-white/5">
+                    <UserCog size={16} className="text-muted" /> Paramètres du compte
+                  </Link>
+                  <Link href="/settings" onClick={() => setMenu(false)} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm hover:bg-white/5">
+                    <Building2 size={16} className="text-muted" /> Entreprise et facturation
+                  </Link>
+                  <div className="my-1 h-px bg-line" />
+                  <form action={logout}>
+                    <button className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-bad hover:bg-white/5">
+                      <LogOut size={16} /> Se déconnecter
+                    </button>
+                  </form>
+                </div>
+              </>
+            )}
+          </div>
+          <div className="relative">
+            <button onClick={() => { setBell((b) => !b); setMenu(false); }} className="pill relative grid h-11 w-11 place-items-center sm:h-12 sm:w-12" aria-label="Notifications">
               <Bell size={18} />
               {alerts.length > 0 && <span className="absolute right-3 top-3 h-2.5 w-2.5 rounded-full bg-bad ring-2 ring-black" />}
             </button>

@@ -21,7 +21,8 @@ export type EntityName =
   | "contracts"
   | "quotes"
   | "invoices"
-  | "expenses";
+  | "expenses"
+  | "recurring_charges";
 
 export type Entity = {
   label: string;
@@ -123,10 +124,14 @@ export const ENTITIES: Record<EntityName, Entity> = {
       { name: "client_id", label: "Client", type: "ref", ref: "clients", half: true },
       { name: "project_id", label: "Projet", type: "ref", ref: "projects", half: true },
       { name: "contract_id", label: "Contrat", type: "ref", ref: "contracts" },
-      { name: "amount", label: "Montant", type: "number", default: 0, required: true, half: true },
-      { name: "status", label: "Statut", type: "select", options: opts("unpaid", "pending", "paid"), default: "unpaid", half: true },
+      { name: "issue_date", label: "Date d’émission", type: "date", half: true },
       { name: "due_date", label: "Date d’échéance", type: "date", half: true },
+      { name: "items", label: "Lignes de la facture (laisser vide pour saisir un montant global)", type: "items" },
+      { name: "tax_rate", label: "Taux de TVA %", type: "number", default: 0, half: true },
+      { name: "amount", label: "Montant total TTC (calculé si lignes)", type: "number", default: 0, half: true },
+      { name: "status", label: "Statut", type: "select", options: opts("unpaid", "pending", "paid"), default: "unpaid", half: true },
       { name: "paid_at", label: "Date de paiement", type: "date", half: true },
+      { name: "notes", label: "Notes et conditions", type: "textarea" },
     ],
   },
   expenses: {
@@ -146,6 +151,21 @@ export const ENTITIES: Record<EntityName, Entity> = {
       },
       { name: "vendor", label: "Fournisseur", type: "text", half: true },
       { name: "project_id", label: "Projet", type: "ref", ref: "projects" },
+    ],
+  },
+  recurring_charges: {
+    label: "Charges récurrentes",
+    singular: "charge récurrente",
+    fields: [
+      { name: "description", label: "Libellé (ex. Abonnement internet)", type: "text", required: true },
+      { name: "amount", label: "Montant", type: "number", default: 0, required: true, half: true },
+      { name: "frequency", label: "Périodicité", type: "select", options: opts("monthly", "weekly", "quarterly", "yearly"), default: "monthly", half: true },
+      { name: "category", label: "Catégorie", type: "select", options: EXPENSE_CATEGORIES.map((c) => ({ value: c, label: c })), default: "Autre", half: true },
+      { name: "vendor", label: "Fournisseur", type: "text", half: true },
+      { name: "start_date", label: "Première échéance", type: "date", required: true, half: true },
+      { name: "end_date", label: "Fin (facultatif)", type: "date", half: true },
+      { name: "project_id", label: "Projet", type: "ref", ref: "projects" },
+      { name: "active", label: "Charge active (génère une dépense à chaque échéance)", type: "checkbox", default: true },
     ],
   },
 };

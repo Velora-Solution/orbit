@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { Download } from "lucide-react";
+import { Download, Printer, Repeat } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getRefOptions, getSettings } from "@/lib/session";
 import { EntityForm } from "@/components/EntityForm";
 import { MarkPaid } from "@/components/MarkPaid";
 import { Empty, PageHeader, Stat, StatusBadge } from "@/components/ui";
-import { fmtDate, money, todayIso } from "@/lib/format";
+import { daysAgo, fmtDate, money, todayIso } from "@/lib/format";
+import { monthlyEquivalent, occurrence } from "@/lib/recurring";
 import { tr } from "@/lib/i18n";
 
 export default async function FinancesPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
@@ -13,10 +14,13 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
   const s = await getSettings();
   const supabase = await createClient();
   const refs = await getRefOptions();
-  const [inv, exp] = await Promise.all([
+  const [inv, exp, rec] = await Promise.all([
     supabase.from("invoices").select("*, clients(name), projects(name)").order("created_at", { ascending: false }),
     supabase.from("expenses").select("*, projects(name)").order("spent_on", { ascending: false }),
+    supabase.from("recurring_charges").select("*, projects(name)").order("created_at", { ascending: false }),
   ]);
+  const recurring = rec.data ?? [];
+  const monthlyTotal = recurring.filter((r) => r.active).reduce((a, r) => a + monthlyEquivalent(Number(r.amount), r.frequency), 0);
   const invoices = inv.data ?? [];
   const expenses = exp.data ?? [];
   const year = String(new Date().getFullYear());
@@ -26,6 +30,7 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
   const outstanding = invoices.filter((i) => i.status !== "paid").reduce((a, i) => a + Number(i.amount), 0);
   const spent = expenses.filter((e) => e.spent_on.startsWith(year)).reduce((a, e) => a + Number(e.amount), 0);
   const isExp = tab === "expenses";
+  const isRec = tab === "recurring";
 
   return (
     <>
@@ -34,23 +39,49 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
         subtitle={`Chiffre d’affaires, dépenses et factures (${year}).`}
         actions={
           <>
-            <a href={`/api/export?entity=${isExp ? "expenses" : "invoices"}`} className="btn"><Download size={15} /> Exporter en CSV</a>
-            <EntityForm entity={isExp ? "expenses" : "invoices"} refs={refs} />
+            <a href={`/api/export?entity=${isRec ? "recurring_charges" : isExp ? "expenses" : "invoices"}`} className="btn"><Download size={15} /> Exporter en CSV</a>
+            <EntityForm entity={isRec ? "recurring_charges" : isExp ? "expenses" : "invoices"} refs={refs} defaults={isRec ? { start_date: today } : isExp ? {} : { issue_date: today, due_date: daysAgo(-s.paymentDays), tax_rate: s.defaultTax }} />
           </>
         }
       />
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Encaissé (payé)" value={money(revenue, s.currency)} />
         <Stat label="Reste à encaisser" value={money(outstanding, s.currency)} />
-        <Stat label="Dépenses" value={money(spent, s.currency)} />
+        <Stat label="Dépenses" value={money(spent, s.currency)} hint={monthlyTotal > 0 ? `dont ${money(monthlyTotal, s.currency)} / mois de charges fixes` : undefined} />
         <Stat label="Résultat net" value={<span className={revenue - spent < 0 ? "text-bad" : "text-ok"}>{money(revenue - spent, s.currency)}</span>} />
       </div>
       <div className="pill mb-4 inline-flex p-1 text-sm">
-        {[["invoices", "Factures"], ["expenses", "Dépenses"]].map(([k, l]) => (
-          <Link key={k} href={`/finances?tab=${k}`} className={`rounded-full px-5 py-2 ${(k === "expenses") === isExp ? "bg-white font-medium text-black" : "text-muted"}`}>{l}</Link>
+        {[["invoices", "Factures"], ["expenses", "Dépenses"], ["recurring", "Charges récurrentes"]].map(([k, l]) => (
+          <Link key={k} href={`/finances?tab=${k}`} className={`rounded-full px-4 py-2 sm:px-5 ${k === tab || (k === "invoices" && !isExp && !isRec) ? "bg-white font-medium text-black" : "text-muted"}`}>{l}</Link>
         ))}
       </div>
 
+      {isRec ? (
+        <div className="grid gap-3 md:grid-cols-2">
+          {recurring.length === 0 && <div className="md:col-span-2"><Empty>Aucune charge récurrente. Ajoutez vos abonnements, loyers, salaires ou licences : une dépense est créée automatiquement à chaque échéance.</Empty></div>}
+          {recurring.map((r) => {
+            const next = nextDue(r.start_date, r.frequency, r.last_generated);
+            return (
+              <div key={r.id} className={`card p-5 ${r.active ? "" : "opacity-60"}`}>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h3 className="truncate text-lg font-medium">{r.description}</h3>
+                    <p className="truncate text-sm text-muted">{[r.category, r.vendor, (r.projects as { name: string } | null)?.name].filter(Boolean).join(" · ")}</p>
+                  </div>
+                  <span className="inline-flex items-center gap-2 rounded-full bg-white/[0.07] px-3 py-1 text-xs font-medium"><Repeat size={12} />{tr(r.frequency)}</span>
+                </div>
+                <div className="mt-4 flex items-end justify-between gap-3">
+                  <div>
+                    <div className="text-2xl font-medium">{money(r.amount, s.currency)}</div>
+                    <div className="text-xs text-muted">{!r.active ? "En pause" : next && (!r.end_date || next <= r.end_date) ? `Prochaine échéance : ${fmtDate(next)}` : "Terminée"}</div>
+                  </div>
+                  <EntityForm entity="recurring_charges" record={r} refs={refs} variant="icon" />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
       <div className="card overflow-hidden p-2 sm:p-3">
         {(isExp ? expenses : invoices).length === 0 ? (
           <Empty>Rien d’enregistré pour le moment.</Empty>
@@ -83,7 +114,7 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
                         <td className={i.status !== "paid" && i.due_date && i.due_date < today ? "text-bad" : "text-muted"}>{fmtDate(i.due_date)}</td>
                         <td><StatusBadge status={i.status} /></td>
                         <td className="text-right font-medium">{money(i.amount, s.currency)}</td>
-                        <td className="p-3"><div className="flex items-center justify-end gap-2">{i.status !== "paid" && <MarkPaid id={i.id} />}<EntityForm entity="invoices" record={i} refs={refs} variant="icon" /></div></td>
+                        <td className="p-3"><div className="flex items-center justify-end gap-2">{i.status !== "paid" && <MarkPaid id={i.id} />}<Link href={`/print/invoice/${i.id}`} className="pill grid h-8 w-8 place-items-center text-muted hover:bg-white/10 hover:text-white" title="Aperçu / PDF" aria-label="Aperçu PDF"><Printer size={14} /></Link><EntityForm entity="invoices" record={i} refs={refs} variant="icon" /></div></td>
                       </tr>
                     ))}
               </tbody>
@@ -91,6 +122,15 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
           </div>
         )}
       </div>
+      )}
     </>
   );
+}
+
+function nextDue(start: string, freq: string, last: string | null) {
+  for (let k = 0; k < 600; k++) {
+    const d = occurrence(start, freq as "monthly", k);
+    if (!last || d > last) return d;
+  }
+  return null;
 }

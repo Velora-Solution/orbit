@@ -30,6 +30,8 @@ export function EntityForm({ entity, record, refs = {}, defaults = {}, label, va
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const editing = !!record;
+  const fem = /^(charge|dépense|tâche|facture)/i.test(cfg.singular);
+  const nouveau = fem ? "Nouvelle" : "Nouveau";
 
   const initial = () => {
     const v: Record<string, unknown> = {};
@@ -40,6 +42,7 @@ export function EntityForm({ entity, record, refs = {}, defaults = {}, label, va
     return v;
   };
   const [values, setValues] = useState<Record<string, unknown>>(initial);
+  const [extra, setExtra] = useState<RefOptions>({});
 
   const set = (name: string, val: unknown) => setValues((p) => ({ ...p, [name]: val }));
 
@@ -56,7 +59,7 @@ export function EntityForm({ entity, record, refs = {}, defaults = {}, label, va
   };
 
   const remove = () => {
-    if (!record?.id || !confirm(`Supprimer ce ${cfg.singular.toLowerCase()} ? Cette action est définitive.`)) return;
+    if (!record?.id || !confirm(`Supprimer ${fem ? "cette" : "ce"} ${cfg.singular.toLowerCase()} ? Cette action est définitive.`)) return;
     start(async () => {
       const res = await deleteRow(entity, record.id as string);
       if (res.error) return setError(res.error);
@@ -67,7 +70,7 @@ export function EntityForm({ entity, record, refs = {}, defaults = {}, label, va
 
   const trigger =
     variant === "add" ? (
-      <button onClick={() => { setValues(initial()); setOpen(true); }} className="pill grid h-10 w-10 place-items-center hover:bg-white/10" aria-label={`Nouveau ${cfg.singular}`}>
+      <button onClick={() => { setValues(initial()); setOpen(true); }} className="pill grid h-10 w-10 place-items-center hover:bg-white/10" aria-label={`${nouveau} ${cfg.singular}`}>
         <Plus size={18} />
       </button>
     ) : variant === "icon" ? (
@@ -80,19 +83,33 @@ export function EntityForm({ entity, record, refs = {}, defaults = {}, label, va
         className={`btn ${variant === "primary" ? "btn-primary" : ""}`}
       >
         {editing ? <Pencil size={15} /> : <Plus size={16} />}
-        {label ?? (editing ? "Modifier" : `Nouveau ${cfg.singular.toLowerCase()}`)}
+        {label ?? (editing ? "Modifier" : `${nouveau} ${cfg.singular.toLowerCase()}`)}
       </button>
     );
 
   return (
     <>
       {trigger}
-      <Modal open={open} onClose={() => setOpen(false)} title={`${editing ? "Modifier" : "Nouveau"} ${cfg.singular.toLowerCase()}`}>
+      <Modal open={open} onClose={() => setOpen(false)} title={`${editing ? "Modifier" : nouveau} ${cfg.singular.toLowerCase()}`}>
         <form onSubmit={submit} className="grid grid-cols-2 gap-3">
           {cfg.fields.map((f) => (
-            <div key={f.name} className={f.half ? "col-span-2 sm:col-span-1" : "col-span-2"}>
+            <div key={f.name} className={f.half && f.type !== "ref" ? "col-span-2 sm:col-span-1" : "col-span-2"}>
               {f.type !== "checkbox" && <label className="mb-1 block text-xs text-muted">{f.label}</label>}
-              <FieldInput f={f} value={values[f.name]} onChange={(v) => set(f.name, v)} refs={refs} />
+              <FieldInput
+                f={f}
+                value={values[f.name]}
+                onChange={(v) => set(f.name, v)}
+                refs={{
+                  clients: [...(refs.clients ?? []), ...(extra.clients ?? [])],
+                  projects: [...(refs.projects ?? []), ...(extra.projects ?? [])],
+                  contracts: refs.contracts,
+                }}
+                clientId={String(values.client_id ?? "")}
+                onCreated={(kind, opt) => {
+                  setExtra((p) => ({ ...p, [kind]: [...(p[kind] ?? []), opt] }));
+                  set(f.name, opt.value);
+                }}
+              />
             </div>
           ))}
           {error && <p className="col-span-2 rounded-xl bg-bad/15 px-3 py-2 text-sm text-bad">{error}</p>}
@@ -114,8 +131,9 @@ export function EntityForm({ entity, record, refs = {}, defaults = {}, label, va
   );
 }
 
-function FieldInput({ f, value, onChange, refs }: { f: Field; value: unknown; onChange: (v: unknown) => void; refs: RefOptions }) {
+function FieldInput({ f, value, onChange, refs, clientId, onCreated }: { f: Field; value: unknown; onChange: (v: unknown) => void; refs: RefOptions; clientId: string; onCreated: (kind: "clients" | "projects", opt: { value: string; label: string }) => void }) {
   const str = value === null || value === undefined ? "" : String(value);
+  const [quickOpen, setQuickOpen] = useState(false);
   switch (f.type) {
     case "textarea":
       return <textarea className="field min-h-24" value={str} onChange={(e) => onChange(e.target.value)} placeholder={f.placeholder} />;
@@ -133,13 +151,26 @@ function FieldInput({ f, value, onChange, refs }: { f: Field; value: unknown; on
       );
     case "ref": {
       const list = (f.ref && refs[f.ref]) || [];
+      const quick = f.ref === "clients" || f.ref === "projects" ? f.ref : null;
       return (
-        <select className="field" value={str} onChange={(e) => onChange(e.target.value)} required={f.required}>
-          <option value="">— aucun —</option>
-          {list.map((o) => (
-            <option key={o.value} value={o.value}>{o.label}</option>
-          ))}
-        </select>
+        <>
+          <div className="flex items-center gap-2">
+            <select className="field" value={str} onChange={(e) => onChange(e.target.value)} required={f.required}>
+              <option value="">— aucun —</option>
+              {list.map((o) => (
+                <option key={o.value} value={o.value}>{o.label}</option>
+              ))}
+            </select>
+            {quick && (
+              <button type="button" onClick={() => setQuickOpen((o) => !o)} className={`pill grid h-11 w-11 shrink-0 place-items-center hover:bg-white/10 ${quickOpen ? "bg-white/15" : ""}`} aria-label={quick === "clients" ? "Nouveau client" : "Nouveau projet"} title={quick === "clients" ? "Ajouter un client" : "Ajouter un projet"}>
+                <Plus size={18} className={`transition ${quickOpen ? "rotate-45" : ""}`} />
+              </button>
+            )}
+          </div>
+          {quick && quickOpen && (
+            <QuickCreate kind={quick} clientId={clientId} clients={refs.clients ?? []} onDone={(opt) => { onCreated(quick, opt); setQuickOpen(false); }} onCancel={() => setQuickOpen(false)} />
+          )}
+        </>
       );
     }
     case "checkbox":
@@ -173,6 +204,67 @@ function ItemsEditor({ items, onChange }: { items: LineItem[]; onChange: (v: Lin
       <button type="button" className="btn" onClick={() => onChange([...items, { description: "", qty: 1, price: 0 }])}>
         <Plus size={14} /> Ajouter une ligne
       </button>
+    </div>
+  );
+}
+
+function QuickCreate({
+  kind,
+  clientId,
+  clients,
+  onDone,
+  onCancel,
+}: {
+  kind: "clients" | "projects";
+  clientId: string;
+  clients: { value: string; label: string }[];
+  onDone: (opt: { value: string; label: string }) => void;
+  onCancel: () => void;
+}) {
+  const [v, setV] = useState<Record<string, string>>({ client_id: kind === "projects" ? clientId : "" });
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, start] = useTransition();
+  const up = (k: string, val: string) => setV((p) => ({ ...p, [k]: val }));
+  const save = () => {
+    if (!v.name?.trim()) return setErr(kind === "clients" ? "Le nom du client est obligatoire." : "Le nom du projet est obligatoire.");
+    setErr(null);
+    start(async () => {
+      const res = await saveRow(kind, null, v);
+      if (res.error || !res.id) return setErr(res.error ?? "Création impossible");
+      onDone({ value: res.id, label: v.name.trim() });
+    });
+  };
+  return (
+    <div
+      className="inner mt-2 grid grid-cols-2 gap-2 p-3"
+      onKeyDown={(e) => {
+        if (e.key === "Enter" && (e.target as HTMLElement).tagName === "INPUT") { e.preventDefault(); save(); }
+      }}
+    >
+      <p className="col-span-2 text-xs font-medium text-muted">{kind === "clients" ? "Nouveau client" : "Nouveau projet"}</p>
+      <input className="field col-span-2" placeholder={kind === "clients" ? "Nom du client *" : "Nom du projet *"} value={v.name ?? ""} onChange={(e) => up("name", e.target.value)} autoFocus />
+      {kind === "clients" ? (
+        <>
+          <input className="field col-span-2 sm:col-span-1" placeholder="Téléphone" value={v.phone ?? ""} onChange={(e) => up("phone", e.target.value)} />
+          <input className="field col-span-2 sm:col-span-1" placeholder="E-mail" type="email" value={v.email ?? ""} onChange={(e) => up("email", e.target.value)} />
+          <input className="field col-span-2 sm:col-span-1" placeholder="Société" value={v.company ?? ""} onChange={(e) => up("company", e.target.value)} />
+          <input className="field col-span-2 sm:col-span-1" placeholder="Adresse" value={v.address ?? ""} onChange={(e) => up("address", e.target.value)} />
+        </>
+      ) : (
+        <>
+          <select className="field col-span-2" value={v.client_id ?? ""} onChange={(e) => up("client_id", e.target.value)}>
+            <option value="">— client : aucun —</option>
+            {clients.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+          </select>
+          <input className="field col-span-2 sm:col-span-1" type="number" step="any" placeholder="Budget" value={v.budget ?? ""} onChange={(e) => up("budget", e.target.value)} />
+          <input className="field col-span-2 sm:col-span-1" type="date" title="Échéance" value={v.deadline ?? ""} onChange={(e) => up("deadline", e.target.value)} />
+        </>
+      )}
+      {err && <p className="col-span-2 text-xs text-bad">{err}</p>}
+      <div className="col-span-2 flex justify-end gap-2">
+        <button type="button" className="btn" onClick={onCancel}>Annuler</button>
+        <button type="button" className="btn btn-primary" onClick={save} disabled={busy}>{busy ? "Création…" : "Créer et sélectionner"}</button>
+      </div>
     </div>
   );
 }

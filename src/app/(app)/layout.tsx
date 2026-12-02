@@ -2,11 +2,17 @@ import type { ReactNode } from "react";
 import { Shell, type Alert } from "@/components/Shell";
 import { createClient } from "@/lib/supabase/server";
 import { getSettings } from "@/lib/session";
+import { generateRecurring } from "@/lib/recurring";
 import { todayIso, daysAgo, fmtDate, money } from "@/lib/format";
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const s = await getSettings();
   const supabase = await createClient();
+  try {
+    await generateRecurring(supabase);
+  } catch {
+    /* les charges récurrentes seront générées au prochain chargement */
+  }
   const today = todayIso();
   const soon = daysAgo(-7);
 
@@ -44,7 +50,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   ];
 
   return (
-    <Shell name={s.name} email={s.email} alerts={alerts}>
+    <Shell name={s.name} email={s.email} avatarUrl={s.avatarUrl} alerts={alerts}>
       {children}
     </Shell>
   );

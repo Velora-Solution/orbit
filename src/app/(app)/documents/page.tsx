@@ -3,8 +3,9 @@ import { Printer } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getRefOptions, getSettings } from "@/lib/session";
 import { EntityForm } from "@/components/EntityForm";
+import { GenerateInvoice } from "@/components/GenerateInvoice";
 import { Empty, PageHeader, StatusBadge } from "@/components/ui";
-import { fmtDate, money } from "@/lib/format";
+import { daysAgo, fmtDate, money, todayIso } from "@/lib/format";
 import { quoteTotals, type LineItem } from "@/lib/entities";
 
 export default async function DocumentsPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
@@ -22,7 +23,7 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
       <PageHeader
         title="Contrats et devis"
         subtitle="Contrats avec acompte et dates de livraison, et devis proforma."
-        actions={<EntityForm entity={isQ ? "quotes" : "contracts"} refs={refs} />}
+        actions={<EntityForm entity={isQ ? "quotes" : "contracts"} refs={refs} defaults={isQ ? { tax_rate: s.defaultTax, issue_date: todayIso(), valid_until: daysAgo(-30) } : { signed_date: todayIso() }} />}
       />
       <div className="pill mb-4 inline-flex p-1 text-sm">
         {[["contracts", "Contrats"], ["quotes", "Devis"]].map(([k, l]) => (
@@ -57,9 +58,17 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
                     <div><div className="text-base text-white">{fmtDate(d.delivery_date)}</div>livraison</div>
                   </div>
                 )}
-                <div className="mt-4 flex items-center gap-2">
+                <div className="mt-4 flex flex-wrap items-center gap-2">
                   <EntityForm entity={isQ ? "quotes" : "contracts"} record={d} refs={refs} variant="ghost" />
-                  <Link href={`/print/${isQ ? "quote" : "contract"}/${d.id}`} className="btn"><Printer size={15} /> Imprimer / PDF</Link>
+                  <Link href={`/print/${isQ ? "quote" : "contract"}/${d.id}`} className="btn"><Printer size={15} /> PDF</Link>
+                  {isQ ? (
+                    <GenerateInvoice quoteId={d.id} />
+                  ) : (
+                    <>
+                      {Number(d.deposit_amount) > 0 && <GenerateInvoice contractId={d.id} kind="deposit" label="Facture d’acompte" />}
+                      {Number(d.total_amount) > Number(d.deposit_amount) && <GenerateInvoice contractId={d.id} kind="balance" label="Facture de solde" />}
+                    </>
+                  )}
                 </div>
               </div>
             );

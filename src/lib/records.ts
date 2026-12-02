@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { ENTITIES, type EntityName, type Field } from "./entities";
+import { ENTITIES, quoteTotals, type EntityName, type Field, type LineItem } from "./entities";
 
 /** Convert raw (form or tool) values into a safe DB payload using the entity config as whitelist. */
 export function sanitize(entity: EntityName, raw: Record<string, unknown>, partial = false) {
@@ -13,6 +13,11 @@ export function sanitize(entity: EntityName, raw: Record<string, unknown>, parti
   }
   if (entity === "tasks" && "status" in out) {
     out.completed_at = out.status === "done" ? new Date().toISOString() : null;
+  }
+  if (entity === "invoices" && Array.isArray(out.items)) {
+    const items = (out.items as LineItem[]).filter((i) => (i.description ?? "").trim() || Number(i.price));
+    out.items = items;
+    if (items.length) out.amount = Math.round(quoteTotals(items, Number(out.tax_rate ?? 0)).total * 100) / 100;
   }
   if (entity === "invoices" && out.status === "paid" && !out.paid_at) {
     out.paid_at = new Date().toISOString().slice(0, 10);
@@ -62,7 +67,7 @@ export async function insertRecord(
   if ((entity === "invoices" || entity === "quotes") && !payload.number) {
     payload.number = await nextNumber(supabase, entity);
   }
-  if (entity === "quotes" && !payload.issue_date) payload.issue_date = new Date().toISOString().slice(0, 10);
+  if ((entity === "quotes" || entity === "invoices") && !payload.issue_date) payload.issue_date = new Date().toISOString().slice(0, 10);
   if (entity === "expenses" && !payload.spent_on) payload.spent_on = new Date().toISOString().slice(0, 10);
   return supabase.from(entity).insert(payload).select().single();
 }

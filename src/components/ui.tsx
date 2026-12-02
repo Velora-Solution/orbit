@@ -1,8 +1,13 @@
 import type { ReactNode } from "react";
 import { tr } from "@/lib/i18n";
 
-export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <section className={`card p-5 sm:p-6 ${className}`}>{children}</section>;
+export function Card({ children, className = "", title }: { children: ReactNode; className?: string; title?: string }) {
+  return (
+    <section className={`card p-5 sm:p-6 ${className}`}>
+      {title && <h3 className="mb-4 text-lg font-medium">{title}</h3>}
+      {children}
+    </section>
+  );
 }
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
@@ -89,9 +94,18 @@ export function Stat({ label, value, hint }: { label: string; value: ReactNode; 
 
 export function Logo({ className = "h-7 w-7" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 32 32" className={className} aria-hidden>
-      <path d="M2 6 L14 16 L2 26 Z" fill="#fff" />
-      <path d="M30 6 L18 16 L30 26 Z" fill="#fff" />
+    <svg viewBox="0 0 64 64" className={className} aria-hidden>
+      <defs>
+        <linearGradient id="orbit-g" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#7db0ff" />
+          <stop offset="1" stopColor="#a78bfa" />
+        </linearGradient>
+      </defs>
+      <g transform="rotate(-28 32 32)">
+        <ellipse cx="32" cy="32" rx="24" ry="10" fill="none" stroke="url(#orbit-g)" strokeWidth="4" />
+      </g>
+      <circle cx="32" cy="32" r="10" fill="#fff" />
+      <circle cx="53" cy="21.5" r="4.5" fill="#a78bfa" />
     </svg>
   );
 }

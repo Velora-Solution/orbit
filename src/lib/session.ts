@@ -10,6 +10,18 @@ export type Settings = {
   businessName: string;
   businessAddress: string;
   businessContact: string;
+  avatarUrl: string;
+  phone: string;
+  jobTitle: string;
+  businessEmail: string;
+  businessPhone: string;
+  businessNif: string;
+  businessStat: string;
+  businessLogo: string;
+  businessBank: string;
+  businessFooter: string;
+  defaultTax: number;
+  paymentDays: number;
 };
 
 export const getSettings = cache(async (): Promise<Settings> => {
@@ -26,6 +38,18 @@ export const getSettings = cache(async (): Promise<Settings> => {
     businessName: m.business_name ?? "",
     businessAddress: m.business_address ?? "",
     businessContact: m.business_contact ?? "",
+    avatarUrl: m.avatar_url ?? "",
+    phone: m.phone ?? "",
+    jobTitle: m.job_title ?? "",
+    businessEmail: m.business_email ?? "",
+    businessPhone: m.business_phone ?? "",
+    businessNif: m.business_nif ?? "",
+    businessStat: m.business_stat ?? "",
+    businessLogo: m.business_logo ?? "",
+    businessBank: m.business_bank ?? "",
+    businessFooter: m.business_footer ?? "",
+    defaultTax: Number(m.default_tax ?? 0) || 0,
+    paymentDays: Number(m.payment_days ?? 30) || 30,
   };
 });
 
