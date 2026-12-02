@@ -2,12 +2,17 @@ import { fmtDate, iso, money, relativeDays } from "../format";
 import { tr } from "../i18n";
 import { projectProgress } from "../progress";
 import { quoteTotals } from "../entities";
-import type { Client, Data, Expense, Invoice, Project } from "./data";
+import type { Client, Contract, Data, Expense, Invoice, Project } from "./data";
 import type { Period } from "./nlp";
+import { methodLabel, tranchesOf, trancheState } from "../billing";
+import { monthlyEquivalent, nextDue } from "../recurring";
 
 export type Ctx = { data: Data; currency: string; today: Date; name: string };
 
 const sum = (a: { amount: number }[]) => a.reduce((s, x) => s + Number(x.amount), 0);
+const rem = (i: Invoice) => Math.max(0, i.amount - i.paid_amount);
+const sumRem = (a: Invoice[]) => a.reduce((s, i) => s + rem(i), 0);
+const sumPaid = (a: Invoice[]) => a.reduce((s, i) => s + i.paid_amount, 0);
 const pct = (n: number) => `${n.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %`;
 const delta = (cur: number, prev: number) => (prev > 0 ? ((cur - prev) / prev) * 100 : cur > 0 ? null : 0);
 const arrow = (d: number | null) => (d === null ? "nouveau" : d >= 0 ? `▲ +${pct(d)}` : `▼ ${pct(d)}`);
@@ -40,7 +45,7 @@ export function alerts(c: Ctx) {
   for (const p of lateProj) lines.push(`🔴 Projet **${p.name}** : échéance dépassée (${fmtDate(p.deadline)}), avancement ${progressOf(d, p)} %.`);
   for (const x of lateTasks.slice(0, 6)) lines.push(`🔴 Tâche **${x.title}** (${projectName(d, x.project_id)}) : en retard depuis le ${fmtDate(x.due_date)}.`);
   if (lateTasks.length > 6) lines.push(`🔴 … et ${lateTasks.length - 6} autre(s) tâche(s) en retard.`);
-  for (const i of lateInv) lines.push(`🔴 Facture **${i.number}** (${clientName(d, i.client_id)}) : ${money(i.amount, c.currency)} impayée, échue ${relativeDays(i.due_date)}.`);
+  for (const i of lateInv) lines.push(`🔴 Facture **${i.number}** (${clientName(d, i.client_id)}) : ${money(rem(i), c.currency)} restant à payer, échue ${relativeDays(i.due_date)}.`);
   for (const p of soonProj) lines.push(`🟠 Projet **${p.name}** : échéance ${relativeDays(p.deadline)} (${fmtDate(p.deadline)}), avancement ${progressOf(d, p)} %.`);
   for (const k of depositsDue) lines.push(`🟠 Contrat **${k.title}** : acompte de ${money(k.deposit_amount, c.currency)} non encore reçu.`);
   return lines;
@@ -55,9 +60,8 @@ export function summary(c: Ctx) {
   const month = t.slice(0, 7);
   const active = d.projects.filter((p) => p.status === "active");
   const avg = active.length ? Math.round(active.reduce((s, p) => s + progressOf(d, p), 0) / active.length) : 0;
-  const paid = d.invoices.filter((i) => i.status === "paid" && i.paid_at);
-  const caYear = sum(paid.filter((i) => i.paid_at!.startsWith(y)));
-  const caMonth = sum(paid.filter((i) => i.paid_at!.startsWith(month)));
+  const caYear = sum(d.payments.filter((p) => p.paid_on.startsWith(y)));
+  const caMonth = sum(d.payments.filter((p) => p.paid_on.startsWith(month)));
   const open = d.invoices.filter((i) => i.status !== "paid");
   const overdue = open.filter((i) => i.due_date && i.due_date < t);
   const expYear = sum(d.expenses.filter((e) => e.spent_on.startsWith(y)));
@@ -70,7 +74,7 @@ export function summary(c: Ctx) {
   const events: { date: string; text: string }[] = [];
   d.tasks.filter((x) => x.status !== "done" && x.due_date && x.due_date >= t).forEach((x) => events.push({ date: x.due_date!, text: `Tâche « ${x.title} » (${projectName(d, x.project_id)})` }));
   d.projects.filter((p) => p.deadline && p.deadline >= t && ["active", "planned"].includes(p.status)).forEach((p) => events.push({ date: p.deadline!, text: `Échéance du projet « ${p.name} »` }));
-  open.filter((i) => i.due_date && i.due_date >= t).forEach((i) => events.push({ date: i.due_date!, text: `Facture ${i.number} — ${money(i.amount, c.currency)} (${clientName(d, i.client_id)})` }));
+  open.filter((i) => i.due_date && i.due_date >= t).forEach((i) => events.push({ date: i.due_date!, text: `Facture ${i.number} — ${money(rem(i), c.currency)} restant (${clientName(d, i.client_id)})` }));
   events.sort((a, b) => a.date.localeCompare(b.date));
 
   const al = alerts(c);
@@ -78,7 +82,9 @@ export function summary(c: Ctx) {
     `## Situation au ${fmtDate(t)}`,
     `**Projets** : ${active.length} en cours (avancement moyen **${avg} %**), ${d.projects.filter((p) => p.status === "done").length} terminé(s), ${d.projects.filter((p) => p.status === "planned").length} planifié(s).`,
     `**Chiffre d’affaires encaissé** : ${money(caYear, c.currency)} sur l’année, dont ${money(caMonth, c.currency)} ce mois-ci.`,
-    `**À encaisser** : ${money(sum(open), c.currency)} (${open.length} facture(s)${overdue.length ? `, dont ${overdue.length} en retard pour ${money(sum(overdue), c.currency)}` : ""}).`,
+    `**À encaisser** : ${money(sumRem(open), c.currency)} (${open.length} facture(s)${overdue.length ? `, dont ${overdue.length} en retard pour ${money(sumRem(overdue), c.currency)}` : ""}).`,
+    upcomingTotal(c) > 0 ? `**Prochains paiements attendus** (contrats non encore facturés) : ${money(upcomingTotal(c), c.currency)}. Dites « Quels sont mes prochains paiements ? » pour le détail.` : "",
+    fixedCharges(c) > 0 ? `**Charges fixes** : ${money(fixedCharges(c), c.currency)} par mois (${d.recurring.filter((r) => r.active).length} charge(s) récurrente(s)).` : "",
     `**Dépenses** : ${money(expMonth, c.currency)} ce mois-ci, ${money(expYear, c.currency)} sur l’année.`,
     `**Résultat net de l’année** : ${money(caYear - expYear, c.currency)}.`,
     al.length ? `### Points d’attention\n${al.map((l) => `- ${l}`).join("\n")}` : "### Points d’attention\nAucun retard ni échéance critique. Tout est sous contrôle ✅",
@@ -138,28 +144,29 @@ export function spending(c: Ctx, p: Period, opts: { project?: Project } = {}) {
 
 export function revenue(c: Ctx, p: Period, opts: { client?: Client } = {}) {
   const { data: d } = c;
-  const scope = (i: Invoice) => !opts.client || i.client_id === opts.client.id;
-  const paid = d.invoices.filter((i) => scope(i) && i.status === "paid" && i.paid_at);
-  const cur = paid.filter((i) => inRange(i.paid_at, p.from, p.to));
-  const prev = paid.filter((i) => inRange(i.paid_at, p.prevFrom, p.prevTo));
+  const invOf = new Map(d.invoices.map((i) => [i.id, i]));
+  const scope = (x: { invoice_id: string }) => !opts.client || invOf.get(x.invoice_id)?.client_id === opts.client.id;
+  const pays = d.payments.filter(scope);
+  const cur = pays.filter((x) => inRange(x.paid_on, p.from, p.to));
+  const prev = pays.filter((x) => inRange(x.paid_on, p.prevFrom, p.prevTo));
   const total = sum(cur);
   const prevTotal = sum(prev);
-  const open = d.invoices.filter((i) => scope(i) && i.status !== "paid");
+  const open = d.invoices.filter((i) => (!opts.client || i.client_id === opts.client.id) && i.status !== "paid");
   const overdue = open.filter((i) => i.due_date && i.due_date < today(c));
   const title = `## Chiffre d’affaires — ${p.label}${opts.client ? ` (client ${opts.client.name})` : ""}`;
 
   const months = new Map<string, number>();
-  cur.forEach((i) => months.set(i.paid_at!.slice(0, 7), (months.get(i.paid_at!.slice(0, 7)) ?? 0) + i.amount));
+  cur.forEach((x) => months.set(x.paid_on.slice(0, 7), (months.get(x.paid_on.slice(0, 7)) ?? 0) + x.amount));
   const monthRows = [...months.entries()].sort((a, b) => a[0].localeCompare(b[0]));
   const best = [...months.entries()].sort((a, b) => b[1] - a[1])[0];
 
   const byClient = new Map<string, number>();
-  if (!opts.client) cur.forEach((i) => i.client_id && byClient.set(i.client_id, (byClient.get(i.client_id) ?? 0) + i.amount));
+  if (!opts.client) cur.forEach((x) => { const cid = invOf.get(x.invoice_id)?.client_id; if (cid) byClient.set(cid, (byClient.get(cid) ?? 0) + x.amount); });
 
   const lines = [
     title,
-    `**Encaissé : ${money(total, c.currency)}** · période précédente : ${money(prevTotal, c.currency)} (${arrow(delta(total, prevTotal))}) · ${cur.length} facture(s) payée(s).`,
-    `**Reste à encaisser** : ${money(sum(open), c.currency)} (${open.length} facture(s)${overdue.length ? `, dont ${overdue.length} en retard : ${money(sum(overdue), c.currency)}` : ""}).`,
+    `**Encaissé : ${money(total, c.currency)}** · période précédente : ${money(prevTotal, c.currency)} (${arrow(delta(total, prevTotal))}) · ${cur.length} paiement(s) reçu(s).`,
+    `**Reste à encaisser** : ${money(sumRem(open), c.currency)} (${open.length} facture(s)${overdue.length ? `, dont ${overdue.length} en retard : ${money(sumRem(overdue), c.currency)}` : ""}).`,
   ];
   if (monthRows.length > 1) {
     const max = Math.max(...monthRows.map((m) => m[1]));
@@ -186,10 +193,10 @@ export function invoices(c: Ctx, filter: "overdue" | "unpaid" | "paid" | "all", 
   if (!list.length) return `${head}\n\n${filter === "overdue" ? "Aucune facture en retard 🎉" : "Aucune facture correspondante."}`;
   return [
     head,
-    `**${list.length} facture(s)** pour un total de **${money(sum(list), c.currency)}**.`,
-    table(["N°", "Client", "Type", "Échéance", "Montant", "Statut"], list.slice(0, 25).map((i) => [i.number, clientName(d, i.client_id), tr(i.kind), `${fmtDate(i.due_date)}${i.status !== "paid" && i.due_date ? ` (${relativeDays(i.due_date)})` : ""}`, money(i.amount, c.currency), tr(i.status)])),
+    `**${list.length} facture(s)** · montant **${money(sum(list), c.currency)}** · reste à encaisser **${money(sumRem(list), c.currency)}**.`,
+    table(["N°", "Client", "Type", "Échéance", "Montant", "Reste", "Statut"], list.slice(0, 25).map((i) => [i.number, clientName(d, i.client_id), tr(i.kind), `${fmtDate(i.due_date)}${i.status !== "paid" && i.due_date ? ` (${relativeDays(i.due_date)})` : ""}`, money(i.amount, c.currency), money(rem(i), c.currency), tr(i.status)])),
     list.length > 25 ? `… ${list.length - 25} autre(s). Utilisez « Exporte mes factures » pour tout obtenir.` : "",
-    filter === "overdue" ? "Conseil : relancez ces clients en priorité ; je peux marquer une facture comme payée dès réception (« Marque la facture INV-… comme payée »)." : "",
+    filter === "overdue" ? "Conseil : relancez ces clients en priorité ; je peux marquer une facture comme payée dès réception (« Enregistre un paiement de 500 000 Ar sur la facture INV-… »)." : "",
   ].filter(Boolean).join("\n\n");
 }
 
@@ -203,7 +210,7 @@ export function projectDetail(c: Ctx, p: Project) {
   const kc = d.contracts.filter((k) => k.project_id === p.id);
   const pr = progressOf(d, p);
   const left = daysTo(c, p.deadline);
-  const received = sum(inv.filter((i) => i.status === "paid"));
+  const received = sumPaid(inv);
   const expenses = sum(exp);
   const late = tasks.filter((x) => x.status !== "done" && x.due_date && x.due_date < today(c));
   const verdict =
@@ -260,14 +267,14 @@ export function clientDetail(c: Ctx, cl: Client) {
   const { data: d } = c;
   const inv = d.invoices.filter((i) => i.client_id === cl.id);
   const billed = sum(inv);
-  const paid = sum(inv.filter((i) => i.status === "paid"));
+  const paid = sumPaid(inv);
   const pr = d.projects.filter((p) => p.client_id === cl.id);
   const kc = d.contracts.filter((k) => k.client_id === cl.id);
   const qs = d.quotes.filter((q) => q.client_id === cl.id);
   return [
     `## ${cl.name}${cl.company ? ` — ${cl.company}` : ""}`,
     [cl.email, cl.phone, cl.address].filter(Boolean).join(" · ") || "Aucune coordonnée enregistrée.",
-    `**Facturé** ${money(billed, c.currency)} · **encaissé** ${money(paid, c.currency)} · **reste à payer ${money(billed - paid, c.currency)}**.`,
+    `**Facturé** ${money(billed, c.currency)} · **encaissé** ${money(paid, c.currency)} · **reste à payer ${money(billed - paid, c.currency)}**. Dites « Prochain paiement de ${cl.name} » pour l’échéancier.`,
     pr.length ? `### Projets\n${pr.map((p) => `- [${p.name}](/projects/${p.id}) — ${progressOf(d, p)} %, échéance ${fmtDate(p.deadline)} (${tr(p.status)})`).join("\n")}` : "Aucun projet.",
     kc.length ? `### Contrats\n${kc.map((k) => `- ${k.title} — ${money(k.total_amount, c.currency)}, acompte ${money(k.deposit_amount, c.currency)} ${k.deposit_paid ? "reçu" : "en attente"}, livraison ${fmtDate(k.delivery_date)} (${tr(k.status)})`).join("\n")}` : "",
     qs.length ? `### Devis\n${qs.map((q) => `- ${q.number} — ${money(quoteTotals(q.items, q.tax_rate).total, c.currency)} (${tr(q.status)})`).join("\n")}` : "",
@@ -280,7 +287,7 @@ export function clientsRanking(c: Ctx) {
   if (!d.clients.length) return "## Clients\n\nAucun client enregistré.";
   const rows = d.clients.map((cl) => {
     const inv = d.invoices.filter((i) => i.client_id === cl.id);
-    return { cl, billed: sum(inv), paid: sum(inv.filter((i) => i.status === "paid")), n: d.projects.filter((p) => p.client_id === cl.id).length };
+    return { cl, billed: sum(inv), paid: sumPaid(inv), n: d.projects.filter((p) => p.client_id === cl.id).length };
   }).sort((a, b) => b.paid - a.paid);
   return ["## Clients", table(["Client", "Projets", "Facturé", "Encaissé", "Reste à payer"], rows.map((r) => [`[${r.cl.name}](/clients/${r.cl.id})`, r.n, money(r.billed, c.currency), money(r.paid, c.currency), money(r.billed - r.paid, c.currency)])), rows[0]?.paid ? `Meilleur client : **${rows[0].cl.name}** (${money(rows[0].paid, c.currency)} encaissés).` : ""].filter(Boolean).join("\n\n");
 }
@@ -316,10 +323,10 @@ export function quotes(c: Ctx, opts: { client?: Client } = {}) {
 export function profitability(c: Ctx) {
   const { data: d } = c;
   const y = String(c.today.getFullYear());
-  const caYear = sum(d.invoices.filter((i) => i.status === "paid" && i.paid_at?.startsWith(y)));
+  const caYear = sum(d.payments.filter((x) => x.paid_on.startsWith(y)));
   const expYear = sum(d.expenses.filter((e) => e.spent_on.startsWith(y)));
   const rows = d.projects.map((p) => {
-    const rec = sum(d.invoices.filter((i) => i.project_id === p.id && i.status === "paid"));
+    const rec = sumPaid(d.invoices.filter((i) => i.project_id === p.id));
     const dep = sum(d.expenses.filter((e) => e.project_id === p.id));
     return { p, rec, dep, margin: rec - dep };
   }).filter((r) => r.rec || r.dep).sort((a, b) => b.margin - a.margin);
@@ -328,4 +335,113 @@ export function profitability(c: Ctx) {
     `Encaissé **${money(caYear, c.currency)}** − dépenses **${money(expYear, c.currency)}** = **résultat net ${money(caYear - expYear, c.currency)}**${caYear > 0 ? ` (marge ${pct(((caYear - expYear) / caYear) * 100)})` : ""}.`,
     rows.length ? table(["Projet", "Encaissé", "Dépenses", "Marge"], rows.map((r) => [r.p.name, money(r.rec, c.currency), money(r.dep, c.currency), money(r.margin, c.currency)])) : "Aucun projet n’a encore de facture payée ou de dépense rattachée.",
   ].join("\n\n");
+}
+
+/* ------------------------------ Charges récurrentes ------------------------------ */
+
+export const fixedCharges = (c: Ctx) => c.data.recurring.filter((r) => r.active).reduce((s, r) => s + monthlyEquivalent(r.amount, r.frequency), 0);
+
+export function recurringList(c: Ctx) {
+  const { data: d } = c;
+  if (!d.recurring.length) return "## Charges récurrentes\n\nAucune charge récurrente enregistrée. Dites par exemple : « Ajoute une charge mensuelle de 150 000 Ar pour l’abonnement internet » ou ouvrez Finances → Charges récurrentes.";
+  const active = d.recurring.filter((r) => r.active);
+  const month = fixedCharges(c);
+  const rows = [...d.recurring].sort((a, b) => Number(b.active) - Number(a.active) || b.amount - a.amount).map((r) => {
+    const next = r.active ? nextDue(r.start_date, r.frequency, r.last_generated) : null;
+    return [r.description, tr(r.frequency), money(r.amount, c.currency), r.category, r.active ? (next && (!r.end_date || next <= r.end_date) ? `${fmtDate(next)} (${relativeDays(next)})` : "terminée") : "en pause"];
+  });
+  const byCat = new Map<string, number>();
+  active.forEach((r) => byCat.set(r.category, (byCat.get(r.category) ?? 0) + monthlyEquivalent(r.amount, r.frequency)));
+  const top = [...byCat.entries()].sort((a, b) => b[1] - a[1])[0];
+  return [
+    "## Charges récurrentes",
+    `**${active.length} charge(s) active(s)** · **${money(month, c.currency)} par mois** · soit **${money(month * 12, c.currency)} par an**.`,
+    table(["Charge", "Périodicité", "Montant", "Catégorie", "Prochaine échéance"], rows),
+    top ? `Premier poste : **${top[0]}** (${money(top[1], c.currency)} / mois, ${pct((top[1] / month) * 100)} des charges fixes).` : "",
+    "Chaque échéance crée automatiquement une dépense. Vous pouvez en ajouter (« Ajoute une charge mensuelle de … pour … ») ou en suspendre une (« Mets en pause la charge Internet »).",
+  ].filter(Boolean).join("\n\n");
+}
+
+/* ------------------------------ Paiements attendus ------------------------------ */
+
+export type Expected = { date: string | null; label: string; client: string; amount: number; kind: "facture" | "tranche"; late: boolean; invoiceId?: string; number?: string; total?: number; contractId?: string; index?: number };
+
+export function expectedPayments(c: Ctx, opts: { client?: Client } = {}): Expected[] {
+  const { data: d } = c;
+  const t = today(c);
+  const paid = new Map(d.invoices.map((i) => [i.id, i.paid_amount]));
+  const out: Expected[] = [];
+  for (const i of d.invoices) {
+    if (i.status === "paid" || (opts.client && i.client_id !== opts.client.id)) continue;
+    out.push({ date: i.due_date, label: `Facture ${i.number}${i.paid_amount > 0 ? " (solde)" : ""}`, client: clientName(d, i.client_id), amount: rem(i), kind: "facture", late: !!i.due_date && i.due_date < t, invoiceId: i.id, number: i.number, total: i.amount });
+  }
+  for (const k of d.contracts) {
+    if (k.status === "cancelled" || (opts.client && k.client_id !== opts.client.id)) continue;
+    tranchesOf(k).forEach((tr_, idx) => {
+      if (trancheState(idx, tr_, k.id, d.invoices, paid).kind !== "todo") return;
+      out.push({ date: tr_.due_date, label: `${tr_.label} — ${k.title} (à facturer)`, client: clientName(d, k.client_id), amount: tr_.amount, kind: "tranche", late: !!tr_.due_date && tr_.due_date < t, contractId: k.id, index: idx });
+    });
+  }
+  return out.sort((a, b) => (a.date ?? "9999").localeCompare(b.date ?? "9999"));
+}
+
+export const upcomingTotal = (c: Ctx) => expectedPayments(c).filter((e) => e.kind === "tranche").reduce((s, e) => s + e.amount, 0);
+
+export function upcomingPayments(c: Ctx, opts: { client?: Client } = {}) {
+  const list = expectedPayments(c, opts);
+  const head = `## Paiements à recevoir${opts.client ? ` — ${opts.client.name}` : ""}`;
+  if (!list.length) return `${head}\n\nAucun paiement en attente 🎉`;
+  const t = today(c);
+  const soon = iso(new Date(c.today.getFullYear(), c.today.getMonth(), c.today.getDate() + 30));
+  const groups: [string, Expected[]][] = [
+    ["🔴 En retard", list.filter((e) => e.late)],
+    ["🟠 Dans les 30 prochains jours", list.filter((e) => !e.late && e.date && e.date >= t && e.date <= soon)],
+    ["🔵 Plus tard", list.filter((e) => !e.late && e.date && e.date > soon)],
+    ["⚪ Sans date d’échéance", list.filter((e) => !e.date)],
+  ];
+  const total = list.reduce((s, e) => s + e.amount, 0);
+  const lines = [head, `**Total attendu : ${money(total, c.currency)}** (${list.length} paiement(s)), dont **${money(list.filter((e) => e.late).reduce((s, e) => s + e.amount, 0), c.currency)} en retard**.`];
+  for (const [title, items] of groups) {
+    if (!items.length) continue;
+    lines.push(`### ${title}`, table(["Échéance", "Paiement", "Client", "Montant"], items.slice(0, 15).map((e) => [e.date ? `${fmtDate(e.date)} (${relativeDays(e.date)})` : "—", e.label, e.client, money(e.amount, c.currency)])));
+  }
+  lines.push("Retrouvez le détail, l’historique et les récapitulatifs dans la page [Facturation](/billing).");
+  return lines.join("\n\n");
+}
+
+/** « Et le paiement suivant ? » : état de l’échéancier de chaque contrat (acompte reçu, prochain paiement…). */
+export function nextPayment(c: Ctx, opts: { client?: Client; project?: Project; contract?: Contract } = {}) {
+  const { data: d } = c;
+  const list = d.contracts.filter((k) => k.status !== "cancelled" && (!opts.contract || k.id === opts.contract.id) && (!opts.client || k.client_id === opts.client.id) && (!opts.project || k.project_id === opts.project.id));
+  const head = `## Prochain paiement${opts.client ? ` — ${opts.client.name}` : ""}${opts.project ? ` — ${opts.project.name}` : ""}`;
+  if (!list.length) return `${head}\n\nAucun contrat correspondant. ${upcomingPayments(c, opts).replace(/^##.*\n\n/, "")}`;
+  const paid = new Map(d.invoices.map((i) => [i.id, i.paid_amount]));
+  const blocks = list.map((k) => {
+    const tr_ = tranchesOf(k);
+    const total = tr_.reduce((s, x) => s + x.amount, 0) || k.total_amount;
+    const states = tr_.map((x, i) => trancheState(i, x, k.id, d.invoices, paid));
+    const received = states.reduce((s, x) => s + x.paid, 0);
+    const next = states.findIndex((x) => x.kind !== "paid");
+    const lines = tr_.map((x, i) => {
+      const st = states[i];
+      const icon = st.kind === "paid" ? "✅" : i === next ? "➡️" : "⏳";
+      const when = x.due_date ? ` — échéance ${fmtDate(x.due_date)} (${relativeDays(x.due_date)})` : "";
+      const state = st.kind === "paid" ? "payé" : st.kind === "partial" ? `partiellement payé, reste ${money(st.remaining, c.currency)}` : st.kind === "invoiced" ? `facturé (${(st.invoice as Invoice).number}), en attente` : "pas encore facturé";
+      return `- ${icon} **${x.label}** : ${money(x.amount, c.currency)}${when} · ${state}`;
+    });
+    const verdict = next === -1
+      ? "🎉 Contrat entièrement payé."
+      : `**Prochain paiement : ${tr_[next].label} — ${money(states[next].remaining, c.currency)}**${tr_[next].due_date ? `, à recevoir le ${fmtDate(tr_[next].due_date)}` : ""}.${states[next].kind === "todo" ? ` Dites « Génère la facture de ${tr_[next].label.toLowerCase()} pour ${clientName(d, k.client_id)} » ou utilisez le bouton « Facturer » dans [Contrats](/documents).` : ""}`;
+    return [`### ${k.title} — ${clientName(d, k.client_id)}`, `Reçu **${money(received, c.currency)}** sur **${money(total, c.currency)}** (${pct(total ? (received / total) * 100 : 0)}).`, lines.join("\n"), verdict].join("\n\n");
+  });
+  return [head, ...blocks].join("\n\n");
+}
+
+export function paymentsReceived(c: Ctx, opts: { client?: Client } = {}) {
+  const { data: d } = c;
+  const inv = new Map(d.invoices.map((i) => [i.id, i]));
+  const list = d.payments.filter((p) => !opts.client || inv.get(p.invoice_id)?.client_id === opts.client.id).sort((a, b) => b.paid_on.localeCompare(a.paid_on));
+  const head = `## Paiements reçus${opts.client ? ` — ${opts.client.name}` : ""}`;
+  if (!list.length) return `${head}\n\nAucun paiement enregistré.`;
+  return [head, `**${list.length} paiement(s)** pour **${money(sum(list), c.currency)}**.`, table(["Date", "Facture", "Client", "Moyen", "Montant"], list.slice(0, 20).map((p) => [fmtDate(p.paid_on), inv.get(p.invoice_id)?.number ?? "—", clientName(d, inv.get(p.invoice_id)?.client_id ?? null), methodLabel(p.method), money(p.amount, c.currency)])), "Historique complet : page [Facturation](/billing?tab=payments)."].join("\n\n");
 }

@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { isEntity } from "@/lib/entities";
 import { insertRecord, updateRecord } from "@/lib/records";
 import { getSettings } from "@/lib/session";
+import { addPayment, createTrancheInvoice, syncInvoice } from "@/lib/payments";
 import { daysAgo, todayIso } from "@/lib/format";
 
 export type ActionResult = { error?: string; ok?: boolean; message?: string };
@@ -54,6 +55,7 @@ export async function saveRow(
   const supabase = await createClient();
   const res = id ? await updateRecord(supabase, entity, id, values) : await insertRecord(supabase, entity, values);
   if (res.error) return { error: res.error.message };
+  if (entity === "invoices" && res.data?.id) await syncInvoice(supabase, res.data.id as string);
   revalidatePath("/", "layout");
   return { ok: true, id: (res.data as { id?: string } | null)?.id };
 }
@@ -78,13 +80,24 @@ export async function setTaskStatus(id: string, status: "todo" | "doing" | "done
   return { ok: true };
 }
 
-export async function markInvoicePaid(id: string): Promise<ActionResult> {
+/** Enregistre un paiement (total ou partiel) sur une facture. */
+export async function recordPayment(
+  invoiceId: string,
+  p: { amount: number; paid_on?: string; method?: string; reference?: string; note?: string },
+): Promise<ActionResult> {
   const supabase = await createClient();
-  const { error } = await supabase
-    .from("invoices")
-    .update({ status: "paid", paid_at: new Date().toISOString().slice(0, 10) })
-    .eq("id", id);
+  const r = await addPayment(supabase, invoiceId, p);
+  if (r.error) return { error: r.error };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+export async function deletePayment(id: string): Promise<ActionResult> {
+  const supabase = await createClient();
+  const { data: pay } = await supabase.from("payments").select("invoice_id").eq("id", id).maybeSingle();
+  const { error } = await supabase.from("payments").delete().eq("id", id);
   if (error) return { error: error.message };
+  if (pay) await syncInvoice(supabase, pay.invoice_id as string);
   revalidatePath("/", "layout");
   return { ok: true };
 }
@@ -165,23 +178,14 @@ export async function quoteToInvoice(quoteId: string): Promise<ActionResult & { 
   return { ok: true, id: res.data.id };
 }
 
-/** Génère la facture d’acompte ou de solde d’un contrat. */
-export async function contractInvoice(contractId: string, kind: "deposit" | "balance"): Promise<ActionResult & { id?: string }> {
+/** Génère la facture d’une tranche de l’échéancier d’un contrat (une seule facture par tranche). */
+export async function contractTranche(contractId: string, index: number): Promise<ActionResult & { id?: string }> {
   const supabase = await createClient();
-  const { data: c } = await supabase.from("contracts").select("*").eq("id", contractId).maybeSingle();
-  if (!c) return { error: "Contrat introuvable" };
   const s = await getSettings();
-  const amount = kind === "deposit" ? Number(c.deposit_amount) : Number(c.total_amount) - Number(c.deposit_amount);
-  if (amount <= 0) return { error: kind === "deposit" ? "Aucun acompte n’est défini sur ce contrat." : "Le solde est nul." };
-  const res = await insertRecord(supabase, "invoices", {
-    client_id: c.client_id, project_id: c.project_id, contract_id: c.id, kind, amount, issue_date: todayIso(),
-    due_date: kind === "balance" && c.delivery_date ? c.delivery_date : daysAgo(-s.paymentDays),
-    notes: `${kind === "deposit" ? "Facture d’acompte" : "Facture de solde"} — ${c.title}${c.reference ? ` (réf. ${c.reference})` : ""}`,
-    status: "unpaid",
-  });
-  if (res.error) return { error: res.error.message };
+  const r = await createTrancheInvoice(supabase, contractId, index, s.paymentDays);
+  if (r.error) return { error: r.error };
   revalidatePath("/", "layout");
-  return { ok: true, id: res.data.id };
+  return { ok: true, id: r.id };
 }
 
 export async function saveChatMessage(role: "user" | "assistant", content: string) {

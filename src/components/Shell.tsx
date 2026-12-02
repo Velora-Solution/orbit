@@ -12,7 +12,7 @@ import {
   Home,
   LogOut,
   Search,
-  Settings as Cog,
+  Receipt,
   Sparkles,
   UserCog,
   Users,
@@ -27,8 +27,8 @@ const NAV = [
   { href: "/clients", label: "Clients", icon: Users },
   { href: "/documents", label: "Contrats et devis", icon: FileText },
   { href: "/finances", label: "Finances", icon: Wallet },
+  { href: "/billing", label: "Facturation", icon: Receipt },
   { href: "/assistant", label: "Assistant", icon: Sparkles },
-  { href: "/settings", label: "Entreprise", icon: Cog },
 ];
 
 export type Alert = { id: string; text: string; href: string; tone: "bad" | "warn" };
@@ -38,6 +38,7 @@ const TITLES: [string, string][] = [
   ["/clients", "Clients"],
   ["/documents", "Contrats et devis"],
   ["/finances", "Finances"],
+  ["/billing", "Facturation"],
   ["/assistant", "Assistant"],
   ["/account", "Paramètres du compte"],
   ["/settings", "Entreprise"],
@@ -218,7 +219,7 @@ export function Shell({
               key={href}
               href={href}
               aria-label={label}
-              className={`grid h-11 w-11 place-items-center rounded-full transition ${
+              className={`grid h-10 w-10 place-items-center rounded-full transition sm:h-11 sm:w-11 ${
                 active(href) ? "bg-white text-black" : "text-muted"
               }`}
             >

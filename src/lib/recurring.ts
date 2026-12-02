@@ -40,3 +40,12 @@ export async function generateRecurring(supabase: SupabaseClient) {
     if (!error) await supabase.from("recurring_charges").update({ last_generated: last }).eq("id", c.id);
   }
 }
+
+/** Prochaine échéance non encore générée. */
+export function nextDue(start: string, freq: string, last: string | null) {
+  for (let k = 0; k < 600; k++) {
+    const d = occurrence(start, freq as Freq, k);
+    if (!last || d > last) return d;
+  }
+  return null;
+}

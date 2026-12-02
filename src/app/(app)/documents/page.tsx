@@ -3,6 +3,8 @@ import { Printer } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getRefOptions, getSettings } from "@/lib/session";
 import { EntityForm } from "@/components/EntityForm";
+import { ContractPayments } from "@/components/ContractPayments";
+import { paidByInvoice, type InvoiceLite } from "@/lib/billing";
 import { GenerateInvoice } from "@/components/GenerateInvoice";
 import { Empty, PageHeader, StatusBadge } from "@/components/ui";
 import { daysAgo, fmtDate, money, todayIso } from "@/lib/format";
@@ -14,6 +16,12 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
   const supabase = await createClient();
   const refs = await getRefOptions();
   const isQ = tab === "quotes";
+  const [{ data: invs }, { data: pays }] = await Promise.all([
+    supabase.from("invoices").select("id,number,amount,contract_id,schedule_index,due_date,status"),
+    supabase.from("payments").select("invoice_id,amount"),
+  ]);
+  const paid = paidByInvoice((pays ?? []) as { invoice_id: string; amount: number }[]);
+  const invoices = (invs ?? []) as InvoiceLite[] & { number: string }[];
   const { data } = isQ
     ? await supabase.from("quotes").select("*, clients(name), projects(name)").order("created_at", { ascending: false })
     : await supabase.from("contracts").select("*, clients(name), projects(name)").order("created_at", { ascending: false });
@@ -52,11 +60,7 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
                     <div className="text-xs text-muted">Émis le {fmtDate(d.issue_date)} · valable jusqu’au {fmtDate(d.valid_until)}</div>
                   </div>
                 ) : (
-                  <div className="mt-4 grid grid-cols-3 gap-2 text-xs text-muted">
-                    <div><div className="text-base text-white">{money(d.total_amount, s.currency)}</div>total</div>
-                    <div><div className="text-base text-white">{money(d.deposit_amount, s.currency)}</div>acompte {d.deposit_paid ? "✓" : "…"}</div>
-                    <div><div className="text-base text-white">{fmtDate(d.delivery_date)}</div>livraison</div>
-                  </div>
+                  <ContractPayments c={d} invoices={invoices as unknown as (InvoiceLite & { number: string })[]} paid={paid} currency={s.currency} />
                 )}
                 <div className="mt-4 flex flex-wrap items-center gap-2">
                   <EntityForm entity={isQ ? "quotes" : "contracts"} record={d} refs={refs} variant="ghost" />
@@ -64,10 +68,7 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
                   {isQ ? (
                     <GenerateInvoice quoteId={d.id} />
                   ) : (
-                    <>
-                      {Number(d.deposit_amount) > 0 && <GenerateInvoice contractId={d.id} kind="deposit" label="Facture d’acompte" />}
-                      {Number(d.total_amount) > Number(d.deposit_amount) && <GenerateInvoice contractId={d.id} kind="balance" label="Facture de solde" />}
-                    </>
+                    null
                   )}
                 </div>
               </div>

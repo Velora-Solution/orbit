@@ -1,0 +1,309 @@
+import Link from "next/link";
+import { Download, Printer } from "lucide-react";
+import { createClient } from "@/lib/supabase/server";
+import { getSettings } from "@/lib/session";
+import { loadAll } from "@/lib/assistant/data";
+import * as A from "@/lib/assistant/analysis";
+import { Card, Empty, PageHeader, Stat, StatusBadge } from "@/components/ui";
+import { ContractPayments } from "@/components/ContractPayments";
+import { DeletePayment } from "@/components/DeletePayment";
+import { GenerateInvoice } from "@/components/GenerateInvoice";
+import { PaymentButton } from "@/components/PaymentButton";
+import { methodLabel, paidByInvoice, tranchesOf, trancheState } from "@/lib/billing";
+import { fmtDate, money, relativeDays, short, todayIso } from "@/lib/format";
+import { MONTHS_SHORT, tr } from "@/lib/i18n";
+
+const TABS = [["overview", "Vue d’ensemble"], ["invoices", "Historique des factures"], ["payments", "Paiements reçus"], ["clients", "Par client"], ["recap", "Récapitulatif mensuel"]] as const;
+const FILTERS = [["all", "Toutes"], ["open", "À encaisser"], ["late", "En retard"], ["partial", "Partielles"], ["paid", "Payées"]] as const;
+
+export default async function BillingPage({ searchParams }: { searchParams: Promise<{ tab?: string; f?: string }> }) {
+  const { tab = "overview", f = "all" } = await searchParams;
+  const s = await getSettings();
+  const supabase = await createClient();
+  const d = await loadAll(supabase);
+  const c: A.Ctx = { data: d, currency: s.currency, today: new Date(), name: s.name };
+  const today = todayIso();
+  const year = today.slice(0, 4);
+  const cur = s.currency;
+  const paidMap = paidByInvoice(d.payments);
+  const rem = (i: { id: string; amount: number }) => Math.max(0, i.amount - (paidMap.get(i.id) ?? 0));
+  const cname = (id: string | null) => d.clients.find((x) => x.id === id)?.name ?? "—";
+  const invById = new Map(d.invoices.map((i) => [i.id, i]));
+
+  const invoicedYear = d.invoices.filter((i) => (i.issue_date ?? "").startsWith(year)).reduce((a, i) => a + i.amount, 0);
+  const receivedYear = d.payments.filter((p) => p.paid_on.startsWith(year)).reduce((a, p) => a + p.amount, 0);
+  const open = d.invoices.filter((i) => i.status !== "paid");
+  const toCollect = open.reduce((a, i) => a + rem(i), 0);
+  const late = open.filter((i) => i.due_date && i.due_date < today);
+  const lateTotal = late.reduce((a, i) => a + rem(i), 0);
+  const expected = A.expectedPayments(c);
+  const toInvoice = expected.filter((e) => e.kind === "tranche").reduce((a, e) => a + e.amount, 0);
+
+  const soon = new Date(); soon.setDate(soon.getDate() + 30);
+  const soonIso = `${soon.getFullYear()}-${String(soon.getMonth() + 1).padStart(2, "0")}-${String(soon.getDate()).padStart(2, "0")}`;
+  const groups: [string, string, typeof expected][] = [
+    ["En retard", "text-bad", expected.filter((e) => e.late)],
+    ["Dans les 30 prochains jours", "text-warn", expected.filter((e) => !e.late && e.date && e.date <= soonIso)],
+    ["Plus tard", "text-accent", expected.filter((e) => !e.late && e.date && e.date > soonIso)],
+    ["Sans date d’échéance", "text-muted", expected.filter((e) => !e.date)],
+  ];
+
+  // Récapitulatif mensuel (12 derniers mois)
+  const months: { key: string; label: string; invoiced: number; received: number }[] = [];
+  for (let k = 11; k >= 0; k--) {
+    const dt = new Date(new Date().getFullYear(), new Date().getMonth() - k, 1);
+    const key = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}`;
+    months.push({
+      key,
+      label: `${MONTHS_SHORT[dt.getMonth()]} ${String(dt.getFullYear()).slice(2)}`,
+      invoiced: d.invoices.filter((i) => (i.issue_date ?? "").startsWith(key)).reduce((a, i) => a + i.amount, 0),
+      received: d.payments.filter((p) => p.paid_on.startsWith(key)).reduce((a, p) => a + p.amount, 0),
+    });
+  }
+  const maxM = Math.max(1, ...months.flatMap((m) => [m.invoiced, m.received]));
+
+  const activeContracts = d.contracts.filter((k) => k.status !== "cancelled" && tranchesOf(k).length > 0);
+  const contractRows = activeContracts.map((k) => {
+    const tr_ = tranchesOf(k);
+    const done = tr_.every((t, i) => trancheState(i, t, k.id, d.invoices, paidMap).kind === "paid");
+    return { k, done };
+  });
+  const invLite = d.invoices.map((i) => ({ id: i.id, number: i.number, amount: i.amount, contract_id: i.contract_id, schedule_index: i.schedule_index, due_date: i.due_date, status: i.status }));
+
+  let list = [...d.invoices].sort((a, b) => (b.issue_date ?? "").localeCompare(a.issue_date ?? ""));
+  if (f === "open") list = list.filter((i) => i.status !== "paid");
+  if (f === "late") list = list.filter((i) => i.status !== "paid" && i.due_date && i.due_date < today);
+  if (f === "partial") list = list.filter((i) => i.status === "partial");
+  if (f === "paid") list = list.filter((i) => i.status === "paid");
+
+  const byClient = d.clients
+    .map((cl) => {
+      const inv = d.invoices.filter((i) => i.client_id === cl.id);
+      const billed = inv.reduce((a, i) => a + i.amount, 0);
+      const got = inv.reduce((a, i) => a + (paidMap.get(i.id) ?? 0), 0);
+      const lt = inv.filter((i) => i.status !== "paid" && i.due_date && i.due_date < today).reduce((a, i) => a + rem(i), 0);
+      return { cl, billed, got, left: billed - got, late: lt, n: inv.length };
+    })
+    .filter((r) => r.n > 0)
+    .sort((a, b) => b.left - a.left);
+
+  const payments = [...d.payments].sort((a, b) => b.paid_on.localeCompare(a.paid_on));
+
+  return (
+    <>
+      <PageHeader
+        title="Facturation"
+        subtitle="Historique des factures, paiements reçus et récapitulatif de tout ce qu’il reste à encaisser."
+        actions={
+          <>
+            <a href="/api/export?entity=payments" className="btn"><Download size={15} /> Paiements (CSV)</a>
+            <a href="/api/export?entity=invoices" className="btn"><Download size={15} /> Factures (CSV)</a>
+          </>
+        }
+      />
+      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-5">
+        <Stat label={`Facturé en ${year}`} value={money(invoicedYear, cur)} />
+        <Stat label={`Encaissé en ${year}`} value={<span className="text-ok">{money(receivedYear, cur)}</span>} />
+        <Stat label="Reste à encaisser" value={money(toCollect, cur)} hint={`${open.length} facture(s) ouverte(s)`} />
+        <Stat label="En retard" value={<span className={lateTotal ? "text-bad" : ""}>{money(lateTotal, cur)}</span>} hint={`${late.length} facture(s)`} />
+        <Stat label="Pas encore facturé" value={money(toInvoice, cur)} hint="tranches de contrats" />
+      </div>
+
+      <div className="scroll-thin mb-4 flex max-w-full overflow-x-auto">
+        <div className="pill inline-flex shrink-0 p-1 text-sm">
+          {TABS.map(([k, l]) => (
+            <Link key={k} href={`/billing?tab=${k}`} className={`whitespace-nowrap rounded-full px-4 py-2 ${tab === k ? "bg-white font-medium text-black" : "text-muted"}`}>{l}</Link>
+          ))}
+        </div>
+      </div>
+
+      {tab === "overview" && (
+        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <Card title="Paiements à recevoir">
+            {expected.length === 0 ? (
+              <Empty>Rien à encaisser pour le moment 🎉</Empty>
+            ) : (
+              <div className="space-y-5">
+                {groups.filter(([, , items]) => items.length).map(([title, tone, items]) => (
+                  <div key={title}>
+                    <div className={`mb-2 flex items-center justify-between text-xs font-medium uppercase tracking-wider ${tone}`}>
+                      <span>{title}</span><span>{money(items.reduce((a, e) => a + e.amount, 0), cur)}</span>
+                    </div>
+                    <ul className="space-y-2">
+                      {items.map((e, k) => (
+                        <li key={k} className="inner flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 text-sm">
+                          <div className="min-w-0">
+                            <div className="truncate font-medium">{e.label}</div>
+                            <div className="text-xs text-muted">{e.client}{e.date ? ` · ${fmtDate(e.date)} (${relativeDays(e.date)})` : ""}</div>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="font-medium">{money(e.amount, cur)}</span>
+                            {e.kind === "facture" && e.invoiceId && <PaymentButton invoiceId={e.invoiceId} number={e.number ?? ""} total={e.total ?? e.amount} remaining={e.amount} currency={cur} />}
+                            {e.kind === "tranche" && e.contractId !== undefined && e.index !== undefined && <GenerateInvoice contractId={e.contractId} index={e.index} label="Facturer" />}
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
+
+          <div className="space-y-4">
+            <Card title="Échéanciers des contrats">
+              {contractRows.length === 0 ? (
+                <Empty>Aucun contrat avec montant. Créez un contrat et définissez son échéancier (ex. 50 % à la signature, 50 % à la livraison).</Empty>
+              ) : (
+                <div className="space-y-5">
+                  {contractRows.sort((a, b) => Number(a.done) - Number(b.done)).slice(0, 6).map(({ k, done }) => (
+                    <div key={k.id}>
+                      <div className="flex items-center justify-between gap-2"><h4 className="truncate font-medium">{k.title}</h4><span className="shrink-0 text-xs text-muted">{cname(k.client_id)}{done ? " · soldé ✓" : ""}</span></div>
+                      <ContractPayments c={k} invoices={invLite} paid={paidMap} currency={cur} />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </Card>
+          </div>
+
+          <Card title="Facturé et encaissé — 6 derniers mois" className="xl:col-span-2">
+            <MonthBars months={months.slice(-6)} max={maxM} currency={cur} />
+          </Card>
+        </div>
+      )}
+
+      {tab === "invoices" && (
+        <>
+          <div className="scroll-thin mb-3 flex gap-2 overflow-x-auto">
+            {FILTERS.map(([k, l]) => (
+              <Link key={k} href={`/billing?tab=invoices&f=${k}`} className={`pill whitespace-nowrap px-4 py-2 text-sm ${f === k ? "pill-active" : "text-muted"}`}>{l}</Link>
+            ))}
+          </div>
+          <div className="card overflow-hidden p-2 sm:p-3">
+            {list.length === 0 ? <Empty>Aucune facture correspondante.</Empty> : (
+              <div className="scroll-thin overflow-x-auto">
+                <table className="w-full min-w-[820px] text-left text-sm">
+                  <thead className="text-xs text-muted"><tr><th className="p-3">Numéro</th><th>Client</th><th>Émise le</th><th>Échéance</th><th>Statut</th><th className="text-right">Montant</th><th className="text-right">Payé</th><th className="text-right">Reste</th><th /></tr></thead>
+                  <tbody className="divide-y divide-line">
+                    {list.map((i) => {
+                      const got = paidMap.get(i.id) ?? 0;
+                      const isLate = i.status !== "paid" && i.due_date && i.due_date < today;
+                      return (
+                        <tr key={i.id}>
+                          <td className="p-3">{i.number}<span className="block text-xs text-muted">{tr(i.kind)}</span></td>
+                          <td>{cname(i.client_id)}</td>
+                          <td className="text-muted">{fmtDate(i.issue_date)}</td>
+                          <td className={isLate ? "text-bad" : "text-muted"}>{fmtDate(i.due_date)}</td>
+                          <td><StatusBadge status={i.status} /></td>
+                          <td className="text-right">{money(i.amount, cur)}</td>
+                          <td className="text-right text-ok">{money(got, cur)}</td>
+                          <td className={`text-right font-medium ${rem(i) > 0 ? "" : "text-muted"}`}>{money(rem(i), cur)}</td>
+                          <td className="p-3"><div className="flex items-center justify-end gap-2">
+                            {i.status !== "paid" && <PaymentButton invoiceId={i.id} number={i.number} total={i.amount} remaining={rem(i)} currency={cur} />}
+                            <Link href={`/print/invoice/${i.id}`} className="pill grid h-8 w-8 place-items-center text-muted hover:bg-white/10 hover:text-white" aria-label="Aperçu PDF" title="Aperçu / PDF"><Printer size={14} /></Link>
+                          </div></td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </>
+      )}
+
+      {tab === "payments" && (
+        <div className="card overflow-hidden p-2 sm:p-3">
+          {payments.length === 0 ? <Empty>Aucun paiement enregistré. Utilisez le bouton « Enregistrer un paiement » sur une facture.</Empty> : (
+            <div className="scroll-thin overflow-x-auto">
+              <table className="w-full min-w-[720px] text-left text-sm">
+                <thead className="text-xs text-muted"><tr><th className="p-3">Date</th><th>Facture</th><th>Client</th><th>Moyen</th><th>Référence</th><th className="text-right">Montant</th><th /></tr></thead>
+                <tbody className="divide-y divide-line">
+                  {payments.map((p) => {
+                    const inv = invById.get(p.invoice_id);
+                    return (
+                      <tr key={p.id}>
+                        <td className="p-3 text-muted">{fmtDate(p.paid_on)}</td>
+                        <td>{inv?.number ?? "—"}<span className="block text-xs text-muted">{inv ? tr(inv.kind) : ""}</span></td>
+                        <td>{cname(inv?.client_id ?? null)}</td>
+                        <td>{methodLabel(p.method)}</td>
+                        <td className="text-muted">{p.reference ?? p.note ?? "—"}</td>
+                        <td className="text-right font-medium text-ok">{money(p.amount, cur)}</td>
+                        <td className="p-3 text-right"><DeletePayment id={p.id} /></td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {tab === "clients" && (
+        <div className="card overflow-hidden p-2 sm:p-3">
+          {byClient.length === 0 ? <Empty>Aucune facture client pour le moment.</Empty> : (
+            <div className="scroll-thin overflow-x-auto">
+              <table className="w-full min-w-[640px] text-left text-sm">
+                <thead className="text-xs text-muted"><tr><th className="p-3">Client</th><th className="text-right">Factures</th><th className="text-right">Facturé</th><th className="text-right">Encaissé</th><th className="text-right">Reste à payer</th><th className="text-right">Dont en retard</th></tr></thead>
+                <tbody className="divide-y divide-line">
+                  {byClient.map((r) => (
+                    <tr key={r.cl.id}>
+                      <td className="p-3"><Link href={`/clients/${r.cl.id}`} className="hover:underline">{r.cl.name}</Link></td>
+                      <td className="text-right text-muted">{r.n}</td>
+                      <td className="text-right">{money(r.billed, cur)}</td>
+                      <td className="text-right text-ok">{money(r.got, cur)}</td>
+                      <td className="text-right font-medium">{money(r.left, cur)}</td>
+                      <td className={`text-right ${r.late ? "text-bad" : "text-muted"}`}>{money(r.late, cur)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {tab === "recap" && (
+        <div className="grid gap-4">
+          <Card title="12 derniers mois"><MonthBars months={months} max={maxM} currency={cur} /></Card>
+          <div className="card overflow-hidden p-2 sm:p-3">
+            <div className="scroll-thin overflow-x-auto">
+              <table className="w-full min-w-[480px] text-left text-sm">
+                <thead className="text-xs text-muted"><tr><th className="p-3">Mois</th><th className="text-right">Facturé</th><th className="text-right">Encaissé</th><th className="text-right">Écart</th></tr></thead>
+                <tbody className="divide-y divide-line">
+                  {[...months].reverse().map((m) => (
+                    <tr key={m.key}><td className="p-3">{m.label}</td><td className="text-right">{money(m.invoiced, cur)}</td><td className="text-right text-ok">{money(m.received, cur)}</td><td className={`text-right ${m.received - m.invoiced < 0 ? "text-warn" : "text-muted"}`}>{money(m.received - m.invoiced, cur)}</td></tr>
+                  ))}
+                </tbody>
+                <tfoot className="border-t border-line font-medium"><tr><td className="p-3">Total</td><td className="text-right">{money(months.reduce((a, m) => a + m.invoiced, 0), cur)}</td><td className="text-right text-ok">{money(months.reduce((a, m) => a + m.received, 0), cur)}</td><td /></tr></tfoot>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+function MonthBars({ months, max, currency }: { months: { key: string; label: string; invoiced: number; received: number }[]; max: number; currency: string }) {
+  return (
+    <div>
+      <div className="mb-3 flex gap-4 text-xs text-muted"><span className="flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-sm bg-white/30" />Facturé</span><span className="flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-sm bg-accent" />Encaissé</span></div>
+      <div className="flex h-44 items-end gap-2 sm:gap-4">
+        {months.map((m) => (
+          <div key={m.key} className="flex h-full min-w-0 flex-1 flex-col justify-end gap-1">
+            <div className="flex flex-1 items-end justify-center gap-1">
+              <div className="w-full max-w-5 rounded-t bg-white/30" style={{ height: `${Math.max(m.invoiced ? 3 : 0, (m.invoiced / max) * 100)}%` }} title={`Facturé : ${money(m.invoiced, currency)}`} />
+              <div className="w-full max-w-5 rounded-t bg-accent" style={{ height: `${Math.max(m.received ? 3 : 0, (m.received / max) * 100)}%` }} title={`Encaissé : ${money(m.received, currency)}`} />
+            </div>
+            <div className="truncate text-center text-[10px] text-muted sm:text-xs">{m.label}</div>
+            <div className="truncate text-center text-[10px] sm:text-xs">{short(m.received)}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

@@ -19,6 +19,16 @@ export function sanitize(entity: EntityName, raw: Record<string, unknown>, parti
     out.items = items;
     if (items.length) out.amount = Math.round(quoteTotals(items, Number(out.tax_rate ?? 0)).total * 100) / 100;
   }
+  if (entity === "contracts" && Array.isArray(out.schedule)) {
+    const rows = (out.schedule as { label?: string; amount?: number | string; due_date?: string | null }[])
+      .filter((t) => Number(t.amount) > 0)
+      .map((t) => ({ label: String(t.label ?? "").trim() || "Paiement", amount: Number(t.amount), due_date: t.due_date || null }));
+    out.schedule = rows;
+    if (rows.length) {
+      out.total_amount = rows.reduce((a, t) => a + t.amount, 0);
+      out.deposit_amount = rows.length > 1 ? rows[0].amount : 0;
+    }
+  }
   if (entity === "invoices" && out.status === "paid" && !out.paid_at) {
     out.paid_at = new Date().toISOString().slice(0, 10);
   }
@@ -37,6 +47,7 @@ function coerce(f: Field, v: unknown): unknown {
     case "date":
     case "ref":
       return v === "" || v === null || v === undefined ? null : String(v);
+    case "schedule":
     case "items": {
       if (Array.isArray(v)) return v;
       try {

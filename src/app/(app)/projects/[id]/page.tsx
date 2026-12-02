@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { paidByInvoice } from "@/lib/billing";
 import { notFound } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
@@ -16,18 +17,20 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
   const { data: project } = await supabase.from("projects").select("*, clients(id,name)").eq("id", id).maybeSingle();
   if (!project) notFound();
 
-  const [tasks, invoices, expenses, contracts, refs] = await Promise.all([
+  const [tasks, invoices, expenses, contracts, refs, pays] = await Promise.all([
     supabase.from("tasks").select("*").eq("project_id", id).order("created_at"),
     supabase.from("invoices").select("*").eq("project_id", id).order("due_date"),
     supabase.from("expenses").select("*").eq("project_id", id).order("spent_on", { ascending: false }),
     supabase.from("contracts").select("*").eq("project_id", id),
     getRefOptions(),
+    supabase.from("payments").select("invoice_id,amount"),
   ]);
+  const paidMap = paidByInvoice((pays.data ?? []) as { invoice_id: string; amount: number }[]);
 
   const t = (tasks.data ?? []) as TaskRow[];
   const pct = projectProgress(t, project.status);
   const invoiced = (invoices.data ?? []).reduce((a, i) => a + Number(i.amount), 0);
-  const received = (invoices.data ?? []).filter((i) => i.status === "paid").reduce((a, i) => a + Number(i.amount), 0);
+  const received = (invoices.data ?? []).reduce((a, i) => a + (paidMap.get(i.id) ?? 0), 0);
   const spent = (expenses.data ?? []).reduce((a, e) => a + Number(e.amount), 0);
   const client = project.clients as { id: string; name: string } | null;
 

@@ -4,8 +4,10 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { Modal } from "./Modal";
+import { MoneyInput } from "./MoneyInput";
 import { ENTITIES, type EntityName, type Field, type LineItem } from "@/lib/entities";
 import { deleteRow, saveRow } from "@/app/actions";
+import type { Tranche } from "@/lib/billing";
 
 export type RefOptions = {
   clients?: { value: string; label: string }[];
@@ -37,7 +39,7 @@ export function EntityForm({ entity, record, refs = {}, defaults = {}, label, va
     const v: Record<string, unknown> = {};
     for (const f of cfg.fields) {
       const base = record?.[f.name] ?? defaults[f.name] ?? f.default;
-      v[f.name] = f.type === "items" ? (Array.isArray(base) ? base : [{ description: "", qty: 1, price: 0 }]) : base ?? (f.type === "checkbox" ? false : "");
+      v[f.name] = f.type === "schedule" ? (Array.isArray(base) ? base : []) : f.type === "items" ? (Array.isArray(base) ? base : [{ description: "", qty: 1, price: 0 }]) : base ?? (f.type === "checkbox" ? false : "");
     }
     return v;
   };
@@ -105,6 +107,7 @@ export function EntityForm({ entity, record, refs = {}, defaults = {}, label, va
                   contracts: refs.contracts,
                 }}
                 clientId={String(values.client_id ?? "")}
+                ctx={values}
                 onCreated={(kind, opt) => {
                   setExtra((p) => ({ ...p, [kind]: [...(p[kind] ?? []), opt] }));
                   set(f.name, opt.value);
@@ -131,14 +134,18 @@ export function EntityForm({ entity, record, refs = {}, defaults = {}, label, va
   );
 }
 
-function FieldInput({ f, value, onChange, refs, clientId, onCreated }: { f: Field; value: unknown; onChange: (v: unknown) => void; refs: RefOptions; clientId: string; onCreated: (kind: "clients" | "projects", opt: { value: string; label: string }) => void }) {
+function FieldInput({ f, value, onChange, refs, clientId, onCreated, ctx }: { f: Field; value: unknown; onChange: (v: unknown) => void; refs: RefOptions; clientId: string; onCreated: (kind: "clients" | "projects", opt: { value: string; label: string }) => void; ctx: Record<string, unknown> }) {
   const str = value === null || value === undefined ? "" : String(value);
   const [quickOpen, setQuickOpen] = useState(false);
   switch (f.type) {
     case "textarea":
       return <textarea className="field min-h-24" value={str} onChange={(e) => onChange(e.target.value)} placeholder={f.placeholder} />;
     case "number":
-      return <input className="field" type="number" step="any" value={str} onChange={(e) => onChange(e.target.value)} required={f.required} />;
+      return f.money ? (
+        <MoneyInput value={str} onChange={onChange} required={f.required} />
+      ) : (
+        <input className="field" type="number" step="any" value={str} onChange={(e) => onChange(e.target.value)} required={f.required} />
+      );
     case "date":
       return <input className="field" type="date" value={str} onChange={(e) => onChange(e.target.value)} />;
     case "select":
@@ -180,6 +187,8 @@ function FieldInput({ f, value, onChange, refs, clientId, onCreated }: { f: Fiel
           {f.label}
         </label>
       );
+    case "schedule":
+      return <ScheduleEditor rows={(value as Tranche[]) ?? []} onChange={onChange} ctx={ctx} />;
     case "items":
       return <ItemsEditor items={(value as LineItem[]) ?? []} onChange={onChange} />;
     default:
@@ -195,7 +204,7 @@ function ItemsEditor({ items, onChange }: { items: LineItem[]; onChange: (v: Lin
         <div key={i} className="grid grid-cols-[1fr_64px_96px_32px] items-center gap-2">
           <input className="field" placeholder="Désignation" value={it.description} onChange={(e) => upd(i, { description: e.target.value })} />
           <input className="field px-2" type="number" step="any" placeholder="Qté" value={it.qty} onChange={(e) => upd(i, { qty: Number(e.target.value) })} />
-          <input className="field px-2" type="number" step="any" placeholder="Prix" value={it.price} onChange={(e) => upd(i, { price: Number(e.target.value) })} />
+          <MoneyInput className="field px-2" placeholder="Prix" value={it.price} onChange={(v) => upd(i, { price: Number(v) || 0 })} />
           <button type="button" onClick={() => onChange(items.filter((_, k) => k !== i))} className="grid h-8 w-8 place-items-center rounded-full text-muted hover:bg-white/10 hover:text-bad" aria-label="Supprimer la ligne">
             <Trash2 size={14} />
           </button>
@@ -256,7 +265,7 @@ function QuickCreate({
             <option value="">— client : aucun —</option>
             {clients.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
           </select>
-          <input className="field col-span-2 sm:col-span-1" type="number" step="any" placeholder="Budget" value={v.budget ?? ""} onChange={(e) => up("budget", e.target.value)} />
+          <MoneyInput className="field col-span-2 sm:col-span-1" placeholder="Budget" value={v.budget ?? ""} onChange={(x) => up("budget", x)} />
           <input className="field col-span-2 sm:col-span-1" type="date" title="Échéance" value={v.deadline ?? ""} onChange={(e) => up("deadline", e.target.value)} />
         </>
       )}
@@ -264,6 +273,51 @@ function QuickCreate({
       <div className="col-span-2 flex justify-end gap-2">
         <button type="button" className="btn" onClick={onCancel}>Annuler</button>
         <button type="button" className="btn btn-primary" onClick={save} disabled={busy}>{busy ? "Création…" : "Créer et sélectionner"}</button>
+      </div>
+    </div>
+  );
+}
+
+const PRESETS: [string, [string, number][]][] = [
+  ["50 % / 50 %", [["Acompte à la signature", 50], ["Solde à la livraison", 50]]],
+  ["30 % / 70 %", [["Acompte à la signature", 30], ["Solde à la livraison", 70]]],
+  ["40 % / 30 % / 30 %", [["Acompte à la signature", 40], ["Livraison intermédiaire", 30], ["Solde à la livraison finale", 30]]],
+];
+
+function ScheduleEditor({ rows, onChange, ctx }: { rows: Tranche[]; onChange: (v: Tranche[]) => void; ctx: Record<string, unknown> }) {
+  const total = Number(ctx.total_amount) || rows.reduce((a, r) => a + Number(r.amount || 0), 0);
+  const upd = (i: number, patch: Partial<Tranche>) => onChange(rows.map((r, k) => (k === i ? { ...r, ...patch } : r)));
+  const sum = rows.reduce((a, r) => a + Number(r.amount || 0), 0);
+  const preset = (parts: [string, number][]) => {
+    let left = total;
+    onChange(
+      parts.map(([label, pc], k) => {
+        const amount = k === parts.length - 1 ? left : Math.round((total * pc) / 100);
+        left -= amount;
+        const due = k === 0 ? String(ctx.signed_date || ctx.start_date || "") : k === parts.length - 1 ? String(ctx.delivery_date || "") : "";
+        return { label, amount, due_date: due || null };
+      }),
+    );
+  };
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+        <span>Modèles (sur {total ? total.toLocaleString("fr-FR") : "le montant total saisi"}) :</span>
+        {PRESETS.map(([l, parts]) => (
+          <button key={l} type="button" className="pill px-3 py-1 hover:bg-white/10 disabled:opacity-40" disabled={!total} onClick={() => preset(parts)}>{l}</button>
+        ))}
+      </div>
+      {rows.map((r, i) => (
+        <div key={i} className="grid grid-cols-[1fr_110px_36px] gap-2 sm:grid-cols-[1fr_120px_140px_32px]">
+          <input className="field col-span-3 sm:col-span-1" placeholder="Libellé (ex. Acompte)" value={r.label} onChange={(e) => upd(i, { label: e.target.value })} />
+          <MoneyInput className="field px-2" placeholder="Montant" value={r.amount} onChange={(v) => upd(i, { amount: Number(v) || 0 })} />
+          <input className="field px-2" type="date" title="Date d’échéance" value={r.due_date ?? ""} onChange={(e) => upd(i, { due_date: e.target.value || null })} />
+          <button type="button" onClick={() => onChange(rows.filter((_, k) => k !== i))} className="grid h-8 w-8 place-items-center self-center rounded-full text-muted hover:bg-white/10 hover:text-bad" aria-label="Supprimer la tranche"><Trash2 size={14} /></button>
+        </div>
+      ))}
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="button" className="btn" onClick={() => onChange([...rows, { label: "", amount: 0, due_date: null }])}><Plus size={14} /> Ajouter une tranche</button>
+        {rows.length > 0 && <span className="text-xs text-muted">Total de l’échéancier : {sum.toLocaleString("fr-FR")} (remplace le montant total)</span>}
       </div>
     </div>
   );

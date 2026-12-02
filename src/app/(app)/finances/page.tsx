@@ -1,12 +1,13 @@
 import Link from "next/link";
-import { Download, Printer, Repeat } from "lucide-react";
+import { Download, Printer, Receipt, Repeat } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getRefOptions, getSettings } from "@/lib/session";
 import { EntityForm } from "@/components/EntityForm";
-import { MarkPaid } from "@/components/MarkPaid";
+import { PaymentButton } from "@/components/PaymentButton";
+import { paidByInvoice } from "@/lib/billing";
 import { Empty, PageHeader, Stat, StatusBadge } from "@/components/ui";
 import { daysAgo, fmtDate, money, todayIso } from "@/lib/format";
-import { monthlyEquivalent, occurrence } from "@/lib/recurring";
+import { monthlyEquivalent, nextDue } from "@/lib/recurring";
 import { tr } from "@/lib/i18n";
 
 export default async function FinancesPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
@@ -14,11 +15,13 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
   const s = await getSettings();
   const supabase = await createClient();
   const refs = await getRefOptions();
-  const [inv, exp, rec] = await Promise.all([
+  const [inv, exp, rec, pay] = await Promise.all([
     supabase.from("invoices").select("*, clients(name), projects(name)").order("created_at", { ascending: false }),
     supabase.from("expenses").select("*, projects(name)").order("spent_on", { ascending: false }),
     supabase.from("recurring_charges").select("*, projects(name)").order("created_at", { ascending: false }),
+    supabase.from("payments").select("invoice_id,amount,paid_on"),
   ]);
+  const paidMap = paidByInvoice((pay.data ?? []) as { invoice_id: string; amount: number }[]);
   const recurring = rec.data ?? [];
   const monthlyTotal = recurring.filter((r) => r.active).reduce((a, r) => a + monthlyEquivalent(Number(r.amount), r.frequency), 0);
   const invoices = inv.data ?? [];
@@ -26,8 +29,8 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
   const year = String(new Date().getFullYear());
   const today = todayIso();
 
-  const revenue = invoices.filter((i) => i.status === "paid" && (i.paid_at ?? "").startsWith(year)).reduce((a, i) => a + Number(i.amount), 0);
-  const outstanding = invoices.filter((i) => i.status !== "paid").reduce((a, i) => a + Number(i.amount), 0);
+  const revenue = (pay.data ?? []).filter((p) => String(p.paid_on).startsWith(year)).reduce((a, p) => a + Number(p.amount), 0);
+  const outstanding = invoices.filter((i) => i.status !== "paid").reduce((a, i) => a + Math.max(0, Number(i.amount) - (paidMap.get(i.id) ?? 0)), 0);
   const spent = expenses.filter((e) => e.spent_on.startsWith(year)).reduce((a, e) => a + Number(e.amount), 0);
   const isExp = tab === "expenses";
   const isRec = tab === "recurring";
@@ -39,6 +42,7 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
         subtitle={`Chiffre d’affaires, dépenses et factures (${year}).`}
         actions={
           <>
+            <Link href="/billing" className="btn"><Receipt size={15} /> Facturation</Link>
             <a href={`/api/export?entity=${isRec ? "recurring_charges" : isExp ? "expenses" : "invoices"}`} className="btn"><Download size={15} /> Exporter en CSV</a>
             <EntityForm entity={isRec ? "recurring_charges" : isExp ? "expenses" : "invoices"} refs={refs} defaults={isRec ? { start_date: today } : isExp ? {} : { issue_date: today, due_date: daysAgo(-s.paymentDays), tax_rate: s.defaultTax }} />
           </>
@@ -92,7 +96,7 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
                 {isExp ? (
                   <tr><th className="p-3">Date</th><th>Description</th><th>Catégorie</th><th>Projet</th><th className="text-right">Montant</th><th /></tr>
                 ) : (
-                  <tr><th className="p-3">Numéro</th><th>Client</th><th>Échéance</th><th>Statut</th><th className="text-right">Montant</th><th /></tr>
+                  <tr><th className="p-3">Numéro</th><th>Client</th><th>Échéance</th><th>Statut</th><th className="text-right">Montant</th><th className="text-right">Reste</th><th /></tr>
                 )}
               </thead>
               <tbody className="divide-y divide-line">
@@ -114,7 +118,8 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
                         <td className={i.status !== "paid" && i.due_date && i.due_date < today ? "text-bad" : "text-muted"}>{fmtDate(i.due_date)}</td>
                         <td><StatusBadge status={i.status} /></td>
                         <td className="text-right font-medium">{money(i.amount, s.currency)}</td>
-                        <td className="p-3"><div className="flex items-center justify-end gap-2">{i.status !== "paid" && <MarkPaid id={i.id} />}<Link href={`/print/invoice/${i.id}`} className="pill grid h-8 w-8 place-items-center text-muted hover:bg-white/10 hover:text-white" title="Aperçu / PDF" aria-label="Aperçu PDF"><Printer size={14} /></Link><EntityForm entity="invoices" record={i} refs={refs} variant="icon" /></div></td>
+                        <td className={`text-right ${i.status === "paid" ? "text-muted" : "font-medium"}`}>{money(Math.max(0, Number(i.amount) - (paidMap.get(i.id) ?? 0)), s.currency)}</td>
+                        <td className="p-3"><div className="flex items-center justify-end gap-2">{i.status !== "paid" && <PaymentButton invoiceId={i.id} number={i.number} total={Number(i.amount)} remaining={Math.max(0, Number(i.amount) - (paidMap.get(i.id) ?? 0))} currency={s.currency} />}<Link href={`/print/invoice/${i.id}`} className="pill grid h-8 w-8 place-items-center text-muted hover:bg-white/10 hover:text-white" title="Aperçu / PDF" aria-label="Aperçu PDF"><Printer size={14} /></Link><EntityForm entity="invoices" record={i} refs={refs} variant="icon" /></div></td>
                       </tr>
                     ))}
               </tbody>
@@ -127,10 +132,3 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
   );
 }
 
-function nextDue(start: string, freq: string, last: string | null) {
-  for (let k = 0; k < 600; k++) {
-    const d = occurrence(start, freq as "monthly", k);
-    if (!last || d > last) return d;
-  }
-  return null;
-}

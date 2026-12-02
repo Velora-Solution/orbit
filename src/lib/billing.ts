@@ -1,0 +1,48 @@
+export type Payment = { id: string; invoice_id: string; amount: number; paid_on: string; method: string; reference: string | null; note: string | null };
+export type Tranche = { label: string; amount: number; due_date: string | null };
+
+export const PAYMENT_METHODS = [
+  { value: "mvola", label: "MVola" },
+  { value: "orange_money", label: "Orange Money" },
+  { value: "airtel_money", label: "Airtel Money" },
+  { value: "virement", label: "Virement bancaire" },
+  { value: "especes", label: "Espèces" },
+  { value: "cheque", label: "Chèque" },
+  { value: "autre", label: "Autre" },
+];
+export const methodLabel = (m: string) => PAYMENT_METHODS.find((x) => x.value === m)?.label ?? m;
+
+type ContractLike = { total_amount: number | string; deposit_amount: number | string; signed_date: string | null; start_date: string | null; delivery_date: string | null; schedule?: unknown };
+
+/** Échéancier d’un contrat : celui saisi, sinon déduit de l’acompte (à la signature) et du solde (à la livraison). */
+export function tranchesOf(c: ContractLike): Tranche[] {
+  const raw = Array.isArray(c.schedule) ? (c.schedule as Partial<Tranche>[]) : [];
+  const own = raw.filter((t) => Number(t.amount) > 0).map((t) => ({ label: String(t.label ?? "").trim() || "Paiement", amount: Number(t.amount), due_date: t.due_date || null }));
+  if (own.length) return own;
+  const total = Number(c.total_amount), dep = Number(c.deposit_amount);
+  if (total <= 0) return [];
+  if (dep <= 0 || dep >= total) return [{ label: "Paiement total", amount: total, due_date: c.delivery_date }];
+  return [
+    { label: "Acompte", amount: dep, due_date: c.signed_date ?? c.start_date },
+    { label: "Solde", amount: total - dep, due_date: c.delivery_date },
+  ];
+}
+
+export const sumBy = <T,>(a: T[], f: (x: T) => number) => a.reduce((s, x) => s + f(x), 0);
+
+export function paidByInvoice(payments: { invoice_id: string; amount: number | string }[]) {
+  const m = new Map<string, number>();
+  for (const p of payments) m.set(p.invoice_id, (m.get(p.invoice_id) ?? 0) + Number(p.amount));
+  return m;
+}
+
+export type InvoiceLite = { id: string; amount: number | string; contract_id: string | null; schedule_index: number | null; due_date: string | null; status: string };
+
+/** Statut d’une tranche de contrat à partir des factures émises et des paiements reçus. */
+export function trancheState<I extends InvoiceLite>(index: number, tr: Tranche, contractId: string, invoices: I[], paid: Map<string, number>) {
+  const inv = invoices.find((i) => i.contract_id === contractId && i.schedule_index === index);
+  if (!inv) return { kind: "todo" as const, invoice: null as I | null, paid: 0, remaining: tr.amount };
+  const p = paid.get(inv.id) ?? 0;
+  const remaining = Math.max(0, Number(inv.amount) - p);
+  return { kind: remaining <= 0.005 ? ("paid" as const) : p > 0 ? ("partial" as const) : ("invoiced" as const), invoice: inv, paid: p, remaining };
+}

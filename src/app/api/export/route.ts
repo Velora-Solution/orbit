@@ -12,6 +12,15 @@ function csvCell(v: unknown) {
 
 export async function GET(req: NextRequest) {
   const entity = req.nextUrl.searchParams.get("entity") ?? "";
+  if (entity === "payments") {
+    const supabase = await createClient();
+    const { data: auth } = await supabase.auth.getUser();
+    if (!auth.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const { data } = await supabase.from("payments").select("paid_on,amount,method,reference,note,invoices(number,clients(name))").order("paid_on", { ascending: false }).limit(5000);
+    type Row = { paid_on: string; amount: number; method: string; reference: string | null; note: string | null; invoices: { number: string; clients: { name: string } | null } | null };
+    const lines = ["date,facture,client,montant,moyen,reference,note", ...((data ?? []) as unknown as Row[]).map((r) => [r.paid_on, r.invoices?.number, r.invoices?.clients?.name, r.amount, r.method, r.reference, r.note].map(csvCell).join(","))];
+    return new NextResponse("﻿" + lines.join("\n"), { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="orbit-paiements-${new Date().toISOString().slice(0, 10)}.csv"` } });
+  }
   if (!isEntity(entity)) return NextResponse.json({ error: "Unknown entity" }, { status: 400 });
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();

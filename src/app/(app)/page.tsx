@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { paidByInvoice } from "@/lib/billing";
 import { ArrowUpRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getSettings, getRefOptions } from "@/lib/session";
@@ -15,7 +16,7 @@ export default async function OverviewPage() {
   const yearAgo = daysAgo(800);
 
   const [paidRes, invRes, expRes, projRes, taskRes, refs] = await Promise.all([
-    supabase.from("invoices").select("amount,paid_at").eq("status", "paid").gte("paid_at", yearAgo),
+    supabase.from("payments").select("invoice_id,amount,paid_on"),
     supabase.from("invoices").select("id,number,amount,status,due_date,paid_at,clients(name)").order("due_date", { ascending: true, nullsFirst: false }).limit(500),
     supabase.from("expenses").select("amount,spent_on,category").gte("spent_on", daysAgo(366)),
     supabase.from("projects").select("id,name,status,deadline"),
@@ -23,7 +24,9 @@ export default async function OverviewPage() {
     getRefOptions(),
   ]);
 
-  const paid = (paidRes.data ?? []).map((p) => ({ d: p.paid_at as string, a: Number(p.amount) }));
+  const paidMap = paidByInvoice((paidRes.data ?? []) as { invoice_id: string; amount: number }[]);
+  const paid = (paidRes.data ?? []).filter((p) => (p.paid_on as string) >= yearAgo).map((p) => ({ d: p.paid_on as string, a: Number(p.amount) }));
+  const remOf = (i: { id: string; amount: number | string }) => Math.max(0, Number(i.amount) - (paidMap.get(i.id) ?? 0));
   const invoices = invRes.data ?? [];
   const expenses = (expRes.data ?? []).map((e) => ({ d: e.spent_on as string, a: Number(e.amount), c: e.category as string }));
   const projects = projRes.data ?? [];
@@ -32,13 +35,13 @@ export default async function OverviewPage() {
   // Calendar events + invoices due per month
   const events: CalEvent[] = [];
   const dueTotal: Record<string, number> = {};
-  tasks.forEach((t) => t.due_date && t.status !== "done" && events.push({ date: t.due_date, label: `Task: ${t.title}`, kind: "task" }));
-  projects.forEach((p) => p.deadline && events.push({ date: p.deadline, label: `Deadline: ${p.name}`, kind: "project" }));
+  tasks.forEach((t) => t.due_date && t.status !== "done" && events.push({ date: t.due_date, label: `Tâche : ${t.title}`, kind: "task" }));
+  projects.forEach((p) => p.deadline && events.push({ date: p.deadline, label: `Échéance : ${p.name}`, kind: "project" }));
   invoices.forEach((i) => {
     if (i.due_date && i.status !== "paid") {
-      events.push({ date: i.due_date, label: `Invoice ${i.number} · ${money(i.amount, s.currency)}`, kind: "invoice", amount: Number(i.amount) });
+      events.push({ date: i.due_date, label: `Facture ${i.number} · ${money(remOf(i), s.currency)}`, kind: "invoice", amount: remOf(i) });
       const k = (i.due_date as string).slice(0, 7);
-      dueTotal[k] = (dueTotal[k] ?? 0) + Number(i.amount);
+      dueTotal[k] = (dueTotal[k] ?? 0) + remOf(i);
     }
   });
 
@@ -56,7 +59,7 @@ export default async function OverviewPage() {
   const overdueInv = open.filter((i) => i.due_date && i.due_date < today);
   const yearStart = `${new Date().getFullYear()}-01-01`;
   const revenueYear = paid.filter((p) => p.d >= yearStart).reduce((a, p) => a + p.a, 0);
-  const outstanding = open.reduce((a, i) => a + Number(i.amount), 0);
+  const outstanding = open.reduce((a, i) => a + remOf(i), 0);
   const avg = active.length
     ? Math.round(active.reduce((a, p) => a + projectProgress(tasks.filter((t) => t.project_id === p.id), p.status), 0) / active.length)
     : 0;
@@ -108,12 +111,12 @@ export default async function OverviewPage() {
                   {(i.clients as unknown as { name: string } | null)?.name ?? i.number}
                   <span className="sm:hidden"> · <StatusBadge status={i.status} /></span>
                 </div>
-                <div className="font-medium">{money(i.amount, s.currency)}</div>
+                <div className="font-medium">{money(i.status === "paid" ? i.amount : remOf(i), s.currency)}</div>
               </li>
             ))}
           </ul>
-          <Link href="/finances" className="mt-auto flex items-center gap-2 pt-4 text-sm font-medium">
-            Voir toutes les factures <ArrowUpRight size={15} />
+          <Link href="/billing" className="mt-auto flex items-center gap-2 pt-4 text-sm font-medium">
+            Ouvrir la facturation <ArrowUpRight size={15} />
           </Link>
         </section>
       </div>

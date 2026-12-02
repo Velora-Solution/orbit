@@ -11,6 +11,20 @@ const R = "(?![\\p{L}\\d_])";
 
 /** Expressions (appliquées en premier, plus longues d’abord). */
 const PHRASES: Rule[] = [
+  // Paiements, échéancier, charges récurrentes
+  ["fandoavana manaraka|tohin'ny (fandoavana|paiement)|paiement manaraka|ny manaraka amin'ny (fandoavana|paiement)", "prochain paiement"],
+  ["fandoavana (efa )?(voaray|tonga)|vola voaray", "paiements reçus"],
+  ["tantaran'ny (fandoavana|paiement)", "historique des paiements"],
+  ["fandoavana (tokony ho )?(raisina|horaisina|ho avy|miandry)", "paiements à recevoir"],
+  ["vola (tokony ho |horaisina|miandry|mbola tsy voaray)", "paiements à recevoir"],
+  ["lany (isam-bolana|tsy miova|raikitra)|fandaniana (isam-bolana|tsy miova|raikitra)|saram-bola isam-bolana|charges? isam-bolana", "charges récurrentes"],
+  ["fandoavana isam-bolana", "charge mensuelle"],
+  ["mpanjifa (iray )?(nandoa|namoaka)|(efa )?nandoa", "a payé"],
+  ["nahazo (vola|fandoavana)|voaray ny", "j'ai reçu"],
+  ["tapakila fanamafisana|fanamafisana", "confirme"],
+  ["mamorona (ny )?faktiora (ho an'ny )?(acompte|avance|mialoha)", "génère la facture d'acompte pour"],
+  ["fakitira (ny )?(acompte|mialoha)|faktiora (ny )?(acompte|mialoha)", "facture d'acompte"],
+  ["fakitira (ny )?(solde|farany)|faktiora (ny )?(solde|farany)", "facture de solde"],
   // Questions / politesse
   ["manao ahoana( ianao)?", "bonjour"],
   ["inona no (azonao|vitanao|mety hataonao) atao", "que peux-tu faire"],
@@ -97,9 +111,9 @@ const WORDS: Rule[] = [
   ["mpanjifa", "client"], ["mpanjifa vaovao", "nouveau client"], ["kliana", "client"],
   ["fakitira", "facture"], ["faktiora", "facture"], ["faktira", "facture"], ["fakturaa?", "facture"], ["taratasy fandoavana", "facture"],
   ["fandaniana", "dépenses"], ["saram-pandaniana", "dépenses"], ["lany", "dépenses"], ["lanja", "dépenses"],
-  ["nandany", "j'ai dépensé"], ["mandany", "dépenser"], ["nividy", "j'ai acheté"], ["nandoa", "j'ai payé"],
+  ["nandany", "j'ai dépensé"], ["mandany", "dépenser"], ["nividy", "j'ai acheté"], ["nandoa", "a payé"],
   ["fifanarahana", "contrat"], ["kaontra", "contrat"], ["fanekena", "contrat"],
-  ["asa", "tâche"], ["andraikitra", "tâche"], ["raharaha", "tâche"], ["tolotra", "devis"],
+  ["asa", "tâche"], ["andraikitra", "tâche"], ["raharaha", "tâche"], ["tolotra", "devis"], ["fandoavana", "paiement"], ["efa voaray", "reçu"], ["voaray", "reçu"], ["miandry", "en attente"], ["tohiny", "suivant"], ["manaraka", "suivant"], ["fanatanterahana", "livraison"],
   ["mpiasa", "salaires"], ["karama", "salaires"], ["tamba-bola", "acompte"], ["mialoha", "acompte"],
   // Analyses
   ["famintinana", "résumé"], ["fintina", "résumé"], ["mintiny", "résumé"], ["tatitra", "rapport"],
@@ -160,8 +174,11 @@ const SYNONYMS: Rule[] = [
   ["report|compte[- ]rendu|dossier complet|rapport d'activite|rapport d'activité", "rapport"],
   ["search(?: for| the web)?|look up|google|chercher", "recherche"],
   ["how much|combien de|quel montant", "combien"],
-  ["paid|settled|reglee?s?|réglée?s?|soldee?s?|soldée?s?", "payée"],
+  ["paid|settled|reglee?s?|réglée?s?|soldees?|soldé(?:e|s|es)?", "payée"],
   ["show|display|list|give me|montre-moi|montrez-moi|affiche(?:r)?|donne-moi|fais voir", "montre"],
+  ["recurring|subscriptions?|subscription|standing orders?|fixed costs?|charges? fixes?|couts? fixes?|frais fixes|depenses? fixes?|dépenses? fixes?", "charges récurrentes"],
+  ["next payments?|upcoming payments?|payment schedule|schedule of payments|echeancier|échéancier|payment plan", "prochain paiement"],
+  ["balance due|remaining balance|reste du|reste dû|solde restant|solde du|solde dû", "solde à payer"],
   ["help|assist(?:ance)?|support|que peux tu|tu peux quoi|tu sers a quoi|tu sers à quoi", "aide"],
   ["thanks|thank you|thx|merci beaucoup|mille mercis", "merci"],
   ["hello|hi|hey|bonne journee|bonne journée|bonsoir", "bonjour"],

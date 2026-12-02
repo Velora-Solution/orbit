@@ -26,6 +26,7 @@ const DOT: Record<string, string> = {
   unpaid: "bg-bad",
   paid: "bg-ok",
   pending: "bg-warn",
+  partial: "bg-warn",
   active: "bg-ok",
   planned: "bg-accent",
   paused: "bg-warn",

@@ -5,6 +5,7 @@ import { PrintButton } from "@/components/PrintButton";
 import { Parties, Section, Sheet, Signatures, when } from "@/components/print/Doc";
 import { money } from "@/lib/format";
 import { amountInWords } from "@/lib/words";
+import { tranchesOf } from "@/lib/billing";
 
 export default async function PrintContract({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -14,7 +15,8 @@ export default async function PrintContract({ params }: { params: Promise<{ id: 
   if (!c) notFound();
   const client = c.clients as { name: string; company: string | null; address: string | null; phone: string | null; email: string | null } | null;
   const project = (c.projects as { name: string } | null)?.name;
-  const total = Number(c.total_amount), deposit = Number(c.deposit_amount), balance = total - deposit;
+  const tranches = tranchesOf(c);
+  const total = tranches.reduce((a, t) => a + t.amount, 0) || Number(c.total_amount), deposit = Number(c.deposit_amount), balance = total - deposit;
   const ref = c.reference || c.id.slice(0, 8).toUpperCase();
   const me = s.businessName || s.name;
 
@@ -39,9 +41,11 @@ export default async function PrintContract({ params }: { params: Promise<{ id: 
 
         <Section title="Article 2 — Prix et modalités de paiement">
           {`Le prix total de la prestation est fixé à ${money(total, s.currency)} (${amountInWords(total, s.currency).toLowerCase()}).`}
-          {deposit > 0
-            ? `\nUn acompte de ${money(deposit, s.currency)} (${amountInWords(deposit, s.currency).toLowerCase()}) est dû à la signature${c.deposit_paid ? " — il a été reçu par le prestataire" : ""}. Le solde de ${money(balance, s.currency)} est payable à la livraison.`
-            : "\nLe règlement intervient selon les modalités convenues entre les parties."}
+          {tranches.length > 1
+            ? `\nLe règlement s’effectue selon l’échéancier suivant :\n${tranches.map((t, i) => `  ${i + 1}. ${t.label} : ${money(t.amount, s.currency)} (${Math.round((t.amount / total) * 100)} %)${t.due_date ? `, au plus tard le ${when(t.due_date)}` : ""}${i === 0 && c.deposit_paid ? " — reçu" : ""}`).join("\n")}`
+            : deposit > 0
+              ? `\nUn acompte de ${money(deposit, s.currency)} est dû à la signature. Le solde de ${money(balance, s.currency)} est payable à la livraison.`
+              : "\nLe règlement intervient selon les modalités convenues entre les parties."}
           {s.businessBank ? `\nMoyens de paiement :\n${s.businessBank}` : ""}
         </Section>
 

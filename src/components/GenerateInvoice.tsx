@@ -3,9 +3,9 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Receipt } from "lucide-react";
-import { contractInvoice, quoteToInvoice } from "@/app/actions";
+import { contractTranche, quoteToInvoice } from "@/app/actions";
 
-type Props = { quoteId: string } | { contractId: string; kind: "deposit" | "balance"; label: string };
+type Props = { quoteId: string } | { contractId: string; index: number; label: string };
 
 export function GenerateInvoice(props: Props) {
   const router = useRouter();
@@ -14,7 +14,7 @@ export function GenerateInvoice(props: Props) {
   const run = () =>
     start(async () => {
       setErr(null);
-      const r = "quoteId" in props ? await quoteToInvoice(props.quoteId) : await contractInvoice(props.contractId, props.kind);
+      const r = "quoteId" in props ? await quoteToInvoice(props.quoteId) : await contractTranche(props.contractId, props.index);
       if (r.error || !r.id) return setErr(r.error ?? "Échec");
       router.push(`/print/invoice/${r.id}`);
     });

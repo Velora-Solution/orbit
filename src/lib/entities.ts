@@ -1,6 +1,6 @@
 import { tr } from "./i18n";
 
-export type FieldType = "text" | "textarea" | "number" | "date" | "select" | "ref" | "checkbox" | "items";
+export type FieldType = "text" | "textarea" | "number" | "date" | "select" | "ref" | "checkbox" | "items" | "schedule";
 
 export type Field = {
   name: string;
@@ -12,6 +12,7 @@ export type Field = {
   placeholder?: string;
   default?: string | number | boolean;
   half?: boolean;
+  money?: boolean;
 };
 
 export type EntityName =
@@ -64,7 +65,7 @@ export const ENTITIES: Record<EntityName, Entity> = {
       { name: "name", label: "Nom du projet", type: "text", required: true },
       { name: "client_id", label: "Client", type: "ref", ref: "clients" },
       { name: "status", label: "Statut", type: "select", options: opts("planned", "active", "paused", "done", "cancelled"), default: "active", half: true },
-      { name: "budget", label: "Budget", type: "number", default: 0, half: true },
+      { name: "budget", label: "Budget", type: "number", money: true, default: 0, half: true },
       { name: "start_date", label: "Date de début", type: "date", half: true },
       { name: "deadline", label: "Échéance", type: "date", half: true },
       { name: "description", label: "Description", type: "textarea" },
@@ -91,8 +92,9 @@ export const ENTITIES: Record<EntityName, Entity> = {
       { name: "status", label: "Statut", type: "select", options: opts("draft", "sent", "signed", "completed", "cancelled"), default: "draft", half: true },
       { name: "client_id", label: "Client", type: "ref", ref: "clients", half: true },
       { name: "project_id", label: "Projet", type: "ref", ref: "projects", half: true },
-      { name: "total_amount", label: "Montant total", type: "number", default: 0, half: true },
-      { name: "deposit_amount", label: "Acompte", type: "number", default: 0, half: true },
+      { name: "total_amount", label: "Montant total (calculé si échéancier)", type: "number", money: true, default: 0, half: true },
+      { name: "deposit_amount", label: "Acompte (calculé si échéancier)", type: "number", money: true, default: 0, half: true },
+      { name: "schedule", label: "Échéancier de paiement (ex. 50 % à la signature, 50 % à la livraison)", type: "schedule" },
       { name: "deposit_paid", label: "Acompte reçu", type: "checkbox" },
       { name: "signed_date", label: "Date de signature", type: "date", half: true },
       { name: "start_date", label: "Date de début", type: "date", half: true },
@@ -128,9 +130,7 @@ export const ENTITIES: Record<EntityName, Entity> = {
       { name: "due_date", label: "Date d’échéance", type: "date", half: true },
       { name: "items", label: "Lignes de la facture (laisser vide pour saisir un montant global)", type: "items" },
       { name: "tax_rate", label: "Taux de TVA %", type: "number", default: 0, half: true },
-      { name: "amount", label: "Montant total TTC (calculé si lignes)", type: "number", default: 0, half: true },
-      { name: "status", label: "Statut", type: "select", options: opts("unpaid", "pending", "paid"), default: "unpaid", half: true },
-      { name: "paid_at", label: "Date de paiement", type: "date", half: true },
+      { name: "amount", label: "Montant total TTC (calculé si lignes)", type: "number", money: true, default: 0, half: true },
       { name: "notes", label: "Notes et conditions", type: "textarea" },
     ],
   },
@@ -139,7 +139,7 @@ export const ENTITIES: Record<EntityName, Entity> = {
     singular: "dépense",
     fields: [
       { name: "description", label: "Description", type: "text", required: true },
-      { name: "amount", label: "Montant", type: "number", default: 0, required: true, half: true },
+      { name: "amount", label: "Montant", type: "number", money: true, default: 0, required: true, half: true },
       { name: "spent_on", label: "Date", type: "date", half: true },
       {
         name: "category",
@@ -158,7 +158,7 @@ export const ENTITIES: Record<EntityName, Entity> = {
     singular: "charge récurrente",
     fields: [
       { name: "description", label: "Libellé (ex. Abonnement internet)", type: "text", required: true },
-      { name: "amount", label: "Montant", type: "number", default: 0, required: true, half: true },
+      { name: "amount", label: "Montant", type: "number", money: true, default: 0, required: true, half: true },
       { name: "frequency", label: "Périodicité", type: "select", options: opts("monthly", "weekly", "quarterly", "yearly"), default: "monthly", half: true },
       { name: "category", label: "Catégorie", type: "select", options: EXPENSE_CATEGORIES.map((c) => ({ value: c, label: c })), default: "Autre", half: true },
       { name: "vendor", label: "Fournisseur", type: "text", half: true },

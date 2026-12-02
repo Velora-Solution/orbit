@@ -4,6 +4,7 @@ export const STATUS_FR: Record<string, string> = {
   quarterly: "Chaque trimestre",
   yearly: "Chaque année",
   unpaid: "Impayée",
+  partial: "Partielle",
   paid: "Payée",
   pending: "En attente",
   active: "En cours",

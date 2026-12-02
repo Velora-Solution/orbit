@@ -18,7 +18,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
 
   const [tasks, invoices, projects] = await Promise.all([
     supabase.from("tasks").select("id,title,due_date,project_id").neq("status", "done").lt("due_date", today).limit(5),
-    supabase.from("invoices").select("id,number,amount,due_date").neq("status", "paid").lt("due_date", today).limit(5),
+    supabase.from("invoices").select("id,number,amount,due_date,paid_amount:payments(amount)").neq("status", "paid").lt("due_date", today).limit(5),
     supabase
       .from("projects")
       .select("id,name,deadline")
@@ -37,8 +37,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     })),
     ...(invoices.data ?? []).map((i) => ({
       id: "i" + i.id,
-      text: `Facture ${i.number} en retard — ${money(i.amount, s.currency)}`,
-      href: "/finances",
+      text: `Facture ${i.number} en retard — ${money(Math.max(0, Number(i.amount) - ((i.paid_amount as unknown as { amount: number }[]) ?? []).reduce((a, p) => a + Number(p.amount), 0)), s.currency)} à payer`,
+      href: "/billing",
       tone: "bad" as const,
     })),
     ...(projects.data ?? []).map((p) => ({
