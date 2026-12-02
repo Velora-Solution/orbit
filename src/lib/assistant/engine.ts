@@ -4,6 +4,7 @@ import { fmtDate, iso, money } from "../format";
 import { tr } from "../i18n";
 import { insertRecord, updateRecord } from "../records";
 import * as A from "./analysis";
+import { toFrench } from "./lexicon";
 import { loadAll, type Client, type Data, type Project } from "./data";
 import { amountAfter, findMatches, no, norm, parseAmounts, parseDate, parsePeriod, yes } from "./nlp";
 import { webSearch } from "./web";
@@ -29,6 +30,8 @@ const HELP = (name: string) => `Bonjour ${name} 👋 Je suis l’assistant inté
 - **Actions** : « Crée un projet Boutique en ligne pour Dupont avec un budget de 3 000 000 Ar pour le 15 mars », « Ajoute la tâche Maquettes au projet Boutique avant vendredi », « J’ai dépensé 45 000 Ar en repas », « Marque la facture INV-2026-0003 comme payée »
 - **Exports** : « Exporte mes factures en CSV », « Génère un rapport complet »
 - **Recherche web** : « Recherche sur internet : TVA à Madagascar »
+
+Vous pouvez m’écrire en **français** ou en **malagasy** (ex. « Asehoy ny faktiora tsy voaloa », « Firy ny lany tamin’ny volana lasa ? », « Mamorona tetikasa vaovao… »).
 
 Dites-moi ce dont vous avez besoin.`;
 
@@ -58,13 +61,14 @@ const LINK: Record<EntityName, (id: string) => string> = {
 /* ------------------------------ Point d’entrée ------------------------------ */
 
 export async function answer(input: Input): Promise<Reply> {
-  const { supabase, message, pending } = input;
+  const { supabase, pending } = input;
+  const message = toFrench(input.message);
   const t = norm(message);
 
   // Réponse à une demande de confirmation
   if (pending) {
-    if (yes(message)) return execute(supabase, pending);
-    if (no(message)) return { text: "D’accord, j’annule cette action. Rien n’a été modifié.", suggestions: SUGGEST_MAIN };
+    if (yes(message) || yes(input.message)) return execute(supabase, pending);
+    if (no(message) || no(input.message)) return { text: "D’accord, j’annule cette action. Rien n’a été modifié.", suggestions: SUGGEST_MAIN };
   }
 
   if (/^(bonjour|salut|hello|bonsoir|coucou|salama)\b/.test(t) && t.split(" ").length <= 3) return { text: HELP(input.name), suggestions: SUGGEST_MAIN };

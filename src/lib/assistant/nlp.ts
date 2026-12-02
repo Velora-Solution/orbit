@@ -212,5 +212,5 @@ export function findMatches<T>(text: string, items: T[], getName: (t: T) => stri
   return out.filter((o) => !(o.score >= 1 && exact.some((n) => n.length > norm(getName(o.item)).length && n.includes(norm(getName(o.item))))));
 }
 
-export const yes = (t: string) => /^(oui|ouais|ok|okay|d'accord|dacord|confirme|confirmer|valide|valider|vas-y|vas y|go|yes|bien sur|parfait|c'est bon)\b/.test(norm(t));
-export const no = (t: string) => /^(non|annule|annuler|stop|laisse|laisse tomber|pas maintenant|nope)\b/.test(norm(t));
+export const yes = (t: string) => /^(oui|ouais|ok|okay|d'accord|dacord|confirme|confirmer|valide|valider|vas-y|vas y|go|yes|bien sur|parfait|c'est bon|eny|eka|ie|marina|ekena|ataovy|tsara)\b/.test(norm(t));
+export const no = (t: string) => /^(non|annule|annuler|stop|laisse|laisse tomber|pas maintenant|nope|tsia|aoka|foano|aza atao|tsy mety|tsy hanao)\b/.test(norm(t));
