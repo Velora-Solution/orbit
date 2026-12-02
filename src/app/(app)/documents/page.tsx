@@ -53,6 +53,7 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
                 </div>
                 {isQ ? (
                   <div className="mt-4 text-sm">
+                    {d.description && <p className="mb-3 line-clamp-3 whitespace-pre-line text-muted">{d.description}</p>}
                     <div className="text-2xl font-medium">{money(quoteTotals(d.items as LineItem[], d.tax_rate).total, s.currency)}</div>
                     <div className="text-xs text-muted">Émis le {fmtDate(d.issue_date)} · valable jusqu’au {fmtDate(d.valid_until)}</div>
                   </div>

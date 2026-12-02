@@ -35,6 +35,7 @@ export default async function PrintQuote({ params }: { params: Promise<{ id: str
         ]}
       >
         <Parties s={s} client={client} labels={["Prestataire", "Client"]} />
+        {q.description && <Section title="Description de la prestation">{q.description}</Section>}
         <Lines items={items} currency={s.currency} />
         <Totals currency={s.currency} subtotal={t.subtotal} tax={t.tax} taxRate={q.tax_rate} total={t.total} totalLabel="Total TTC" />
         <Section title="Conditions">{`Ce devis proforma est valable jusqu’au ${when(q.valid_until)}. Il ne constitue pas une facture et n’a pas valeur de pièce comptable. Les travaux débutent après acceptation écrite du présent devis.`}</Section>

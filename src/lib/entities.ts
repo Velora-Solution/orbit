@@ -110,6 +110,7 @@ export const ENTITIES: Record<EntityName, Entity> = {
     label: "Devis",
     singular: "devis proforma",
     fields: [
+      { name: "description", label: "Description et résumé de la prestation (apparaît sur le devis)", type: "textarea", placeholder: "Ex.\n• Refonte du site vitrine (5 pages)\n• Hébergement et nom de domaine 1 an\n• Formation d’une demi-journée" },
       { name: "number", label: "Numéro (automatique si vide)", type: "text", half: true },
       { name: "status", label: "Statut", type: "select", options: opts("draft", "sent", "accepted", "rejected"), default: "draft", half: true },
       { name: "client_id", label: "Client", type: "ref", ref: "clients", half: true },
