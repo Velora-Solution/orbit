@@ -49,7 +49,7 @@ export function ImageUpload({
       const { data } = await sb.auth.getUser();
       if (!data.user) throw new Error("Session expirée");
       const path = `${data.user.id}/${kind}-${Date.now()}.${png ? "png" : "jpg"}`;
-      const up = await sb.storage.from("branding").upload(path, blob, { contentType: blob.type, upsert: true });
+      const up = await sb.storage.from("branding").upload(path, blob, { contentType: blob.type, upsert: false });
       if (up.error) throw up.error;
       const pub = sb.storage.from("branding").getPublicUrl(path).data.publicUrl;
       const r = await setImage(kind, pub);
