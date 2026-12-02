@@ -10,6 +10,7 @@ export function sanitize(entity: EntityName, raw: Record<string, unknown>, parti
       continue;
     }
     out[f.name] = coerce(f, raw[f.name]);
+    if (f.custom) out[f.name] = String(out[f.name] ?? "").trim().replace(/\s+/g, " ").slice(0, 60) || String(f.default ?? "Autre");
   }
   if (entity === "tasks" && "status" in out) {
     out.completed_at = out.status === "done" ? new Date().toISOString() : null;

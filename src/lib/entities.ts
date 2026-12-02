@@ -13,6 +13,8 @@ export type Field = {
   default?: string | number | boolean;
   half?: boolean;
   money?: boolean;
+  /** Liste modifiable : l’utilisateur peut créer une nouvelle valeur. */
+  custom?: boolean;
 };
 
 export type EntityName =
@@ -146,6 +148,7 @@ export const ENTITIES: Record<EntityName, Entity> = {
         label: "Catégorie",
         type: "select",
         options: EXPENSE_CATEGORIES.map((c) => ({ value: c, label: c })),
+        custom: true,
         default: "Autre",
         half: true,
       },
@@ -160,7 +163,7 @@ export const ENTITIES: Record<EntityName, Entity> = {
       { name: "description", label: "Libellé (ex. Abonnement internet)", type: "text", required: true },
       { name: "amount", label: "Montant", type: "number", money: true, default: 0, required: true, half: true },
       { name: "frequency", label: "Périodicité", type: "select", options: opts("monthly", "weekly", "quarterly", "yearly"), default: "monthly", half: true },
-      { name: "category", label: "Catégorie", type: "select", options: EXPENSE_CATEGORIES.map((c) => ({ value: c, label: c })), default: "Autre", half: true },
+      { name: "category", label: "Catégorie", type: "select", options: EXPENSE_CATEGORIES.map((c) => ({ value: c, label: c })), custom: true, default: "Autre", half: true },
       { name: "vendor", label: "Fournisseur", type: "text", half: true },
       { name: "start_date", label: "Première échéance", type: "date", required: true, half: true },
       { name: "end_date", label: "Fin (facultatif)", type: "date", half: true },

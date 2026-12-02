@@ -13,6 +13,7 @@ export type RefOptions = {
   clients?: { value: string; label: string }[];
   projects?: { value: string; label: string }[];
   contracts?: { value: string; label: string }[];
+  categories?: string[];
 };
 
 type Props = {
@@ -155,6 +156,7 @@ function FieldInput({ f, value, onChange, refs, clientId, onCreated, ctx }: { f:
     case "date":
       return <input className="field" type="date" value={str} onChange={(e) => onChange(e.target.value)} />;
     case "select":
+      if (f.custom) return <CustomSelect f={f} str={str} onChange={onChange} extra={refs.categories ?? []} />;
       return (
         <select className="field" value={str} onChange={(e) => onChange(e.target.value)}>
           {f.options!.map((o) => (
@@ -326,5 +328,36 @@ function ScheduleEditor({ rows, onChange, ctx }: { rows: Tranche[]; onChange: (v
         {rows.length > 0 && <span className="text-xs text-muted">Total de l’échéancier : {sum.toLocaleString("fr-FR")} (remplace le montant total)</span>}
       </div>
     </div>
+  );
+}
+
+const NEW = "__new__";
+
+/** Liste déroulante dont on peut ajouter une valeur (ex. nouvelle catégorie de dépense). */
+function CustomSelect({ f, str, onChange, extra }: { f: Field; str: string; onChange: (v: unknown) => void; extra: string[] }) {
+  const base = f.options!.map((o) => o.value);
+  const all = [...new Set([...base, ...extra, ...(str ? [str] : [])])];
+  const [adding, setAdding] = useState(false);
+  if (adding) {
+    return (
+      <div className="flex gap-2">
+        <input
+          className="field"
+          autoFocus
+          placeholder="Nom de la nouvelle catégorie"
+          value={str === NEW ? "" : str}
+          maxLength={60}
+          onChange={(e) => onChange(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }}
+        />
+        <button type="button" className="btn" onClick={() => { setAdding(false); onChange(f.default ?? base[0]); }}>Annuler</button>
+      </div>
+    );
+  }
+  return (
+    <select className="field" value={str} onChange={(e) => { if (e.target.value === NEW) { setAdding(true); onChange(""); } else onChange(e.target.value); }}>
+      {all.map((v) => <option key={v} value={v}>{v}</option>)}
+      <option value={NEW}>＋ Nouvelle catégorie…</option>
+    </select>
   );
 }

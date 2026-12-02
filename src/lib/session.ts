@@ -71,14 +71,18 @@ export function settingsFromUser(u: { id: string; email?: string | null; user_me
 
 export async function getRefOptions() {
   const supabase = await createClient();
-  const [c, p, k] = await Promise.all([
+  const [c, p, k, ce, cr] = await Promise.all([
     supabase.from("clients").select("id,name").order("name"),
     supabase.from("projects").select("id,name").order("name"),
     supabase.from("contracts").select("id,title").order("created_at", { ascending: false }),
+    supabase.from("expenses").select("category").limit(1000),
+    supabase.from("recurring_charges").select("category").limit(500),
   ]);
+  const categories = [...new Set([...(ce.data ?? []), ...(cr.data ?? [])].map((x) => String(x.category ?? "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr"));
   return {
     clients: (c.data ?? []).map((x) => ({ value: x.id as string, label: x.name as string })),
     projects: (p.data ?? []).map((x) => ({ value: x.id as string, label: x.name as string })),
     contracts: (k.data ?? []).map((x) => ({ value: x.id as string, label: x.title as string })),
+    categories,
   };
 }
