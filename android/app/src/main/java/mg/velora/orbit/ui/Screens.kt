@@ -124,7 +124,7 @@ fun LoginScreen(vm: AppViewModel) {
             VSpace(8.dp)
             Text("Connectez-vous avec le compte créé sur le site Orbit.", fontSize = 15.sp, color = Palette.Ink.copy(alpha = 0.65f))
             VSpace(24.dp)
-            WhiteCard(radius = 28.dp) {
+            WhiteCard(radius = 24.dp) {
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Field("Adresse e-mail", email, { email = it; vm.dismissError() }, keyboard = KeyboardType.Email, next = true)
                     Field(
@@ -220,7 +220,7 @@ fun HomeScreen(vm: AppViewModel, snap: Snapshot, nav: Nav, header: @Composable (
                     SectionHeader("À encaisser", "Tout voir ›") { nav.go("billing:invoices") }
                     open.take(4).forEach { inv ->
                         val late = inv.due != null && inv.due.isBefore(today)
-                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Palette.Soft).clickable { nav.go("billing:invoices") }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.Soft).clickable { nav.go("billing:invoices") }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(inv.number, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Palette.Ink)
                                 Text(snap.clientName(inv.clientId) + (inv.due?.let { " · " + it.shortLabel() } ?: ""), fontSize = 13.sp, color = if (late) Palette.Red else Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -297,7 +297,7 @@ private fun FinanceWidget(modifier: Modifier, snap: Snapshot, currency: String, 
                 }
                 Ring(ratio, Modifier.size(66.dp)) {
                     Box(Modifier.size(34.dp).clip(CircleShape).background(Palette.Blue), contentAlignment = Alignment.Center) {
-                        Text("${(ratio * 100).toInt()}%", color = Palette.OnInk, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                        Text("${(ratio * 100).toInt()}%", color = Palette.OnInk, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                     }
                 }
             }
@@ -323,7 +323,7 @@ fun ProjectCard(snap: Snapshot, p: Project, index: Int, onClick: () -> Unit) {
     val progress = snap.progress(p)
     val invoices = snap.invoices.count { it.projectId == p.id }
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Palette.Soft).clickable(onClickLabel = "Ouvrir " + p.name, onClick = onClick).padding(14.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Palette.Soft).clickable(onClickLabel = "Ouvrir " + p.name, onClick = onClick).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.Top) {
@@ -336,7 +336,7 @@ fun ProjectCard(snap: Snapshot, p: Project, index: Int, onClick: () -> Unit) {
                 )
             }
             Box(
-                Modifier.padding(start = 10.dp).size(88.dp).shadow(4.dp, RoundedCornerShape(20.dp)).clip(RoundedCornerShape(20.dp)).background(TileBrushes[index % TileBrushes.size]),
+                Modifier.padding(start = 10.dp).size(88.dp).shadow(4.dp, RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp)).background(TileBrushes[index % TileBrushes.size]),
                 contentAlignment = Alignment.Center,
             ) {
                 Box(Modifier.size(56.dp).clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.28f)).border(1.dp, Color.White.copy(alpha = 0.6f), RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
@@ -374,7 +374,7 @@ fun CalendarScreen(snap: Snapshot, currency: String, nav: Nav, header: @Composab
                     val isSel = d == sel
                     val has = byDay.containsKey(d)
                     Column(
-                        Modifier.width(56.dp).height(100.dp).clip(RoundedCornerShape(30.dp))
+                        Modifier.width(56.dp).height(100.dp).clip(RoundedCornerShape(24.dp))
                             .background(if (isSel) Palette.Ink else Palette.Soft).clickable { selected = d.toString() },
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
                     ) {

@@ -133,7 +133,7 @@ fun InvoiceCard(vm: AppViewModel, snap: Snapshot, inv: JSONObject, onForm: (Form
     val rest = remainingOf(snap, inv)
     val late = isOpenInv(inv) && inv.str("due_date")?.take(10)?.let { it < LocalDate.now().toString() } == true
     val st = inv.str("status") ?: "unpaid"
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Palette.Card).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Palette.Card).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) {
                 Text(inv.str("number").orEmpty() + "  ·  " + tr(inv.str("kind")), fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Palette.Ink)
@@ -184,7 +184,7 @@ fun DocumentsScreen(vm: AppViewModel, snap: Snapshot, tab: String, nav: Nav) {
                 var del by remember { mutableStateOf(false) }
                 var payFor by remember { mutableStateOf<JSONObject?>(null) }
                 val receivedAll = tr.indices.sumOf { i -> trancheInvoice(snap, k.id(), i)?.let { paidOf(snap, it.id()) } ?: 0.0 }
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Palette.Card).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Palette.Card).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.Top) {
                         Column(Modifier.weight(1f)) { Text(k.str("title").orEmpty(), fontSize = 17.sp, fontWeight = FontWeight.Medium, color = Palette.Ink); Text(listOfNotNull(snap.clientName(k.str("client_id")).takeIf { it != "—" }, k.str("reference")).joinToString(" · "), fontSize = 13.sp, color = Palette.Muted) }
                         Tag(tr(k.str("status")), statusColor(k.str("status")))
@@ -201,7 +201,7 @@ fun DocumentsScreen(vm: AppViewModel, snap: Snapshot, tab: String, nav: Nav) {
                         val rest = inv?.let { remainingOf(snap, it) } ?: t.amount
                         val label = when { inv == null -> "À facturer"; rest <= 0.005 -> "Payée"; got > 0.005 -> "Partielle"; else -> "Facturée" }
                         val col = when (label) { "Payée" -> Palette.Green; "À facturer" -> Palette.Muted; "Partielle" -> Palette.Blue; else -> Palette.Orange }
-                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Palette.Soft).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Palette.Soft).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) { Text(t.label, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Palette.Ink); Text(money(t.amount, cur) + (t.due?.let { " · " + frDate(it) } ?: ""), fontSize = 12.sp, color = Palette.Muted) }
                             Tag(label, col)
                             Box(Modifier.padding(start = 8.dp)) {
@@ -228,7 +228,7 @@ fun DocumentsScreen(vm: AppViewModel, snap: Snapshot, tab: String, nav: Nav) {
                 var sub = 0.0
                 if (items != null) for (i in 0 until items.length()) items.optJSONObject(i)?.let { sub += it.num("qty") * it.num("price") }
                 val total = sub * (1 + q.num("tax_rate") / 100)
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Palette.Card).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Palette.Card).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.Top) {
                         Column(Modifier.weight(1f)) { Text(q.str("number").orEmpty(), fontSize = 17.sp, fontWeight = FontWeight.Medium, color = Palette.Ink); Text(snap.clientName(q.str("client_id")), fontSize = 13.sp, color = Palette.Muted) }
                         Tag(tr(q.str("status")), statusColor(q.str("status")))
@@ -316,7 +316,7 @@ fun BillingScreen(vm: AppViewModel, snap: Snapshot, tab: String, nav: Nav) {
                 items(list, key = { it.id() }) { p ->
                     var del by remember { mutableStateOf(false) }
                     val inv = snap.row("invoices", p.str("invoice_id"))
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Palette.Card).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.Card).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text((inv?.str("number") ?: "—") + " · " + snap.clientName(inv?.str("client_id")), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(frDate(p.str("paid_on").orEmpty()) + " · " + (PAYMENT_METHODS.firstOrNull { it.first == p.str("method") }?.second ?: p.str("method").orEmpty()) + (p.str("note")?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""), fontSize = 12.sp, color = Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -338,7 +338,7 @@ fun BillingScreen(vm: AppViewModel, snap: Snapshot, tab: String, nav: Nav) {
                     val inv = snap.row("invoices", r.str("invoice_id"))!!
                     val cl = snap.row("clients", inv.str("client_id"))
                     val (subj, body) = relanceText(r.str("step").orEmpty(), r.optInt("offset_days"), cl?.str("name") ?: "Madame, Monsieur", inv.str("number").orEmpty(), remainingOf(snap, inv), inv.num("amount"), inv.str("due_date"), cur, s.name, meta?.str("business_name").orEmpty(), meta?.str("business_bank").orEmpty())
-                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Palette.Card).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Palette.Card).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text((cl?.str("name") ?: "Client") + " — " + inv.str("number"), fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Palette.Ink)
                         Text(stepLabel(r.str("step").orEmpty(), r.optInt("offset_days")) + " · échéance " + (inv.str("due_date")?.let { frDate(it) } ?: "—") + " · " + money(remainingOf(snap, inv), cur), fontSize = 13.sp, color = Palette.Muted)
                         Text(body, fontSize = 13.sp, color = Palette.Ink, maxLines = 5, overflow = TextOverflow.Ellipsis, modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(Palette.Soft).padding(10.dp))
@@ -370,7 +370,7 @@ fun BillingScreen(vm: AppViewModel, snap: Snapshot, tab: String, nav: Nav) {
                 items(exp.take(12), key = { "e" + it.id() }) { i ->
                     var pay by remember { mutableStateOf(false) }
                     val isLate = i in late
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Palette.Card).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.Card).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) { Text(i.str("number").orEmpty(), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Palette.Ink); Text(snap.clientName(i.str("client_id")) + " · " + (i.str("due_date")?.let { frDate(it) } ?: "sans échéance"), fontSize = 12.sp, color = if (isLate) Palette.Red else Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                         Text(money(remainingOf(snap, i), cur), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = if (isLate) Palette.Red else Palette.Ink, modifier = Modifier.padding(end = 8.dp))
                         SoftButton("Payer") { pay = true }
@@ -390,8 +390,8 @@ fun BillingScreen(vm: AppViewModel, snap: Snapshot, tab: String, nav: Nav) {
                                 Box(Modifier.size(width = 12.dp, height = (110 * rec6[k] / mx).dp.coerceAtLeast(if (rec6[k] > 0) 3.dp else 0.dp)).clip(RoundedCornerShape(4.dp)).background(Palette.Blue))
                             } }
                         }
-                        Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly) { months.forEach { m -> Text(m.month.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.FRENCH).replace(".", ""), fontSize = 11.sp, color = Palette.Muted) } }
-                        Text("Clair : facturé · Foncé : encaissé", fontSize = 11.sp, color = Palette.Muted, modifier = Modifier.padding(top = 6.dp))
+                        Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly) { months.forEach { m -> Text(m.month.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.FRENCH).replace(".", ""), fontSize = 12.sp, color = Palette.Muted) } }
+                        Text("Clair : facturé · Foncé : encaissé", fontSize = 12.sp, color = Palette.Muted, modifier = Modifier.padding(top = 6.dp))
                     } }
                 }
             }

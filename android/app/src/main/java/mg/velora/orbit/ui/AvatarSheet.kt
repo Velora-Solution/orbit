@@ -91,7 +91,7 @@ private fun SheetRow(icon: ImageVector, title: String, sub: String, badge: Int =
             Text(title, fontSize = 16.sp, color = Palette.Ink)
             Text(sub, fontSize = 12.sp, color = Palette.Muted)
         }
-        if (badge > 0) Box(Modifier.padding(end = 6.dp).clip(CircleShape).background(Palette.Red).padding(horizontal = 7.dp, vertical = 2.dp)) { Text("$badge", fontSize = 11.sp, color = androidx.compose.ui.graphics.Color.White) }
+        if (badge > 0) Box(Modifier.padding(end = 6.dp).clip(CircleShape).background(Palette.Red).padding(horizontal = 7.dp, vertical = 2.dp)) { Text("$badge", fontSize = 12.sp, color = androidx.compose.ui.graphics.Color.White) }
         Icon(Icons.Rounded.ChevronRight, null, tint = Palette.Muted)
     }
 }

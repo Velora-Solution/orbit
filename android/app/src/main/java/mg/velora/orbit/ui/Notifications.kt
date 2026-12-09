@@ -96,7 +96,7 @@ fun NotificationsScreen(vm: AppViewModel, snap: Snapshot, nav: Nav) {
 private fun NotificationRow(a: mg.velora.orbit.AlertItem, onClick: () -> Unit) {
     val (icon, tint) = when (a.kind) { "invoice" -> Icons.Rounded.Description to Palette.Blue; "delivery" -> Icons.Rounded.LocalShipping to Palette.Green; else -> Icons.Rounded.TaskAlt to Palette.Pink }
     val color = if (a.group == 0) Palette.Red else tint
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Palette.Card).clickable(onClick = onClick).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.Card).clickable(onClick = onClick).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(40.dp).clip(CircleShape).background(color.copy(alpha = 0.15f)), contentAlignment = Alignment.Center) { Icon(icon, null, tint = color, modifier = Modifier.size(20.dp)) }
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
             Text(a.title, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)

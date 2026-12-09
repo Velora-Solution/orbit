@@ -67,7 +67,7 @@ fun FinancesScreen(vm: AppViewModel, snap: Snapshot, tab: String, nav: Nav) {
                 if (list.isEmpty()) item { EmptyNote("Aucune dépense enregistrée.") }
                 items(list, key = { it.id() }) { e ->
                     var del by remember { mutableStateOf(false) }
-                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Palette.Card).padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.Card).padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) { Text(e.str("description").orEmpty(), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 Text(listOfNotNull(e.str("spent_on")?.let { frDate(it) }, e.str("category"), e.str("vendor")?.takeIf { it.isNotBlank() }, snap.row("projects", e.str("project_id"))?.str("name")).joinToString(" · "), fontSize = 12.sp, color = Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
@@ -84,7 +84,7 @@ fun FinancesScreen(vm: AppViewModel, snap: Snapshot, tab: String, nav: Nav) {
                 items(list, key = { it.id() }) { r ->
                     var del by remember { mutableStateOf(false) }
                     val active = r.optBoolean("active", true)
-                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Palette.Card).padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Palette.Card).padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(verticalAlignment = Alignment.Top) {
                             Column(Modifier.weight(1f)) { Text(r.str("description").orEmpty(), fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Palette.Ink); Text(listOfNotNull(r.str("category"), r.str("vendor")?.takeIf { it.isNotBlank() }).joinToString(" · "), fontSize = 12.sp, color = Palette.Muted) }
                             Tag(tr(r.str("frequency")), Palette.Blue)
@@ -142,7 +142,7 @@ fun ExpenseBatchDialog(vm: AppViewModel, snap: Snapshot, onClose: () -> Unit) {
         OField("Fournisseur (facultatif)", vendor, { vendor = it })
         Picker("Projet", snap.row("projects", project)?.str("name").orEmpty(), snap.rows("projects").map { it.id() to it.str("name").orEmpty() }, { project = it }, allowNone = true)
         rows.forEachIndexed { i, a ->
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Palette.Card).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.Card).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 var d by remember(a) { mutableStateOf(a.desc) }; var m by remember(a) { mutableStateOf(a.amount) }; var c by remember(a) { mutableStateOf(a.cat) }
                 OField("Article ${i + 1}", d, { d = it; a.desc = it })
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

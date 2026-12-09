@@ -55,14 +55,14 @@ export function Sheet({
           <dl className="mb-5 grid grid-cols-2 gap-x-6 gap-y-1 text-[12px] sm:grid-cols-4">
             {meta.map(([k, v]) => (
               <div key={k}>
-                <dt className="text-[10px] uppercase tracking-wider text-gray-500">{k}</dt>
+                <dt className="text-[12px] uppercase tracking-wider text-gray-500">{k}</dt>
                 <dd className="font-medium" style={{ color: INK }}>{v}</dd>
               </div>
             ))}
           </dl>
         )}
         <div className="sheet-body text-[12.5px] leading-relaxed" style={{ color: "#1f2937" }}>{children}</div>
-        <footer className="sheet-foot text-center text-[10px] leading-snug text-gray-500">
+        <footer className="sheet-foot text-center text-[12px] leading-snug text-gray-500">
           {s.businessFooter && <p className="mb-1 whitespace-pre-line">{s.businessFooter}</p>}
           <p>{[name, s.businessAddress, legal].filter(Boolean).join("  ·  ")}</p>
         </footer>
@@ -76,7 +76,7 @@ type Party = { name?: string | null; company?: string | null; address?: string |
 function Box({ label, name, lines }: { label: string; name: string; lines: (string | null | undefined)[] }) {
 return (
   <div className="rounded-lg border border-gray-200 p-3" style={{ background: "#f8fafc" }}>
-    <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider" style={{ color: BRAND }}>{label}</div>
+    <div className="mb-1 text-[12px] font-semibold uppercase tracking-wider" style={{ color: BRAND }}>{label}</div>
     <div className="text-[13px] font-semibold" style={{ color: INK }}>{name}</div>
     {lines.map((l, i) => <div key={i} className="text-[12px] text-gray-600">{l}</div>)}
   </div>
@@ -169,7 +169,7 @@ export function Totals({
 export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="mt-5" style={{ breakInside: "avoid" }}>
-      <h3 className="mb-1 text-[11px] font-semibold uppercase tracking-wider" style={{ color: BRAND }}>{title}</h3>
+      <h3 className="mb-1 text-[12px] font-semibold uppercase tracking-wider" style={{ color: BRAND }}>{title}</h3>
       <div className="whitespace-pre-line text-[12px] text-gray-700">{children}</div>
     </section>
   );
@@ -183,7 +183,7 @@ export function Signatures({ left, right, place }: { left: string; right: string
         {[left, right].map((l) => (
           <div key={l} className="rounded-lg border border-dashed border-gray-300 p-3">
             <div className="font-medium" style={{ color: INK }}>{l}</div>
-            <div className="text-[10px] text-gray-500">Date, signature et cachet</div>
+            <div className="text-[12px] text-gray-500">Date, signature et cachet</div>
             <div className="h-20" />
           </div>
         ))}

@@ -160,7 +160,7 @@ fun DateField(label: String, value: String, onChange: (String) -> Unit, modifier
         Text(label, fontSize = 12.sp, color = Palette.Muted, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
         Row(Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(16.dp)).background(Palette.Card).clickable { open = true }.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(if (value.isBlank()) "Choisir une date" else frDate(value), fontSize = 16.sp, color = if (value.isBlank()) Palette.Muted else Palette.Ink, modifier = Modifier.weight(1f))
-            if (value.isNotBlank()) Icon(Icons.Rounded.Close, "Effacer la date", tint = Palette.Muted, modifier = Modifier.size(22.dp).clickable { onChange("") })
+            if (value.isNotBlank()) Icon(Icons.Rounded.Close, "Effacer la date", tint = Palette.Muted, modifier = Modifier.clip(CircleShape).clickable { onChange("") }.padding(13.dp).size(22.dp))
         }
     }
     if (open) {
@@ -293,7 +293,7 @@ fun EntityFormDialog(vm: AppViewModel, snap: Snapshot, table: String, record: JS
                 FT.ITEMS -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(f.label, fontSize = 12.sp, color = Palette.Muted, modifier = Modifier.padding(start = 4.dp))
                     lines.forEachIndexed { i, l ->
-                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Palette.Card).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.Card).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             var d by remember(l) { mutableStateOf(l.desc) }; var q by remember(l) { mutableStateOf(l.qty) }; var p by remember(l) { mutableStateOf(l.price) }
                             OField("Désignation", d, { d = it; l.desc = it })
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
@@ -308,7 +308,7 @@ fun EntityFormDialog(vm: AppViewModel, snap: Snapshot, table: String, record: JS
                 FT.SCHEDULE -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(f.label, fontSize = 12.sp, color = Palette.Muted, modifier = Modifier.padding(start = 4.dp))
                     steps.forEachIndexed { i, st ->
-                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Palette.Card).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.Card).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             var lb by remember(st) { mutableStateOf(st.label) }; var am by remember(st) { mutableStateOf(st.amount) }; var du by remember(st) { mutableStateOf(st.due) }
                             OField("Libellé (ex. Acompte)", lb, { lb = it; st.label = it })
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {

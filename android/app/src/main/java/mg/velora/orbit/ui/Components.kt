@@ -101,7 +101,7 @@ fun AvatarStack(names: List<String>, max: Int = 3, size: Dp = 30.dp) {
             Box(
                 Modifier.offset(x = (-8 * shown.size).dp).size(size).clip(CircleShape).background(Palette.Soft2).border(2.dp, Palette.Card, CircleShape),
                 contentAlignment = Alignment.Center,
-            ) { Text("+${names.size - max}", fontSize = 11.sp, color = Palette.Muted) }
+            ) { Text("+${names.size - max}", fontSize = 12.sp, color = Palette.Muted) }
         }
     }
 }
@@ -109,7 +109,7 @@ fun AvatarStack(names: List<String>, max: Int = 3, size: Dp = 30.dp) {
 @Composable
 fun CircleButton(icon: ImageVector, description: String, onClick: () -> Unit, badge: Boolean = false, modifier: Modifier = Modifier) {
     Box(
-        modifier.size(46.dp).shadow(2.dp, CircleShape, clip = false).clip(CircleShape).background(Palette.Card)
+        modifier.size(48.dp).shadow(2.dp, CircleShape, clip = false).clip(CircleShape).background(Palette.Card)
             .clickable(role = Role.Button, onClickLabel = description, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -175,8 +175,8 @@ fun SectionHeader(title: String, action: String? = null, onAction: () -> Unit = 
 }
 
 @Composable
-fun WhiteCard(modifier: Modifier = Modifier, radius: Dp = 28.dp, content: @Composable () -> Unit) {
-    Box(modifier.fillMaxWidth().shadow(1.dp, RoundedCornerShape(radius), clip = false).clip(RoundedCornerShape(radius)).background(Palette.Card)) { content() }
+fun WhiteCard(modifier: Modifier = Modifier, radius: Dp = 24.dp, content: @Composable () -> Unit) {
+    Box(modifier.fillMaxWidth().shadow(1.dp, RoundedCornerShape(radius), clip = false).clip(RoundedCornerShape(radius)).background(Palette.Card).border(1.dp, Palette.Edge, RoundedCornerShape(radius))) { content() }
 }
 
 @Composable

@@ -41,7 +41,7 @@ export function ContractPayments({ c, invoices, paid, currency }: { c: C; invoic
                   <div className="flex items-center gap-2 font-medium">
                     {st.kind === "paid" && <Check size={14} className="text-ok" />}
                     <span className="truncate">{t.label}</span>
-                    {i === nextIdx && <span className="rounded-full bg-accent px-2 py-0.5 text-[10px] font-semibold text-black">Prochain paiement</span>}
+                    {i === nextIdx && <span className="rounded-full bg-accent px-2 py-0.5 text-[12px] font-semibold text-black">Prochain paiement</span>}
                   </div>
                   <div className={`text-xs ${late ? "text-bad" : "text-muted"}`}>
                     {money(t.amount, currency)}
@@ -51,7 +51,7 @@ export function ContractPayments({ c, invoices, paid, currency }: { c: C; invoic
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.07] px-2.5 py-1 text-[11px] font-medium"><span className={`h-1.5 w-1.5 rounded-full ${dot}`} />{label}</span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.07] px-2.5 py-1 text-[12px] font-medium"><span className={`h-1.5 w-1.5 rounded-full ${dot}`} />{label}</span>
                   {st.kind === "todo" && <GenerateInvoice contractId={c.id} index={i} label="Facturer" />}
                   {st.invoice && st.kind !== "paid" && <PaymentButton invoiceId={st.invoice.id} number={st.invoice.number} total={Number(st.invoice.amount)} remaining={st.remaining} currency={currency} />}
                   {st.invoice && <Link href={`/print/invoice/${st.invoice.id}`} className="pill grid h-8 w-8 place-items-center text-muted hover:bg-white/10 hover:text-white" aria-label="Facture PDF" title="Facture PDF"><Printer size={14} /></Link>}

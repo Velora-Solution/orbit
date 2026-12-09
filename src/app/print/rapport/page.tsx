@@ -27,7 +27,7 @@ export default async function ReportPage() {
     <>
       <PrintButton filename={`Rapport d’activité ${todayIso()}`} back="/" />
       <Sheet s={s} title="Rapport d’activité" meta={[["Généré le", fmtDate(todayIso())], ["Établi pour", s.businessName || s.name]]}>
-        <div className="text-[12px] [&_a]:text-blue-700 [&_p]:my-2 [&_table]:text-[11px]">
+        <div className="text-[12px] [&_a]:text-blue-700 [&_p]:my-2 [&_table]:text-[12px]">
           <Markdown text={md} light />
         </div>
       </Sheet>

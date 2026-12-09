@@ -110,7 +110,7 @@ export function Shell({
               href={href}
               title={label}
               aria-label={label}
-              className={`flex w-full flex-col items-center gap-1 rounded-2xl py-2.5 text-[11px] leading-none transition ${
+              className={`flex w-full flex-col items-center gap-1 rounded-2xl py-2.5 text-[12px] leading-none transition ${
                 active(href) ? "bg-white font-medium text-black" : "text-muted hover:bg-white/10 hover:text-white"
               }`}
             >
@@ -249,7 +249,7 @@ export function Shell({
               key={href}
               href={href}
               aria-label={label}
-              className={`flex min-w-0 flex-1 flex-col items-center gap-1 rounded-2xl py-2 text-[11px] leading-none transition ${active(href) ? "bg-white font-medium text-black" : "text-muted"}`}
+              className={`flex min-w-0 flex-1 flex-col items-center gap-1 rounded-2xl py-2 text-[12px] leading-none transition ${active(href) ? "bg-white font-medium text-black" : "text-muted"}`}
             >
               <Icon size={20} />
               <span className="max-w-full truncate">{short}</span>
@@ -260,7 +260,7 @@ export function Shell({
             aria-label="Plus"
             aria-expanded={more}
             onClick={() => setMore(true)}
-            className={`flex min-w-0 flex-1 flex-col items-center gap-1 rounded-2xl py-2 text-[11px] leading-none transition ${NAV.some((n) => !MOBILE_MAIN.includes(n.href) && active(n.href)) || active("/account") || active("/settings") ? "bg-white font-medium text-black" : "text-muted"}`}
+            className={`flex min-w-0 flex-1 flex-col items-center gap-1 rounded-2xl py-2 text-[12px] leading-none transition ${NAV.some((n) => !MOBILE_MAIN.includes(n.href) && active(n.href)) || active("/account") || active("/settings") ? "bg-white font-medium text-black" : "text-muted"}`}
           >
             <LayoutGrid size={20} />
             <span>Plus</span>

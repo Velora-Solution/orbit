@@ -150,21 +150,21 @@ export function RevenueCard({ paid, today, currency }: { paid: { d: string; a: n
                     >
                       {!isSel && <span className="absolute left-1/2 top-2 h-[3px] w-1/2 -translate-x-1/2 rounded-full bg-white/70" />}
                       {isSel && b.value > 0 && !dense && (
-                        <span className="absolute inset-x-0 bottom-3 hidden text-center text-[11px] font-medium text-white sm:block sm:text-xs">
+                        <span className="absolute inset-x-0 bottom-3 hidden text-center text-[12px] font-medium text-white sm:block sm:text-xs">
                           {short(b.value)}
                         </span>
                       )}
                     </div>
                     {isSel && (
                       <div
-                        className={`absolute z-10 whitespace-nowrap rounded-full bg-[#2b3b57] px-2.5 py-1 text-[11px] font-medium text-white shadow-lg ${i >= cur.length - 2 ? "right-0" : i === 0 ? "left-0" : "left-1/2 -translate-x-1/2"}`}
+                        className={`absolute z-10 whitespace-nowrap rounded-full bg-[#2b3b57] px-2.5 py-1 text-[12px] font-medium text-white shadow-lg ${i >= cur.length - 2 ? "right-0" : i === 0 ? "left-0" : "left-1/2 -translate-x-1/2"}`}
                         style={{ bottom: `calc(${h * 0.88}% - 6px)` }}
                       >
                         {dense ? short(b.value) : d === null ? "nouveau" : `${d >= 0 ? "▲ +" : "▼ "}${Math.round(d)}%`}
                       </div>
                     )}
                   </div>
-                  <span className={`mt-3 h-4 text-[10px] sm:text-sm ${isSel ? "text-white" : "text-muted"} ${dense && i % 3 !== 0 ? "invisible" : ""}`}>{dense ? b.label : <><span className="sm:hidden">{b.label.charAt(0).toUpperCase()}</span><span className="hidden sm:inline">{b.label}</span></>}</span>
+                  <span className={`mt-3 h-4 text-[12px] sm:text-sm ${isSel ? "text-white" : "text-muted"} ${dense && i % 3 !== 0 ? "invisible" : ""}`}>{dense ? b.label : <><span className="sm:hidden">{b.label.charAt(0).toUpperCase()}</span><span className="hidden sm:inline">{b.label}</span></>}</span>
                 </div>
               );
             })}
@@ -420,7 +420,7 @@ export function AICard({
                 <div className="text-sm text-muted">{s.label}</div>
                 <div className="mt-2 flex items-center gap-2">
                   <span className="text-3xl font-medium sm:text-4xl">{s.value}</span>
-                  <span className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${badge(s.tone)}`}>{s.badge}</span>
+                  <span className={`rounded-md px-2 py-0.5 text-[12px] font-semibold ${badge(s.tone)}`}>{s.badge}</span>
                 </div>
               </div>
             ))}

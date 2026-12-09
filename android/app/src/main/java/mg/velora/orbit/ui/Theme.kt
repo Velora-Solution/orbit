@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 
 /** Palette claire et sombre ; le thème sombre reprend les couleurs du site. */
@@ -34,15 +35,17 @@ object Palette {
     val Soft2 get() = c(0xFFEDEDF1, 0xFF28282C)
     val Ink get() = c(0xFF0A0A0B, 0xFFF4F4F5)
     val OnInk get() = c(0xFFFFFFFF, 0xFF0A0A0B)
-    val Muted get() = c(0xFF8A8A92, 0xFF8D8D93)
+    val Muted get() = c(0xFF62626A, 0xFF9A9AA1)
+    /** Fin contour des cartes : indispensable en sombre où les ombres ne se voient pas. */
+    val Edge get() = if (dark) Color(0x1AFFFFFF) else Color.Transparent
     val Line get() = c(0x14000000, 0x14FFFFFF)
     val Bar get() = c(0xF2F1F1F4, 0xF21C1C1F)
-    val Blue get() = c(0xFF1F6BFF, 0xFF5C9BFF)
+    val Blue get() = c(0xFF1558E0, 0xFF5C9BFF)
     val BlueSoft get() = c(0xFFBFD9FF, 0xFF2A4A80)
     val Green get() = c(0xFF2E7D32, 0xFF3ECF8E)
-    val Pink get() = c(0xFFD63DB8, 0xFFE35BC7)
-    val Red get() = c(0xFFE5484D, 0xFFFF5A5F)
-    val Orange get() = c(0xFFD97706, 0xFFFF8A2A)
+    val Pink get() = c(0xFFB5239A, 0xFFE35BC7)
+    val Red get() = c(0xFFC4262C, 0xFFFF5A5F)
+    val Orange get() = c(0xFFB04A00, 0xFFFF8A2A)
 
     val Today get() = if (dark) Brush.verticalGradient(listOf(Color(0xFF24400F), Color(0xFF1B3010))) else Brush.verticalGradient(listOf(Color(0xFFC6F7A6), Color(0xFFB8F28F)))
     val Assistant get() = if (dark) Brush.verticalGradient(listOf(Color(0xFF3A2236), Color(0xFF2B1D33))) else Brush.verticalGradient(listOf(Color(0xFFFDE4F6), Color(0xFFFBEFFF)))
@@ -67,7 +70,7 @@ private val Type = Typography(
     bodyLarge = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 16.sp),
     bodyMedium = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 14.sp),
     bodySmall = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 12.sp),
-    labelSmall = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 11.sp),
+    labelSmall = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 12.sp),
 )
 
 @Composable
@@ -77,5 +80,11 @@ fun OrbitTheme(content: @Composable () -> Unit) {
     Palette.dark = dark
     val scheme = if (dark) darkColorScheme(primary = Palette.Ink, onPrimary = Palette.OnInk, background = Palette.Bg, surface = Palette.Card, onSurface = Palette.Ink, surfaceVariant = Palette.Soft, onSurfaceVariant = Palette.Muted, surfaceContainerHigh = Palette.Card, surfaceContainerHighest = Palette.Soft, surfaceContainer = Palette.Card, surfaceContainerLow = Palette.Card, outline = Palette.Muted)
     else lightColorScheme(primary = Palette.Ink, onPrimary = Palette.OnInk, background = Palette.Bg, surface = Palette.Card, onSurface = Palette.Ink, surfaceVariant = Palette.Soft, onSurfaceVariant = Palette.Muted, surfaceContainerHigh = Palette.Card, surfaceContainerHighest = Palette.Soft, surfaceContainer = Palette.Card, surfaceContainerLow = Palette.Card, outline = Palette.Muted)
-    MaterialTheme(colorScheme = scheme, typography = Type, content = content)
+    MaterialTheme(colorScheme = scheme, typography = Type) {
+        // Interligne unique (≈1,4× la taille) pour un rythme vertical régulier et un texte lisible.
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.material3.LocalTextStyle provides androidx.compose.material3.LocalTextStyle.current.merge(TextStyle(lineHeight = 1.4.em)),
+            content = content,
+        )
+    }
 }

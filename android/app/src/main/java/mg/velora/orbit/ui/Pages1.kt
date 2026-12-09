@@ -80,7 +80,7 @@ private fun Modifier.width1(dp: Int) = this.then(Modifier.size(width = dp.dp, he
 
 @Composable
 fun Stat(label: String, value: String, color: Color = Palette.Ink, modifier: Modifier = Modifier) {
-    Column(modifier.clip(RoundedCornerShape(18.dp)).background(Palette.Soft).padding(12.dp)) {
+    Column(modifier.clip(RoundedCornerShape(16.dp)).background(Palette.Soft).padding(12.dp)) {
         Text(label, fontSize = 12.sp, color = Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(value, fontSize = 17.sp, fontWeight = FontWeight.Medium, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
@@ -115,7 +115,7 @@ fun PlusScreen(vm: AppViewModel, nav: Nav) {
     SubPage("Plus", nav) {
         items(items.size) { i ->
             val (r, t, s) = items[i]
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Palette.Card).clickable { nav.go(r) }.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Palette.Card).clickable { nav.go(r) }.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) { Text(t, fontSize = 17.sp, fontWeight = FontWeight.Medium, color = Palette.Ink); Text(s, fontSize = 13.sp, color = Palette.Muted) }
                 Text("›", fontSize = 22.sp, color = Palette.Muted)
             }
@@ -138,13 +138,13 @@ fun ClientsScreen(vm: AppViewModel, snap: Snapshot, nav: Nav) {
         items(list, key = { it.id() }) { c ->
             val inv = snap.invoices.filter { it.clientId == c.id() && it.status != "cancelled" }
             val rest = inv.sumOf { snap.remaining(it) }
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Palette.Card).clickable { nav.go("client:" + c.id()) }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Palette.Card).clickable { nav.go("client:" + c.id()) }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Avatar(c.str("name").orEmpty(), size = 46.dp)
                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                     Text(c.str("name").orEmpty(), fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(listOfNotNull(c.str("company")?.takeIf { it.isNotBlank() }, "${snap.projects.count { it.clientId == c.id() }} projet(s)").joinToString(" · "), fontSize = 13.sp, color = Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                if (rest > 0.005) Column(horizontalAlignment = Alignment.End) { Text(money(rest, cur), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Palette.Ink); Text("à payer", fontSize = 11.sp, color = Palette.Muted) }
+                if (rest > 0.005) Column(horizontalAlignment = Alignment.End) { Text(money(rest, cur), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Palette.Ink); Text("à payer", fontSize = 12.sp, color = Palette.Muted) }
             }
         }
     }
@@ -184,7 +184,7 @@ fun ClientDetail(vm: AppViewModel, snap: Snapshot, id: String, nav: Nav) {
         val ps = snap.projects.filter { it.clientId == id }
         if (ps.isEmpty()) item { EmptyNote("Aucun projet pour ce client.") }
         items(ps, key = { it.id }) { p ->
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Palette.Card).clickable { nav.go("project:" + p.id) }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.Card).clickable { nav.go("project:" + p.id) }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(p.name, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text("${(snap.progress(p) * 100).toInt()} %", fontSize = 14.sp, color = Palette.Muted)
             }
@@ -192,14 +192,14 @@ fun ClientDetail(vm: AppViewModel, snap: Snapshot, id: String, nav: Nav) {
         item { SectionHeader("Factures") }
         if (invs.isEmpty()) item { EmptyNote("Aucune facture.") }
         items(invs.sortedByDescending { it.str("created_at") }, key = { it.id() }) { i ->
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Palette.Card).clickable { nav.go("billing:invoices") }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.Card).clickable { nav.go("billing:invoices") }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) { Text(i.str("number").orEmpty(), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Palette.Ink); Text("Échéance " + (i.str("due_date")?.let { frDate(it) } ?: "—"), fontSize = 12.sp, color = Palette.Muted) }
                 Column(horizontalAlignment = Alignment.End) { Text(money(i.num("amount"), cur), fontSize = 14.sp, color = Palette.Ink); Tag(tr(i.str("status")), statusColor(i.str("status"))) }
             }
         }
         val ks = snap.rows("contracts").filter { it.str("client_id") == id }
         if (ks.isNotEmpty()) { item { SectionHeader("Contrats") }; items(ks, key = { it.id() }) { k ->
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Palette.Card).clickable { nav.go("documents:contracts") }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.Card).clickable { nav.go("documents:contracts") }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(k.str("title").orEmpty(), fontSize = 15.sp, color = Palette.Ink, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis); Tag(tr(k.str("status")), statusColor(k.str("status")))
             } } }
         item { DeleteRow("Supprimer ce client", "« ${c.str("name")} » sera supprimé. Ses projets et factures resteront, sans client associé.") {
@@ -245,7 +245,7 @@ fun ProjectDetail(vm: AppViewModel, snap: Snapshot, id: String, nav: Nav) {
         items(tasks, key = { it.id() }) { t ->
             val st = t.str("status") ?: "todo"
             val late = st != "done" && t.d("due_date")?.isBefore(today) == true
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Palette.Card).padding(start = 6.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.Card).padding(start = 6.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(48.dp).clip(CircleShape).clickable(onClickLabel = "Changer le statut") {
                     val next = when (st) { "todo" -> "doing"; "doing" -> "done"; else -> "todo" }
                     vm.act(op("taskStatus", "id" to t.id(), "status" to next))
@@ -256,12 +256,12 @@ fun ProjectDetail(vm: AppViewModel, snap: Snapshot, id: String, nav: Nav) {
                     Text(t.str("title").orEmpty(), fontSize = 15.sp, color = if (st == "done") Palette.Muted else Palette.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(listOfNotNull(tr(st), t.str("due_date")?.let { "échéance " + frDate(it) }, tr(t.str("priority")).takeIf { t.str("priority") == "high" }?.let { "priorité $it" }).joinToString(" · "), fontSize = 12.sp, color = if (late) Palette.Red else Palette.Muted)
                 }
-                Box(Modifier.size(44.dp).clip(CircleShape).clickable(onClickLabel = "Supprimer la tâche") { vm.act(op("delete", "entity" to "tasks", "id" to t.id()), "Tâche supprimée.") }, contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Delete, "Supprimer la tâche", tint = Palette.Muted, modifier = Modifier.size(20.dp)) }
+                Box(Modifier.size(48.dp).clip(CircleShape).clickable(onClickLabel = "Supprimer la tâche") { vm.act(op("delete", "entity" to "tasks", "id" to t.id()), "Tâche supprimée.") }, contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Delete, "Supprimer la tâche", tint = Palette.Muted, modifier = Modifier.size(20.dp)) }
             }
         }
         val invs = snap.rows("invoices").filter { it.str("project_id") == id }
         if (invs.isNotEmpty()) { item { SectionHeader("Factures du projet") }; items(invs, key = { it.id() }) { i ->
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Palette.Card).clickable { nav.go("billing:invoices") }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.Card).clickable { nav.go("billing:invoices") }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(i.str("number").orEmpty(), fontSize = 15.sp, color = Palette.Ink, modifier = Modifier.weight(1f)); Text(money(i.num("amount"), cur), fontSize = 14.sp, color = Palette.Ink, modifier = Modifier.padding(end = 8.dp)); Tag(tr(i.str("status")), statusColor(i.str("status")))
             } } }
         item {

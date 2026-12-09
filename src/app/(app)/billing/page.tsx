@@ -444,8 +444,8 @@ function MonthBars({ months, max, currency }: { months: { key: string; label: st
               <div className="w-full max-w-5 rounded-t bg-white/30" style={{ height: `${Math.max(m.invoiced ? 3 : 0, (m.invoiced / max) * 100)}%` }} title={`Facturé : ${money(m.invoiced, currency)}`} />
               <div className="w-full max-w-5 rounded-t bg-accent" style={{ height: `${Math.max(m.received ? 3 : 0, (m.received / max) * 100)}%` }} title={`Encaissé : ${money(m.received, currency)}`} />
             </div>
-            <div className="truncate text-center text-[10px] text-muted sm:text-xs">{m.label}</div>
-            <div className="truncate text-center text-[10px] sm:text-xs">{short(m.received)}</div>
+            <div className="truncate text-center text-[12px] text-muted sm:text-xs">{m.label}</div>
+            <div className="truncate text-center text-[12px] sm:text-xs">{short(m.received)}</div>
           </div>
         ))}
       </div>
