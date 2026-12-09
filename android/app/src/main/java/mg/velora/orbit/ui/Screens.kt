@@ -182,7 +182,7 @@ fun OrbitMark(modifier: Modifier, color: Color) {
 // ────────────────────────────── Accueil ──────────────────────────────
 
 @Composable
-fun HomeScreen(vm: AppViewModel, snap: Snapshot, onChat: () -> Unit, onProjects: () -> Unit, header: @Composable () -> Unit) {
+fun HomeScreen(vm: AppViewModel, snap: Snapshot, nav: Nav, header: @Composable () -> Unit) {
     val s = vm.session!!
     val today = LocalDate.now()
     val events = remember(snap) { snap.events() }
@@ -193,10 +193,10 @@ fun HomeScreen(vm: AppViewModel, snap: Snapshot, onChat: () -> Unit, onProjects:
         item {
             WhiteCard(radius = 34.dp) {
                 Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TodayWidget(today, upcoming)
+                    TodayWidget(today, upcoming, nav)
                     Row(Modifier.fillMaxWidth().height(228.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        AssistantWidget(Modifier.weight(1f).fillMaxHeight(), onChat)
-                        FinanceWidget(Modifier.weight(1f).fillMaxHeight(), snap, s.currency, today)
+                        AssistantWidget(Modifier.weight(1f).fillMaxHeight()) { nav.go("chat") }
+                        FinanceWidget(Modifier.weight(1f).fillMaxHeight(), snap, s.currency, today) { nav.go("billing:overview") }
                     }
                 }
             }
@@ -204,10 +204,10 @@ fun HomeScreen(vm: AppViewModel, snap: Snapshot, onChat: () -> Unit, onProjects:
         item {
             WhiteCard(radius = 34.dp) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    SectionHeader("Projets actifs", "Tout voir ›", onProjects)
+                    SectionHeader("Projets actifs", "Tout voir ›") { nav.go("projects") }
                     val active = snap.activeProjects
                     if (active.isEmpty()) EmptyNote("Aucun projet en cours. Créez-en un depuis le site Orbit.")
-                    active.take(3).forEachIndexed { i, p -> ProjectCard(snap, p, i, expandable = false) }
+                    active.take(3).forEachIndexed { i, p -> ProjectCard(snap, p, i) { nav.go("project:" + p.id) } }
                 }
             }
         }
@@ -215,10 +215,10 @@ fun HomeScreen(vm: AppViewModel, snap: Snapshot, onChat: () -> Unit, onProjects:
         if (open.isNotEmpty()) item {
             WhiteCard(radius = 34.dp) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SectionHeader("À encaisser")
+                    SectionHeader("À encaisser", "Tout voir ›") { nav.go("billing:invoices") }
                     open.take(4).forEach { inv ->
                         val late = inv.due != null && inv.due.isBefore(today)
-                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color(0xFFF7F7F9)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color(0xFFF7F7F9)).clickable { nav.go("billing:invoices") }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(inv.number, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Palette.Ink)
                                 Text(snap.clientName(inv.clientId) + (inv.due?.let { " · " + it.shortLabel() } ?: ""), fontSize = 13.sp, color = if (late) Palette.Red else Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -233,8 +233,8 @@ fun HomeScreen(vm: AppViewModel, snap: Snapshot, onChat: () -> Unit, onProjects:
 }
 
 @Composable
-private fun TodayWidget(today: LocalDate, upcoming: List<Event>) {
-    GradientCard(Palette.Today, Modifier.fillMaxWidth(), radius = 26.dp) {
+private fun TodayWidget(today: LocalDate, upcoming: List<Event>, nav: Nav) {
+    GradientCard(Palette.Today, Modifier.fillMaxWidth(), radius = 26.dp, onClick = { nav.go("calendar") }) {
         Row(Modifier.padding(14.dp).height(170.dp)) {
             Column(Modifier.width(112.dp).fillMaxHeight(), verticalArrangement = Arrangement.SpaceBetween) {
                 Text(today.shortLabel().replaceFirstChar { it.uppercase() }, fontSize = 30.sp, fontWeight = FontWeight.Medium, color = Color(0xFF1E4D0B), lineHeight = 32.sp)
@@ -248,7 +248,7 @@ private fun TodayWidget(today: LocalDate, upcoming: List<Event>) {
                 }
                 upcoming.take(2).forEach { e ->
                     val accent = e.kind.accent()
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.92f)).padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.92f)).clickable { nav.go(e.route) }.padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.width(3.dp).height(34.dp).clip(RoundedCornerShape(2.dp)).background(accent))
                         Column(Modifier.padding(start = 10.dp)) {
                             Text(e.title, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -279,11 +279,11 @@ private fun AssistantWidget(modifier: Modifier, onChat: () -> Unit) {
 }
 
 @Composable
-private fun FinanceWidget(modifier: Modifier, snap: Snapshot, currency: String, today: LocalDate) {
+private fun FinanceWidget(modifier: Modifier, snap: Snapshot, currency: String, today: LocalDate, onClick: () -> Unit) {
     val got = snap.collectedIn(today.year, today.monthValue)
     val due = snap.dueIn(today.year, today.monthValue)
     val ratio = if (got + due <= 0.0) 0f else (got / (got + due)).toFloat()
-    GradientCard(Palette.Finance, modifier, radius = 26.dp) {
+    GradientCard(Palette.Finance, modifier, radius = 26.dp, onClick = onClick) {
         Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.SpaceBetween) {
             Column {
                 Text(moneyShort(got, currency), fontSize = 28.sp, fontWeight = FontWeight.Medium, color = Color(0xFF123FBF), lineHeight = 30.sp, maxLines = 1)
@@ -315,14 +315,13 @@ private val TileBrushes = listOf(
 )
 
 @Composable
-fun ProjectCard(snap: Snapshot, p: Project, index: Int, expandable: Boolean) {
-    var open by rememberSaveable(p.id) { mutableStateOf(false) }
+fun ProjectCard(snap: Snapshot, p: Project, index: Int, onClick: () -> Unit) {
     val tasks = snap.tasksOf(p)
     val left = tasks.count { it.status != "done" }
     val progress = snap.progress(p)
     val invoices = snap.invoices.count { it.projectId == p.id }
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Color(0xFFF7F7F9)).let { if (expandable) it.clickable { open = !open } else it }.padding(14.dp).animateContentSize(),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Color(0xFFF7F7F9)).clickable(onClickLabel = "Ouvrir " + p.name, onClick = onClick).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.Top) {
@@ -344,25 +343,13 @@ fun ProjectCard(snap: Snapshot, p: Project, index: Int, expandable: Boolean) {
             }
         }
         SegmentedProgress(progress, if (tasks.isEmpty()) "Aucune tâche" else if (left == 0) "Terminé" else "$left restante${if (left > 1) "s" else ""}")
-        if (open) {
-            if (tasks.isEmpty()) Text("Ajoutez des tâches depuis le site : l'avancement se met à jour automatiquement.", fontSize = 13.sp, color = Palette.Muted)
-            tasks.sortedBy { it.status == "done" }.forEach { t ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(if (t.status == "done") Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked, null, tint = if (t.status == "done") Palette.Blue else Palette.Muted, modifier = Modifier.size(22.dp))
-                    Column(Modifier.padding(start = 10.dp)) {
-                        Text(t.title, fontSize = 15.sp, color = if (t.status == "done") Palette.Muted else Palette.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        t.due?.let { Text("Échéance " + it.shortLabel(), fontSize = 12.sp, color = if (t.status != "done" && it.isBefore(LocalDate.now())) Palette.Red else Palette.Muted) }
-                    }
-                }
-            }
-        }
     }
 }
 
 // ────────────────────────────── Calendrier ──────────────────────────────
 
 @Composable
-fun CalendarScreen(snap: Snapshot, currency: String, header: @Composable (monthLabel: String, onPrev: () -> Unit, onNext: () -> Unit) -> Unit) {
+fun CalendarScreen(snap: Snapshot, currency: String, nav: Nav, header: @Composable (monthLabel: String, onPrev: () -> Unit, onNext: () -> Unit) -> Unit) {
     val today = LocalDate.now()
     var selected by rememberSaveable { mutableStateOf(today.toString()) }
     val sel = LocalDate.parse(selected)
@@ -410,28 +397,28 @@ fun CalendarScreen(snap: Snapshot, currency: String, header: @Composable (monthL
                         Text(kind.label, fontSize = 13.sp, color = Palette.Muted, modifier = Modifier.width(66.dp).padding(top = 4.dp))
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Box(Modifier.fillMaxWidth().height(1.dp).background(Palette.Line))
-                            group.forEach { EventCard(it, currency, today) }
+                            group.forEach { EventCard(it, currency, today) { nav.go(it.route) } }
                         }
                     }
                 }
             }
             if (next.isNotEmpty()) {
                 item { Text("À venir", fontSize = 15.sp, color = Palette.Muted, modifier = Modifier.padding(start = 4.dp, top = 8.dp)) }
-                next.forEach { e -> item { Row(Modifier.fillMaxWidth()) { Text(e.date.shortLabel(), fontSize = 13.sp, color = Palette.Muted, modifier = Modifier.width(66.dp).padding(top = 18.dp)); Box(Modifier.weight(1f)) { EventCard(e, currency, today) } } } }
+                next.forEach { e -> item { Row(Modifier.fillMaxWidth()) { Text(e.date.shortLabel(), fontSize = 13.sp, color = Palette.Muted, modifier = Modifier.width(66.dp).padding(top = 18.dp)); Box(Modifier.weight(1f)) { EventCard(e, currency, today) { nav.go(e.route) } } } } }
             }
         }
     }
 }
 
 @Composable
-private fun EventCard(e: Event, currency: String, today: LocalDate) {
+private fun EventCard(e: Event, currency: String, today: LocalDate, onClick: () -> Unit) {
     val late = e.date.isBefore(today)
     val top = when (e.kind) {
         Kind.TASK -> "À faire · " + e.subtitle
         Kind.INVOICE -> "À encaisser · " + money(e.amount ?: 0.0, currency)
         Kind.DELIVERY -> "Livraison · " + e.subtitle
     }
-    Row(Modifier.fillMaxWidth().shadow(1.dp, RoundedCornerShape(24.dp)).clip(RoundedCornerShape(24.dp)).background(e.kind.brush())) {
+    Row(Modifier.fillMaxWidth().shadow(1.dp, RoundedCornerShape(24.dp)).clip(RoundedCornerShape(24.dp)).background(e.kind.brush()).clickable(onClick = onClick)) {
         Box(Modifier.width(8.dp).fillMaxHeight().background(e.kind.accent()))
         Column(Modifier.weight(1f).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(if (late) "En retard · $top" else top, fontSize = 12.sp, color = if (late) Palette.Red else Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -449,7 +436,7 @@ private fun EventCard(e: Event, currency: String, today: LocalDate) {
 // ────────────────────────────── Projets ──────────────────────────────
 
 @Composable
-fun ProjectsScreen(snap: Snapshot, focusSearch: Boolean, header: @Composable () -> Unit) {
+fun ProjectsScreen(vm: AppViewModel, snap: Snapshot, nav: Nav, onNew: () -> Unit, header: @Composable () -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf(0) }
     val filters = listOf("Tous", "En cours", "Terminés")
@@ -461,6 +448,7 @@ fun ProjectsScreen(snap: Snapshot, focusSearch: Boolean, header: @Composable () 
     }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 130.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { header() }
+        item { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { AddButton("Nouveau projet", onNew) } }
         item {
             Row(Modifier.fillMaxWidth().height(50.dp).clip(RoundedCornerShape(50)).background(Color.White).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.Search, null, tint = Palette.Muted, modifier = Modifier.size(20.dp))
@@ -481,7 +469,7 @@ fun ProjectsScreen(snap: Snapshot, focusSearch: Boolean, header: @Composable () 
         }
         if (list.isEmpty()) item { EmptyNote(if (snap.projects.isEmpty()) "Aucun projet pour le moment. Créez-en un depuis le site Orbit." else "Aucun projet ne correspond.") }
         itemsIndexed(list, key = { _, p -> p.id }) { i, p ->
-            WhiteCard(radius = 30.dp) { Box(Modifier.padding(8.dp)) { ProjectCard(snap, p, i, expandable = true) } }
+            WhiteCard(radius = 30.dp) { Box(Modifier.padding(8.dp)) { ProjectCard(snap, p, i) { nav.go("project:" + p.id) } } }
         }
     }
 }
@@ -489,7 +477,7 @@ fun ProjectsScreen(snap: Snapshot, focusSearch: Boolean, header: @Composable () 
 // ────────────────────────────── Assistant ──────────────────────────────
 
 @Composable
-fun ChatScreen(vm: AppViewModel, header: @Composable () -> Unit) {
+fun ChatScreen(vm: AppViewModel, nav: Nav, header: @Composable () -> Unit) {
     var text by rememberSaveable { mutableStateOf("") }
     val listState = rememberLazyListState()
     val name = vm.session?.name?.substringBefore(" ").orEmpty()
@@ -499,10 +487,10 @@ fun ChatScreen(vm: AppViewModel, header: @Composable () -> Unit) {
         Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) { header() }
         LazyColumn(Modifier.weight(1f), state = listState, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item {
-                Bubble(false, "Bonjour${if (name.isNotBlank()) " $name" else ""} 👋 Je suis l'assistant d'Orbit. Je connais vos projets, clients, factures et dépenses. Posez-moi une question, ou demandez-moi de créer ou d'enregistrer quelque chose.")
+                Bubble(false, "Bonjour${if (name.isNotBlank()) " $name" else ""} 👋 Je suis l'assistant d'Orbit. Je connais vos projets, clients, factures et dépenses. Posez-moi une question, ou demandez-moi de créer ou d'enregistrer quelque chose.", nav)
             }
-            items(vm.chat.size) { i -> Bubble(vm.chat[i].fromUser, vm.chat[i].text) }
-            if (vm.thinking) item { Bubble(false, "…") }
+            items(vm.chat.size) { i -> Bubble(vm.chat[i].fromUser, vm.chat[i].text, nav) }
+            if (vm.thinking) item { Bubble(false, "…", nav) }
         }
         if (vm.suggestions.isNotEmpty() && !vm.thinking) {
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -534,14 +522,14 @@ fun ChatScreen(vm: AppViewModel, header: @Composable () -> Unit) {
 private fun Modifier.heightIn52(): Modifier = this.height(52.dp)
 
 @Composable
-private fun Bubble(fromUser: Boolean, text: String) {
+private fun Bubble(fromUser: Boolean, text: String, nav: Nav) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (fromUser) Arrangement.End else Arrangement.Start) {
         Box(
-            Modifier.fillMaxWidth(0.86f).wrapAlign(fromUser)
+            Modifier.fillMaxWidth(if (fromUser) 0.86f else 0.96f).wrapAlign(fromUser)
                 .clip(RoundedCornerShape(22.dp, 22.dp, if (fromUser) 6.dp else 22.dp, if (fromUser) 22.dp else 6.dp))
                 .background(if (fromUser) Palette.Ink else Color.White).padding(horizontal = 16.dp, vertical = 12.dp),
         ) {
-            Text(markdown(text), fontSize = 15.sp, lineHeight = 21.sp, color = if (fromUser) Color.White else Palette.Ink)
+            if (fromUser) Text(text, fontSize = 15.sp, lineHeight = 21.sp, color = Color.White) else MarkdownText(text, Palette.Ink) { nav.open(it) }
         }
     }
 }
@@ -567,7 +555,7 @@ fun BottomBar(items: List<Pair<ImageVector, String>>, selected: Int, onSelect: (
         items.forEachIndexed { i, (icon, label) ->
             val on = i == selected
             Box(
-                Modifier.width(68.dp).height(54.dp).clip(RoundedCornerShape(50)).background(if (on) Color.White else Color.Transparent).let { if (on) it.shadow(0.dp) else it }
+                Modifier.width(62.dp).height(54.dp).clip(RoundedCornerShape(50)).background(if (on) Color.White else Color.Transparent).let { if (on) it.shadow(0.dp) else it }
                     .clickable(onClickLabel = label) { onSelect(i) },
                 contentAlignment = Alignment.Center,
             ) { Icon(icon, label, tint = if (on) Palette.Ink else Palette.Muted, modifier = Modifier.size(25.dp)) }

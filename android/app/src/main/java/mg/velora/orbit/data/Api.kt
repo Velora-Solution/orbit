@@ -151,4 +151,48 @@ object Api {
         if (r.code !in 200..299 || json == null) throw AppException(json?.optString("error").orEmpty().ifBlank { "L'assistant est indisponible pour le moment." })
         json
     }
+
+    /** Opérations d'écriture : même logique métier que le site (numérotation, statut des factures, échéancier…). */
+    suspend fun mobile(s: Session, body: JSONObject): JSONObject = withContext(Dispatchers.IO) {
+        val r = call("POST", "${BuildConfig.WEB_URL}/api/mobile", apiKeyHeaders(s.access), body.toString())
+        if (r.code == 401) throw AppException("Votre session a expiré. Reconnectez-vous.", unauthorized = true)
+        val json = runCatching { JSONObject(r.body) }.getOrNull()
+        if (r.code !in 200..299) throw AppException(json?.optString("error").orEmpty().ifBlank { "L'opération a échoué (code ${r.code})." })
+        json ?: JSONObject()
+    }
+
+    /** Profil, paramètres de l'entreprise, mot de passe : API d'authentification de Supabase. */
+    suspend fun updateUser(s: Session, data: JSONObject? = null, password: String? = null): JSONObject = withContext(Dispatchers.IO) {
+        val body = JSONObject()
+        if (data != null) body.put("data", data)
+        if (password != null) body.put("password", password)
+        val r = call("PUT", "${BuildConfig.SUPABASE_URL}/auth/v1/user", apiKeyHeaders(s.access), body.toString())
+        if (r.code == 401) throw AppException("Votre session a expiré. Reconnectez-vous.", unauthorized = true)
+        val json = runCatching { JSONObject(r.body) }.getOrNull() ?: JSONObject()
+        if (r.code !in 200..299) {
+            val msg = (json.optString("msg") + json.optString("message")).lowercase()
+            throw AppException(if ("same" in msg || "different" in msg) "Choisissez un mot de passe différent de l'ancien." else "Enregistrement impossible. Réessayez.")
+        }
+        json
+    }
+
+    suspend fun userMeta(s: Session): JSONObject = withContext(Dispatchers.IO) {
+        val r = call("GET", "${BuildConfig.SUPABASE_URL}/auth/v1/user", apiKeyHeaders(s.access))
+        if (r.code == 401) throw AppException("Votre session a expiré. Reconnectez-vous.", unauthorized = true)
+        JSONObject(r.body).optJSONObject("user_metadata") ?: JSONObject()
+    }
+
+    /** Envoie une image dans le stockage « branding » (même dossier que sur le site) et renvoie son URL publique. */
+    suspend fun uploadImage(s: Session, bytes: ByteArray, name: String, contentType: String): String = withContext(Dispatchers.IO) {
+        val path = "${s.userId}/$name"
+        val conn = URL("${BuildConfig.SUPABASE_URL}/storage/v1/object/branding/$path").openConnection() as HttpURLConnection
+        try {
+            conn.requestMethod = "POST"; conn.connectTimeout = TIMEOUT; conn.readTimeout = 60_000; conn.doOutput = true
+            conn.setRequestProperty("apikey", BuildConfig.SUPABASE_KEY); conn.setRequestProperty("Authorization", "Bearer ${s.access}")
+            conn.setRequestProperty("Content-Type", contentType); conn.setRequestProperty("x-upsert", "false")
+            conn.outputStream.use { it.write(bytes) }
+            if (conn.responseCode !in 200..299) throw AppException("Envoi de l'image impossible (code ${conn.responseCode}).")
+        } catch (e: IOException) { throw AppException("Pas de connexion à internet. Vérifiez votre réseau puis réessayez.") } finally { conn.disconnect() }
+        "${BuildConfig.SUPABASE_URL}/storage/v1/object/public/branding/$path"
+    }
 }

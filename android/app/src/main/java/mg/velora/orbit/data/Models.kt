@@ -12,7 +12,7 @@ import kotlin.math.roundToLong
 /** Lit une chaîne en traitant le null JSON comme absent. */
 fun JSONObject.str(key: String): String? = if (isNull(key) || !has(key)) null else optString(key)
 
-private fun JSONObject.num(key: String): Double = if (isNull(key)) 0.0 else optDouble(key, 0.0)
+fun JSONObject.num(key: String): Double = if (isNull(key)) 0.0 else optDouble(key, 0.0)
 
 data class Client(val id: String, val name: String, val company: String?)
 data class Project(val id: String, val clientId: String?, val name: String, val status: String, val deadline: LocalDate?, val budget: Double)
@@ -30,7 +30,12 @@ data class Snapshot(
     val invoices: List<Invoice>,
     val payments: List<Payment>,
     val expenses: List<Expense>,
+    /** Lignes brutes (toutes les colonnes) de chaque table, pour les écrans de détail et les formulaires. */
+    val raw: Map<String, List<JSONObject>> = emptyMap(),
 ) {
+    fun rows(table: String): List<JSONObject> = raw[table].orEmpty()
+    fun row(table: String, id: String?): JSONObject? = if (id == null) null else rows(table).firstOrNull { it.optString("id") == id }
+
     private val clientById = clients.associateBy { it.id }
     private val paidByInvoice = payments.groupBy { it.invoiceId }.mapValues { e -> e.value.sumOf { it.amount } }
 
@@ -64,13 +69,13 @@ data class Snapshot(
         val out = mutableListOf<Event>()
         val projectName = projects.associate { it.id to it.name }
         tasks.filter { it.status != "done" && it.due != null }.forEach {
-            out += Event(it.due!!, Kind.TASK, it.title, projectName[it.projectId] ?: "Tâche", null, listOf(projectName[it.projectId] ?: it.title))
+            out += Event(it.due!!, Kind.TASK, it.title, projectName[it.projectId] ?: "Tâche", null, listOf(projectName[it.projectId] ?: it.title), "project:" + it.projectId)
         }
         invoices.filter { isOpen(it) && it.due != null && remaining(it) > 0.005 }.forEach {
-            out += Event(it.due!!, Kind.INVOICE, "Facture ${it.number}", clientName(it.clientId), remaining(it), listOf(clientName(it.clientId)))
+            out += Event(it.due!!, Kind.INVOICE, "Facture ${it.number}", clientName(it.clientId), remaining(it), listOf(clientName(it.clientId)), "billing:invoices")
         }
         contracts.filter { it.delivery != null && it.status !in setOf("completed", "cancelled") }.forEach {
-            out += Event(it.delivery!!, Kind.DELIVERY, it.title, clientName(it.clientId), null, listOf(clientName(it.clientId)))
+            out += Event(it.delivery!!, Kind.DELIVERY, it.title, clientName(it.clientId), null, listOf(clientName(it.clientId)), "documents:contracts")
         }
         return out.sortedBy { it.date }
     }
@@ -78,29 +83,28 @@ data class Snapshot(
 
 enum class Kind(val label: String) { TASK("Tâches"), INVOICE("Factures"), DELIVERY("Livraisons") }
 
-data class Event(val date: LocalDate, val kind: Kind, val title: String, val subtitle: String, val amount: Double?, val people: List<String>)
+data class Event(val date: LocalDate, val kind: Kind, val title: String, val subtitle: String, val amount: Double?, val people: List<String>, val route: String = "calendar")
 
-private fun date(o: JSONObject, k: String): LocalDate? = o.str(k)?.take(10)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+fun date(o: JSONObject, k: String): LocalDate? = o.str(k)?.take(10)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
 
 private fun <T> JSONArray.map(f: (JSONObject) -> T): List<T> = List(length()) { f(getJSONObject(it)) }
 
 object Repository {
+    private val TABLES = listOf("clients", "projects", "tasks", "contracts", "quotes", "invoices", "payments", "expenses", "recurring_charges", "savings_goals", "savings_entries", "reminders")
+
     suspend fun load(s: Session): Snapshot = coroutineScope {
-        val clients = async { Api.table("clients", "id,name,company", s) }
-        val projects = async { Api.table("projects", "id,client_id,name,status,deadline,budget", s) }
-        val tasks = async { Api.table("tasks", "id,project_id,title,status,weight,due_date", s) }
-        val contracts = async { Api.table("contracts", "id,client_id,project_id,title,status,total_amount,delivery_date", s) }
-        val invoices = async { Api.table("invoices", "id,client_id,project_id,number,kind,amount,due_date,status", s) }
-        val payments = async { Api.table("payments", "invoice_id,amount,paid_on", s) }
-        val expenses = async { Api.table("expenses", "amount,spent_on", s) }
+        val jobs = TABLES.associateWith { t -> async { Api.table(t, "*", s) } }
+        val raw = jobs.mapValues { (_, j) -> j.await().let { a -> List(a.length()) { a.getJSONObject(it) } } }
+        fun rows(t: String) = raw[t].orEmpty()
         Snapshot(
-            clients = clients.await().map { Client(it.getString("id"), it.str("name") ?: "—", it.str("company")) },
-            projects = projects.await().map { Project(it.getString("id"), it.str("client_id"), it.str("name") ?: "Projet", it.str("status") ?: "active", date(it, "deadline"), it.num("budget")) },
-            tasks = tasks.await().map { Task(it.getString("id"), it.str("project_id"), it.str("title") ?: "Tâche", it.str("status") ?: "todo", it.num("weight").let { w -> if (w <= 0) 1.0 else w }, date(it, "due_date")) },
-            contracts = contracts.await().map { Contract(it.getString("id"), it.str("client_id"), it.str("project_id"), it.str("title") ?: "Contrat", it.str("status") ?: "draft", it.num("total_amount"), date(it, "delivery_date")) },
-            invoices = invoices.await().map { Invoice(it.getString("id"), it.str("client_id"), it.str("project_id"), it.str("number") ?: "—", it.str("kind") ?: "other", it.num("amount"), date(it, "due_date"), it.str("status") ?: "unpaid") },
-            payments = payments.await().map { Payment(it.getString("invoice_id"), it.num("amount"), date(it, "paid_on")) },
-            expenses = expenses.await().map { Expense(it.num("amount"), date(it, "spent_on")) },
+            clients = rows("clients").map { Client(it.getString("id"), it.str("name") ?: "—", it.str("company")) },
+            projects = rows("projects").map { Project(it.getString("id"), it.str("client_id"), it.str("name") ?: "Projet", it.str("status") ?: "active", date(it, "deadline"), it.num("budget")) },
+            tasks = rows("tasks").map { Task(it.getString("id"), it.str("project_id"), it.str("title") ?: "Tâche", it.str("status") ?: "todo", it.num("weight").let { w -> if (w <= 0) 1.0 else w }, date(it, "due_date")) },
+            contracts = rows("contracts").map { Contract(it.getString("id"), it.str("client_id"), it.str("project_id"), it.str("title") ?: "Contrat", it.str("status") ?: "draft", it.num("total_amount"), date(it, "delivery_date")) },
+            invoices = rows("invoices").map { Invoice(it.getString("id"), it.str("client_id"), it.str("project_id"), it.str("number") ?: "—", it.str("kind") ?: "other", it.num("amount"), date(it, "due_date"), it.str("status") ?: "unpaid") },
+            payments = rows("payments").map { Payment(it.getString("invoice_id"), it.num("amount"), date(it, "paid_on")) },
+            expenses = rows("expenses").map { Expense(it.num("amount"), date(it, "spent_on")) },
+            raw = raw,
         )
     }
 }

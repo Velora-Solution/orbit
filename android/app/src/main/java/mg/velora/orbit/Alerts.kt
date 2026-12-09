@@ -1,0 +1,104 @@
+package mg.velora.orbit
+
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import androidx.work.Constraints
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import mg.velora.orbit.data.Api
+import mg.velora.orbit.data.Repository
+import mg.velora.orbit.data.SessionStore
+import mg.velora.orbit.data.Snapshot
+import mg.velora.orbit.data.money
+import java.time.LocalDate
+import java.util.concurrent.TimeUnit
+
+/** Alertes sur le téléphone : factures en retard ou à échéance, tâches à faire. Vérifiées toutes les 6 heures. */
+object Alerts {
+    const val CHANNEL = "orbit_alerts"
+    private const val WORK = "orbit_alerts_check"
+    const val EXTRA_ROUTE = "route"
+
+    fun enabled(ctx: Context) = ctx.getSharedPreferences("orbit_prefs", Context.MODE_PRIVATE).getBoolean("notifications", true)
+    fun setEnabled(ctx: Context, on: Boolean) {
+        ctx.getSharedPreferences("orbit_prefs", Context.MODE_PRIVATE).edit().putBoolean("notifications", on).apply()
+        if (on) schedule(ctx) else cancel(ctx)
+    }
+
+    fun canNotify(ctx: Context) = Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+
+    fun createChannel(ctx: Context) {
+        if (Build.VERSION.SDK_INT >= 26) {
+            val ch = NotificationChannel(CHANNEL, "Alertes Orbit", NotificationManager.IMPORTANCE_DEFAULT).apply { description = "Factures en retard, échéances et tâches du jour" }
+            ctx.getSystemService(NotificationManager::class.java).createNotificationChannel(ch)
+        }
+    }
+
+    fun schedule(ctx: Context) {
+        if (!enabled(ctx)) return
+        val req = PeriodicWorkRequestBuilder<AlertWorker>(6, TimeUnit.HOURS).setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()).build()
+        WorkManager.getInstance(ctx).enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.KEEP, req)
+    }
+
+    fun cancel(ctx: Context) { WorkManager.getInstance(ctx).cancelUniqueWork(WORK) }
+
+    /** Résumé des points d'attention du jour (vide si tout va bien). */
+    fun summary(s: Snapshot, currency: String): Pair<String, String>? {
+        val today = LocalDate.now()
+        val late = s.overdueInvoices
+        val soon = s.invoices.filter { s.isOpen(it) && s.remaining(it) > 0.005 && it.due != null && !it.due.isBefore(today) && !it.due.isAfter(today.plusDays(2)) }
+        val lateTasks = s.overdueTasks
+        val dueToday = s.tasks.filter { it.status != "done" && it.due == today }
+        val lines = mutableListOf<String>()
+        if (late.isNotEmpty()) lines += "${late.size} facture(s) en retard : ${money(late.sumOf { s.remaining(it) }, currency)}"
+        if (soon.isNotEmpty()) lines += "${soon.size} facture(s) à échéance sous 48 h : ${money(soon.sumOf { s.remaining(it) }, currency)}"
+        if (lateTasks.isNotEmpty()) lines += "${lateTasks.size} tâche(s) en retard"
+        if (dueToday.isNotEmpty()) lines += "${dueToday.size} tâche(s) à terminer aujourd'hui"
+        if (lines.isEmpty()) return null
+        return (if (late.isNotEmpty() || lateTasks.isNotEmpty()) "À traiter en priorité" else "À surveiller aujourd'hui") to lines.joinToString("\n")
+    }
+
+    fun notify(ctx: Context, title: String, text: String, route: String) {
+        if (!canNotify(ctx)) return
+        createChannel(ctx)
+        val open = Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP).putExtra(EXTRA_ROUTE, route)
+        val pi = PendingIntent.getActivity(ctx, 1, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val n = NotificationCompat.Builder(ctx, CHANNEL).setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle(title)
+            .setContentText(text.lineSequence().first()).setStyle(NotificationCompat.BigTextStyle().bigText(text)).setContentIntent(pi).setAutoCancel(true).build()
+        runCatching { NotificationManagerCompat.from(ctx).notify(1001, n) }
+    }
+}
+
+class AlertWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
+    override suspend fun doWork(): Result {
+        val store = SessionStore(applicationContext)
+        var s = store.load() ?: return Result.success()
+        if (!Alerts.enabled(applicationContext)) return Result.success()
+        return try {
+            if (s.expiresAt - System.currentTimeMillis() / 1000 < 60) { s = Api.refresh(s); store.save(s) }
+            val snap = Repository.load(s)
+            val sum = Alerts.summary(snap, s.currency) ?: return Result.success()
+            // Une seule notification par jour et par contenu : pas de répétition toutes les 6 h.
+            val prefs = applicationContext.getSharedPreferences("orbit_prefs", Context.MODE_PRIVATE)
+            val key = LocalDate.now().toString() + sum.second.hashCode()
+            if (prefs.getString("last_alert", "") != key) {
+                prefs.edit().putString("last_alert", key).apply()
+                Alerts.notify(applicationContext, sum.first, sum.second, "billing:invoices")
+            }
+            Result.success()
+        } catch (e: Throwable) { Result.retry() }
+    }
+}

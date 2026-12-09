@@ -1,0 +1,339 @@
+package mg.velora.orbit.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import mg.velora.orbit.AppViewModel
+import mg.velora.orbit.data.ENTITIES
+import mg.velora.orbit.data.FT
+import mg.velora.orbit.data.FieldDef
+import mg.velora.orbit.data.Snapshot
+import mg.velora.orbit.data.str
+import org.json.JSONArray
+import org.json.JSONObject
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
+
+// ───────────── Briques communes ─────────────
+
+/** Fenêtre plein écran avec titre, bouton fermer et pied de page fixe (« Enregistrer »). */
+@Composable
+fun FullDialog(title: String, onClose: () -> Unit, footer: @Composable () -> Unit, content: @Composable () -> Unit) {
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        Column(Modifier.fillMaxSize().background(Palette.Bg).windowInsetsPadding(WindowInsets.statusBars).imePadding()) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(title, fontSize = 20.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, modifier = Modifier.weight(1f))
+                CircleButton(Icons.Rounded.Close, "Fermer", onClose)
+            }
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                content()
+                VSpace(16.dp)
+            }
+            Box(Modifier.fillMaxWidth().background(Color.White).padding(16.dp)) { footer() }
+        }
+    }
+}
+
+@Composable
+fun PrimaryButton(text: String, enabled: Boolean = true, danger: Boolean = false, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val bg = if (danger) Palette.Red else Palette.Ink
+    Box(
+        modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(50)).background(if (enabled) bg else bg.copy(alpha = 0.35f)).clickable(enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { Text(text, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium) }
+}
+
+@Composable
+fun SoftButton(text: String, modifier: Modifier = Modifier, danger: Boolean = false, onClick: () -> Unit) {
+    Box(
+        modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(50)).background(if (danger) Palette.Red.copy(alpha = 0.1f) else Color(0xFFEDEDF1)).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 9.dp),
+        contentAlignment = Alignment.Center,
+    ) { Text(text, fontSize = 14.sp, color = if (danger) Palette.Red else Palette.Ink, fontWeight = FontWeight.Medium) }
+}
+
+@Composable
+fun Tag(text: String, color: Color = Palette.Muted) {
+    Text(text, fontSize = 12.sp, color = color, fontWeight = FontWeight.Medium, modifier = Modifier.clip(RoundedCornerShape(50)).background(color.copy(alpha = 0.12f)).padding(horizontal = 10.dp, vertical = 4.dp))
+}
+
+fun statusColor(s: String?): Color = when (s) {
+    "paid", "done", "completed", "signed", "accepted" -> Palette.Green
+    "cancelled", "rejected" -> Palette.Red
+    "partial", "doing", "sent", "pending", "active" -> Palette.Blue
+    "unpaid" -> Color(0xFFD97706)
+    else -> Palette.Muted
+}
+
+@Composable
+fun OField(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, keyboard: KeyboardType = KeyboardType.Text, multiline: Boolean = false, hint: String? = null) {
+    Column(modifier) {
+        Text(label, fontSize = 12.sp, color = Palette.Muted, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
+        Box(Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(16.dp)).background(Color.White).padding(horizontal = 16.dp, vertical = 14.dp), contentAlignment = Alignment.CenterStart) {
+            BasicTextField(
+                value = value, onValueChange = onChange, singleLine = !multiline, minLines = if (multiline) 3 else 1,
+                textStyle = TextStyle(fontSize = 16.sp, color = Palette.Ink), cursorBrush = SolidColor(Palette.Ink),
+                keyboardOptions = KeyboardOptions(keyboardType = keyboard),
+                modifier = Modifier.fillMaxWidth(),
+                decorationBox = { inner -> if (value.isEmpty() && hint != null) Text(hint, color = Palette.Muted.copy(alpha = 0.7f), fontSize = 15.sp); inner() },
+            )
+        }
+    }
+}
+
+@Composable
+fun Picker(label: String, display: String, options: List<Pair<String, String>>, onPick: (String) -> Unit, modifier: Modifier = Modifier, allowNone: Boolean = false, extra: (@Composable () -> Unit)? = null) {
+    var open by remember { mutableStateOf(false) }
+    Column(modifier) {
+        Text(label, fontSize = 12.sp, color = Palette.Muted, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
+        Box {
+            Row(Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(16.dp)).background(Color.White).clickable { open = true }.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(display.ifBlank { "—" }, fontSize = 16.sp, color = if (display.isBlank()) Palette.Muted else Palette.Ink, modifier = Modifier.weight(1f), maxLines = 1)
+                Text("▾", color = Palette.Muted)
+            }
+            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                if (allowNone) DropdownMenuItem(text = { Text("— Aucun —", color = Palette.Muted) }, onClick = { onPick(""); open = false })
+                options.forEach { (v, l) -> DropdownMenuItem(text = { Text(l) }, onClick = { onPick(v); open = false }) }
+            }
+        }
+        extra?.invoke()
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DateField(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier) {
+    var open by remember { mutableStateOf(false) }
+    Column(modifier) {
+        Text(label, fontSize = 12.sp, color = Palette.Muted, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
+        Row(Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(16.dp)).background(Color.White).clickable { open = true }.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(if (value.isBlank()) "Choisir une date" else frDate(value), fontSize = 16.sp, color = if (value.isBlank()) Palette.Muted else Palette.Ink, modifier = Modifier.weight(1f))
+            if (value.isNotBlank()) Icon(Icons.Rounded.Close, "Effacer la date", tint = Palette.Muted, modifier = Modifier.size(22.dp).clickable { onChange("") })
+        }
+    }
+    if (open) {
+        val initial = runCatching { LocalDate.parse(value).atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli() }.getOrNull()
+        val st = rememberDatePickerState(initialSelectedDateMillis = initial)
+        DatePickerDialog(
+            onDismissRequest = { open = false },
+            confirmButton = { TextButton({ st.selectedDateMillis?.let { onChange(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate().toString()) }; open = false }) { Text("OK") } },
+            dismissButton = { TextButton({ open = false }) { Text("Annuler") } },
+        ) { DatePicker(st) }
+    }
+}
+
+fun frDate(iso: String): String = runCatching {
+    val d = LocalDate.parse(iso.take(10))
+    "%02d/%02d/%04d".format(d.dayOfMonth, d.monthValue, d.year)
+}.getOrDefault(iso)
+
+private fun numText(v: Any?): String {
+    val d = when (v) { null, JSONObject.NULL -> return ""; is Number -> v.toDouble(); else -> v.toString().toDoubleOrNull() ?: return v.toString() }
+    return if (d == Math.floor(d) && Math.abs(d) < 1e12) d.toLong().toString() else d.toString()
+}
+
+fun refLabel(table: String, r: JSONObject): String = when (table) {
+    "clients" -> r.str("name").orEmpty() + (r.str("company")?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: "")
+    "projects" -> r.str("name").orEmpty()
+    "contracts" -> r.str("title").orEmpty()
+    else -> r.str("name") ?: r.str("title") ?: r.str("number").orEmpty()
+}
+
+private class Line(var desc: String = "", var qty: String = "1", var price: String = "") 
+private class Step(var label: String = "", var amount: String = "", var due: String = "")
+
+// ───────────── Formulaire générique ─────────────
+
+/**
+ * Formulaire de création / modification d'une fiche. [presets] pré-remplit des champs (ex. projet d'une nouvelle tâche).
+ * L'enregistrement passe par le serveur (numérotation, total des lignes, échéancier…) comme sur le site.
+ */
+@Composable
+fun EntityFormDialog(vm: AppViewModel, snap: Snapshot, table: String, record: JSONObject?, presets: Map<String, String> = emptyMap(), onClose: () -> Unit, onSaved: (String?) -> Unit = {}) {
+    val def = ENTITIES.getValue(table)
+    val vals = remember { mutableStateOf(mapOf<String, Any?>()) }
+    val texts = remember {
+        mutableStateOf(def.fields.associate { f ->
+            f.name to when {
+                f.type == FT.ITEMS || f.type == FT.SCHEDULE -> ""
+                f.type == FT.CHECKBOX -> ""
+                record != null && record.has(f.name) && !record.isNull(f.name) -> if (f.type == FT.NUMBER) numText(record.get(f.name)) else record.optString(f.name).take(if (f.type == FT.DATE) 10 else 5000)
+                presets.containsKey(f.name) -> presets.getValue(f.name)
+                f.default != null && record == null -> if (f.type == FT.NUMBER) numText(f.default) else f.default.toString()
+                else -> ""
+            }
+        })
+    }
+    val checks = remember { mutableStateOf(def.fields.filter { it.type == FT.CHECKBOX }.associate { f -> f.name to (if (record != null) record.optBoolean(f.name, false) else f.default == true) }) }
+    val lines = remember {
+        mutableStateListOf<Line>().also { l ->
+            record?.optJSONArray("items")?.let { a -> for (i in 0 until a.length()) a.optJSONObject(i)?.let { l += Line(it.optString("description"), numText(it.opt("qty")), numText(it.opt("price"))) } }
+        }
+    }
+    val steps = remember {
+        mutableStateListOf<Step>().also { l ->
+            record?.optJSONArray("schedule")?.let { a -> for (i in 0 until a.length()) a.optJSONObject(i)?.let { l += Step(it.optString("label"), numText(it.opt("amount")), it.str("due_date").orEmpty().take(10)) } }
+        }
+    }
+    var error by remember { mutableStateOf<String?>(null) }
+    var newCat by remember { mutableStateOf<Set<String>>(emptySet()) }
+
+    fun t(name: String) = texts.value[name].orEmpty()
+    fun set(name: String, v: String) { texts.value = texts.value + (name to v) }
+    val hasLines = lines.any { it.desc.isNotBlank() || (it.price.toDoubleOrNull() ?: 0.0) != 0.0 }
+    val hasSteps = steps.any { (it.amount.toDoubleOrNull() ?: 0.0) > 0 }
+
+    fun submit() {
+        val missing = def.fields.firstOrNull { it.required && t(it.name).isBlank() }
+        if (missing != null) { error = "Renseignez « ${missing.label} »."; return }
+        val values = JSONObject()
+        def.fields.forEach { f ->
+            when (f.type) {
+                FT.CHECKBOX -> values.put(f.name, checks.value[f.name] == true)
+                FT.NUMBER -> values.put(f.name, t(f.name).replace(",", ".").replace(" ", "").toDoubleOrNull() ?: (f.default ?: 0))
+                FT.ITEMS -> values.put(f.name, JSONArray().also { a -> lines.filter { it.desc.isNotBlank() || (it.price.toDoubleOrNull() ?: 0.0) != 0.0 }.forEach { a.put(JSONObject().put("description", it.desc.trim()).put("qty", it.qty.toDoubleOrNull() ?: 1.0).put("price", it.price.replace(",", ".").toDoubleOrNull() ?: 0.0)) } })
+                FT.SCHEDULE -> values.put(f.name, JSONArray().also { a -> steps.filter { (it.amount.replace(",", ".").toDoubleOrNull() ?: 0.0) > 0 }.forEach { a.put(JSONObject().put("label", it.label.trim()).put("amount", it.amount.replace(",", ".").toDouble()).put("due_date", it.due.ifBlank { JSONObject.NULL })) } })
+                else -> values.put(f.name, t(f.name).trim().ifBlank { JSONObject.NULL })
+            }
+        }
+        val body = JSONObject().put("op", "save").put("entity", table).put("values", values)
+        if (record != null) body.put("id", record.getString("id"))
+        error = null
+        vm.act(body, success = if (record == null) "Ajouté." else "Modifications enregistrées.", fail = { error = it }) { r -> onSaved(r.str("id")); onClose() }
+    }
+
+    FullDialog(
+        title = (if (record == null) "Nouveau · " else "Modifier · ") + def.singular,
+        onClose = onClose,
+        footer = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                error?.let { Text(it, color = Palette.Red, fontSize = 14.sp) }
+                PrimaryButton(if (vm.acting) "Enregistrement…" else "Enregistrer", enabled = !vm.acting) { submit() }
+            }
+        },
+    ) {
+        def.fields.forEach { f ->
+            // Le montant est calculé automatiquement quand des lignes ou un échéancier sont saisis.
+            val locked = (f.name == "amount" && table == "invoices" && hasLines) || ((f.name == "total_amount" || f.name == "deposit_amount") && hasSteps)
+            when (f.type) {
+                FT.TEXT -> OField(f.label + if (f.required) " *" else "", t(f.name), { set(f.name, it) }, keyboard = if (f.name == "email") KeyboardType.Email else if (f.name == "phone") KeyboardType.Phone else KeyboardType.Text)
+                FT.TEXTAREA -> OField(f.label, t(f.name), { set(f.name, it) }, multiline = true, hint = f.hint)
+                FT.NUMBER -> if (locked) Column { Text(f.label, fontSize = 12.sp, color = Palette.Muted, modifier = Modifier.padding(start = 4.dp)); Text("Calculé automatiquement à l'enregistrement", fontSize = 14.sp, color = Palette.Muted, modifier = Modifier.padding(start = 4.dp, top = 6.dp)) }
+                else OField(f.label + if (f.required) " *" else "", t(f.name), { set(f.name, it) }, keyboard = KeyboardType.Decimal)
+                FT.DATE -> DateField(f.label, t(f.name), { set(f.name, it) })
+                FT.SELECT -> {
+                    val opts = f.options + newCat.filter { c -> f.options.none { it.first == c } }.map { it to it }
+                    val cur = t(f.name)
+                    val display = opts.firstOrNull { it.first == cur }?.second ?: cur
+                    var custom by remember { mutableStateOf(false) }
+                    Picker(f.label, display, if (f.custom) opts + ("__new" to "＋ Nouvelle catégorie…") else opts, { v -> if (v == "__new") custom = true else set(f.name, v) }) {
+                        if (custom) OField("Nom de la catégorie", t(f.name).takeIf { c -> opts.none { it.first == c } } ?: "", { set(f.name, it); newCat = newCat + it }, Modifier.padding(top = 8.dp))
+                    }
+                }
+                FT.REF -> {
+                    val opts = snap.rows(f.ref!!).map { it.getString("id") to refLabel(f.ref, it) }
+                    Picker(f.label + if (f.required) " *" else "", opts.firstOrNull { it.first == t(f.name) }?.second.orEmpty(), opts, { set(f.name, it) }, allowNone = !f.required)
+                }
+                FT.CHECKBOX -> Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(f.label, fontSize = 15.sp, color = Palette.Ink, modifier = Modifier.weight(1f).padding(end = 12.dp))
+                    Switch(checked = checks.value[f.name] == true, onCheckedChange = { checks.value = checks.value + (f.name to it) })
+                }
+                FT.ITEMS -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(f.label, fontSize = 12.sp, color = Palette.Muted, modifier = Modifier.padding(start = 4.dp))
+                    lines.forEachIndexed { i, l ->
+                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color.White).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            var d by remember(l) { mutableStateOf(l.desc) }; var q by remember(l) { mutableStateOf(l.qty) }; var p by remember(l) { mutableStateOf(l.price) }
+                            OField("Désignation", d, { d = it; l.desc = it })
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+                                OField("Qté", q, { q = it; l.qty = it }, Modifier.weight(0.6f), KeyboardType.Decimal)
+                                OField("Prix unitaire", p, { p = it; l.price = it }, Modifier.weight(1f), KeyboardType.Decimal)
+                                Box(Modifier.size(52.dp).clip(CircleShape).clickable { lines.removeAt(i) }, contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Delete, "Supprimer la ligne", tint = Palette.Red) }
+                            }
+                        }
+                    }
+                    SoftButton("＋ Ajouter une ligne") { lines += Line() }
+                }
+                FT.SCHEDULE -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(f.label, fontSize = 12.sp, color = Palette.Muted, modifier = Modifier.padding(start = 4.dp))
+                    steps.forEachIndexed { i, st ->
+                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color.White).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            var lb by remember(st) { mutableStateOf(st.label) }; var am by remember(st) { mutableStateOf(st.amount) }; var du by remember(st) { mutableStateOf(st.due) }
+                            OField("Libellé (ex. Acompte)", lb, { lb = it; st.label = it })
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+                                OField("Montant", am, { am = it; st.amount = it }, Modifier.weight(1f), KeyboardType.Decimal)
+                                DateField("Échéance", du, { du = it; st.due = it }, Modifier.weight(1f))
+                                Box(Modifier.size(52.dp).clip(CircleShape).clickable { steps.removeAt(i) }, contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Delete, "Supprimer la tranche", tint = Palette.Red) }
+                            }
+                        }
+                    }
+                    SoftButton("＋ Ajouter une tranche") { steps += Step() }
+                }
+            }
+        }
+        vals.value
+    }
+}
+
+/** Confirmation avant une suppression ou une action irréversible. */
+@Composable
+fun ConfirmDialog(title: String, text: String, confirm: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = { Text(text) },
+        confirmButton = { TextButton(onConfirm) { Text(confirm, color = Palette.Red) } },
+        dismissButton = { TextButton(onDismiss) { Text("Annuler") } },
+    )
+}

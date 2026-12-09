@@ -9,6 +9,7 @@ import { toFrench } from "./lexicon";
 import { loadAll, type Client, type Data, type Project } from "./data";
 import { amountAfter, findMatches, no, norm, parseAmounts, parseDate, parsePeriod, yes } from "./nlp";
 import { webSearch } from "./web";
+import { frame, smallTalk } from "./chat";
 import { addPayment, addRefund, cancelInvoice, createTrancheInvoice } from "../payments";
 import { methodLabel, tranchesOf, trancheState } from "../billing";
 
@@ -90,8 +91,6 @@ export async function answer(input: Input): Promise<Reply> {
     if (no(message) || no(input.message)) return { text: "D’accord, j’annule cette action. Rien n’a été modifié.", suggestions: SUGGEST_MAIN };
   }
 
-  if (/^(bonjour|salut|hello|bonsoir|coucou|salama)\b/.test(t) && t.split(" ").length <= 3) return { text: HELP(input.name), suggestions: SUGGEST_MAIN };
-  if (/^(merci|super|parfait|genial|top|excellent)\b/.test(t) && t.split(" ").length <= 4) return { text: "Avec plaisir ! N’hésitez pas si vous avez besoin d’autre chose.", suggestions: SUGGEST_MAIN };
   if (/\b(aide|help|que sais[- ]tu|que peux[- ]tu|tu sais faire|tes capacites|fonctionnalites|comment (ca )?(marche|fonctionne))\b/.test(t)) return { text: HELP(input.name), suggestions: SUGGEST_MAIN };
 
   // Recherche web (explicite ou question de culture générale)
@@ -100,6 +99,9 @@ export async function answer(input: Input): Promise<Reply> {
 
   const data = await loadAll(supabase);
   const c: A.Ctx = { data, currency: input.currency, today: new Date(), name: input.name };
+
+  const chat = smallTalk(input.message, t, input.name, c) ?? smallTalk(message, t, input.name, c);
+  if (chat) return { ...chat, context: input.context };
 
   if (/\b(export\w*|telecharg\w*|csv|rapport|pdf|imprim\w*)\b/.test(t)) return doExport(t);
   const rec = await doRecurringUpdate(supabase, message, t, c);
@@ -118,17 +120,20 @@ export async function answer(input: Input): Promise<Reply> {
   const upd = await doUpdate(supabase, message, t, c);
   if (upd) return upd;
 
-  return analyse(message, t, c, input.context);
+  return analyse(message, t, c, input.context, input.message);
 }
 
 /* ------------------------------ Analyses ------------------------------ */
 
-function analyse(message: string, t: string, c: A.Ctx, ctx?: AssistantContext): Reply {
+function analyse(message: string, t: string, c: A.Ctx, ctx?: AssistantContext, original = message): Reply {
   const { data } = c;
+  const ctx0 = original;
   const client = bestClient(message, data);
-  const project = bestProject(message, data);
+  // Un projet n’est visé que si son nom apparaît vraiment (« où en sont mes projets » ≠ la fiche d’un projet).
+  const named = bestProject(message, data);
+  const project = named && (norm(message).includes(norm(named.name)) || !/\b(projets|etat|etats|ou en (sont|est)|liste|tous|toutes|avancement des)\b/.test(t)) ? named : undefined;
   const has = (re: RegExp) => re.test(t);
-  const ret = (text: string, intent: string, suggestions?: string[]): Reply => ({ text, context: { intent }, suggestions: suggestions ?? SUGGEST_MAIN });
+  const ret = (text: string, intent: string, suggestions?: string[]): Reply => ({ text: frame(text, intent, c, { project, client, message: ctx0 }), context: { intent }, suggestions: suggestions ?? SUGGEST_MAIN });
 
   let intent: string | null = null;
   if (has(/\b(charges? (recurrentes?|fixes?|mensuelles?|periodiques?)|abonnements?|recurrent\w*|depenses? (fixes?|mensuelles?|recurrentes?)|loyers?)\b/) && !has(/\bfactur/)) intent = "recurring";

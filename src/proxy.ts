@@ -30,7 +30,7 @@ export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
   const isAuthPage = path.startsWith("/login") || path.startsWith("/auth") || path.startsWith("/api/cron");
   // L'API de l'assistant accepte aussi un jeton Bearer (application Android) ; la route le vérifie elle-même.
-  const isBearerApi = path === "/api/assistant" && /^Bearer\s+\S+/i.test(request.headers.get("authorization") ?? "");
+  const isBearerApi = (path === "/api/assistant" || path === "/api/mobile") && /^Bearer\s+\S+/i.test(request.headers.get("authorization") ?? "");
 
   if (!user && !isAuthPage && !isBearerApi) {
     const url = request.nextUrl.clone();
