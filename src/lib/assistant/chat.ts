@@ -132,6 +132,7 @@ function follow(intent: string, c: A.Ctx, o: Opts): string {
 
 export function frame(text: string, intent: string, c: A.Ctx, o: Opts): string {
   const l = lead(intent, c, o);
-  const f = follow(intent, c, o);
+  // L’analyse propose déjà une piste (« Dites … ») : inutile d’en ajouter une seconde.
+  const f = /Dites [«"]/.test(text) ? "" : follow(intent, c, o);
   return (l ? l + "\n\n" : "") + text + f;
 }

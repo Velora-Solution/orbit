@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient as createTokenClient, type SupabaseClient } from "@supabase/supabase-js";
-import { isEntity, EXPENSE_CATEGORIES } from "@/lib/entities";
+import { ENTITIES, isEntity, EXPENSE_CATEGORIES } from "@/lib/entities";
 import { insertRecord, updateRecord } from "@/lib/records";
 import { settingsFromUser } from "@/lib/session";
 import { addPayment, addRefund, cancelInvoice, restoreInvoice, createTrancheInvoice, syncInvoice } from "@/lib/payments";
@@ -54,6 +54,10 @@ async function run(supabase: SupabaseClient, user: { id: string; email?: string 
       if (!isEntity(entity)) return { error: "Entité inconnue" };
       const id = b.id ? str(b.id) : null;
       const values = obj(b.values);
+      // Champs obligatoires (le formulaire du site les vérifie côté navigateur ; ici on les garantit côté serveur).
+      for (const f of ENTITIES[entity].fields) {
+        if (f.required && (f.type === "text" || f.type === "ref" || f.type === "date") && (id ? f.name in values : true) && !str(values[f.name]).trim()) return { error: `Renseignez « ${f.label} ».` };
+      }
       const res = id ? await updateRecord(supabase, entity, id, values) : await insertRecord(supabase, entity, values);
       if (res.error) return { error: res.error.message };
       const row = res.data as { id?: string; category?: string } | null;

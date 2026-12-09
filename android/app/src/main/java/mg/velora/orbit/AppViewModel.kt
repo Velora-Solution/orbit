@@ -134,6 +134,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 val s = fresh()
                 val u = Api.updateUser(s, data = data)
                 val meta = u.optJSONObject("user_metadata") ?: JSONObject()
+                this@AppViewModel.meta = meta
                 val next = s.copy(
                     name = meta.str("full_name").orEmpty().ifBlank { s.email.substringBefore("@") },
                     avatarUrl = meta.str("avatar_url") ?: s.avatarUrl,

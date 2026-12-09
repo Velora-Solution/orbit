@@ -71,12 +71,13 @@ object Alerts {
         return (if (late.isNotEmpty() || lateTasks.isNotEmpty()) "À traiter en priorité" else "À surveiller aujourd'hui") to lines.joinToString("\n")
     }
 
+    @android.annotation.SuppressLint("MissingPermission")
     fun notify(ctx: Context, title: String, text: String, route: String) {
         if (!canNotify(ctx)) return
         createChannel(ctx)
         val open = Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP).putExtra(EXTRA_ROUTE, route)
         val pi = PendingIntent.getActivity(ctx, 1, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        val n = NotificationCompat.Builder(ctx, CHANNEL).setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle(title)
+        val n = NotificationCompat.Builder(ctx, CHANNEL).setSmallIcon(R.drawable.ic_stat_orbit).setContentTitle(title)
             .setContentText(text.lineSequence().first()).setStyle(NotificationCompat.BigTextStyle().bigText(text)).setContentIntent(pi).setAutoCancel(true).build()
         runCatching { NotificationManagerCompat.from(ctx).notify(1001, n) }
     }
