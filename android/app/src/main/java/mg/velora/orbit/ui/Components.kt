@@ -1,0 +1,205 @@
+package mg.velora.orbit.ui
+
+import android.graphics.BitmapFactory
+import android.util.LruCache
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.net.URL
+
+private val imageCache = LruCache<String, ImageBitmap>(48)
+
+@Composable
+fun rememberRemoteImage(url: String): ImageBitmap? {
+    var img by remember(url) { mutableStateOf(imageCache.get(url)) }
+    LaunchedEffect(url) {
+        if (url.isNotBlank() && img == null) {
+            val loaded = withContext(Dispatchers.IO) {
+                runCatching { URL(url).openStream().use { BitmapFactory.decodeStream(it) }?.asImageBitmap() }.getOrNull()
+            }
+            if (loaded != null) { imageCache.put(url, loaded); img = loaded }
+        }
+    }
+    return img
+}
+
+private val AvatarColors = listOf(Color(0xFFFFD9B0), Color(0xFFCFE3FF), Color(0xFFE4D5FF), Color(0xFFFFF3A8), Color(0xFFCDEFD0), Color(0xFFFFC9DF))
+
+fun initialsOf(name: String): String =
+    name.trim().split(" ", "-").filter { it.isNotBlank() }.take(2).joinToString("") { it.first().uppercase() }.ifBlank { "?" }
+
+@Composable
+fun Avatar(name: String, url: String = "", size: Dp = 40.dp, ring: Boolean = false, modifier: Modifier = Modifier) {
+    val img = rememberRemoteImage(url)
+    val base = modifier.size(size).clip(CircleShape).let { if (ring) it.border(2.dp, Color.White, CircleShape) else it }
+    if (img != null) {
+        Image(img, contentDescription = name, contentScale = ContentScale.Crop, modifier = base)
+    } else {
+        Box(base.background(AvatarColors[(name.hashCode().and(0x7fffffff)) % AvatarColors.size]), contentAlignment = Alignment.Center) {
+            Text(initialsOf(name), fontSize = (size.value * 0.36f).sp, fontWeight = FontWeight.Medium, color = Palette.Ink)
+        }
+    }
+}
+
+/** Pile d'avatars qui se chevauchent, avec « +N » comme sur la maquette. */
+@Composable
+fun AvatarStack(names: List<String>, max: Int = 3, size: Dp = 30.dp) {
+    val shown = names.take(max)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        shown.forEachIndexed { i, n -> Avatar(n, size = size, ring = true, modifier = Modifier.offset(x = (-8 * i).dp)) }
+        if (names.size > max) {
+            Box(
+                Modifier.offset(x = (-8 * shown.size).dp).size(size).clip(CircleShape).background(Color(0xFFEDEDF0)).border(2.dp, Color.White, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) { Text("+${names.size - max}", fontSize = 11.sp, color = Palette.Muted) }
+        }
+    }
+}
+
+@Composable
+fun CircleButton(icon: ImageVector, description: String, onClick: () -> Unit, badge: Boolean = false, modifier: Modifier = Modifier) {
+    Box(
+        modifier.size(46.dp).shadow(2.dp, CircleShape, clip = false).clip(CircleShape).background(Color.White)
+            .clickable(role = Role.Button, onClickLabel = description, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = description, tint = Palette.Ink, modifier = Modifier.size(22.dp))
+        if (badge) Box(Modifier.align(Alignment.TopEnd).padding(top = 11.dp, end = 12.dp).size(9.dp).clip(CircleShape).background(Palette.Red).border(1.5.dp, Color.White, CircleShape))
+    }
+}
+
+/** Barre de progression en petits segments (comme « 5 lessons left » de la maquette). */
+@Composable
+fun SegmentedProgress(progress: Float, trailing: String, modifier: Modifier = Modifier, segments: Int = 28) {
+    Row(
+        modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0xFFEFEFF2)).padding(5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            Modifier.weight(1f).height(26.dp).clip(RoundedCornerShape(12.dp)).background(Color.White).padding(horizontal = 4.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            val filled = (progress * segments).toInt()
+            repeat(segments) { i ->
+                Box(
+                    Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(2.dp))
+                        .background(if (i < filled) Palette.Blue.copy(alpha = 0.45f + 0.55f * (i + 1f) / segments) else Color(0xFFE9E9EE)),
+                )
+            }
+        }
+        Text(trailing, fontSize = 13.sp, color = Palette.Ink, maxLines = 1, modifier = Modifier.padding(horizontal = 10.dp))
+    }
+}
+
+@Composable
+fun Ring(progress: Float, modifier: Modifier = Modifier, content: @Composable () -> Unit = {}) {
+    Box(modifier, contentAlignment = Alignment.Center) {
+        Canvas(Modifier.matchParentSizeCompat()) {
+            val w = size.minDimension * 0.14f
+            val inset = w / 2
+            drawCircle(Color.White.copy(alpha = 0.7f), radius = size.minDimension / 2 - inset)
+            drawArc(
+                Palette.Blue, startAngle = -90f, sweepAngle = 360f * progress.coerceIn(0f, 1f), useCenter = false,
+                topLeft = Offset(inset, inset), size = Size(size.width - w, size.height - w), style = Stroke(w, cap = StrokeCap.Round),
+            )
+        }
+        content()
+    }
+}
+
+private fun Modifier.matchParentSizeCompat(): Modifier = this.fillMaxWidth().fillMaxHeight()
+
+@Composable
+fun SectionHeader(title: String, action: String? = null, onAction: () -> Unit = {}) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, fontSize = 20.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, modifier = Modifier.weight(1f))
+        if (action != null) {
+            Row(
+                Modifier.clip(RoundedCornerShape(50)).background(Color(0xFFF0F0F3)).clickable(onClick = onAction).padding(horizontal = 14.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(action, fontSize = 14.sp, color = Palette.Muted)
+            }
+        }
+    }
+}
+
+@Composable
+fun WhiteCard(modifier: Modifier = Modifier, radius: Dp = 28.dp, content: @Composable () -> Unit) {
+    Box(modifier.fillMaxWidth().shadow(1.dp, RoundedCornerShape(radius), clip = false).clip(RoundedCornerShape(radius)).background(Color.White)) { content() }
+}
+
+@Composable
+fun GradientCard(brush: Brush, modifier: Modifier = Modifier, radius: Dp = 24.dp, onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
+    val base = modifier.clip(RoundedCornerShape(radius)).background(brush)
+    Box(if (onClick != null) base.clickable(onClick = onClick) else base) { content() }
+}
+
+@Composable
+fun EmptyNote(text: String) {
+    Text(text, color = Palette.Muted, fontSize = 14.sp, maxLines = 4, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth().padding(vertical = 18.dp, horizontal = 8.dp))
+}
+
+@Composable
+fun VSpace(h: Dp) = Spacer(Modifier.height(h))
+
+@Composable
+fun HSpace(w: Dp) = Spacer(Modifier.width(w))
+
+/** Marges de la barre d'état et de la barre de navigation du système (affichage bord à bord). */
+@Composable
+fun Modifier.androidSystemPadding(): Modifier = this.then(Modifier.windowInsetsPadding(WindowInsets.systemBars))
+
+/** Remonte le contenu quand le clavier est affiché. */
+@Composable
+fun Modifier.imeScrollPadding(): Modifier = this.then(Modifier.imePadding())

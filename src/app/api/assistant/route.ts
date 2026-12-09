@@ -1,12 +1,20 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { createClient as createTokenClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { answer, type AssistantContext, type Pending } from "@/lib/assistant/engine";
 
 export const maxDuration = 60;
 
 export async function POST(req: NextRequest) {
-  const supabase = await createClient();
-  const { data: auth } = await supabase.auth.getUser();
+  // Application Android : jeton Bearer au lieu du cookie de session.
+  const bearer = req.headers.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
+  const supabase = bearer
+    ? createTokenClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
+        global: { headers: { Authorization: `Bearer ${bearer}` } },
+        auth: { persistSession: false, autoRefreshToken: false },
+      })
+    : await createClient();
+  const { data: auth } = await supabase.auth.getUser(bearer);
   if (!auth.user) return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
 
   const body = (await req.json().catch(() => ({}))) as { message?: string; pending?: Pending | null; context?: AssistantContext };
