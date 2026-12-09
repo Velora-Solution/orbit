@@ -1,10 +1,15 @@
 package mg.velora.orbit.ui
 
+import android.content.Context
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -12,39 +17,48 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
+/** Palette claire et sombre ; le thème sombre reprend les couleurs du site. */
 object Palette {
-    val Bg = Color(0xFFF4F4F6)
-    val Card = Color(0xFFFFFFFF)
-    val Ink = Color(0xFF0A0A0B)
-    val Muted = Color(0xFF8A8A92)
-    val Line = Color(0x14000000)
-    val Blue = Color(0xFF1F6BFF)
-    val BlueSoft = Color(0xFFBFD9FF)
-    val Green = Color(0xFF2E7D32)
-    val Pink = Color(0xFFD63DB8)
-    val Red = Color(0xFFE5484D)
+    /** "system", "light" ou "dark" — enregistré sur l'appareil. */
+    var mode by mutableStateOf("system")
+    var dark by mutableStateOf(false)
 
-    val Today = Brush.verticalGradient(listOf(Color(0xFFC6F7A6), Color(0xFFB8F28F)))
-    val Assistant = Brush.verticalGradient(listOf(Color(0xFFFDE4F6), Color(0xFFFBEFFF)))
-    val Finance = Brush.verticalGradient(listOf(Color(0xFFA9CCFF), Color(0xFFDDEBFF)))
-    val Hero = Brush.linearGradient(listOf(Color(0xFFFFC9DF), Color(0xFFB9D4FF)))
+    fun load(ctx: Context) { mode = ctx.getSharedPreferences("orbit_prefs", Context.MODE_PRIVATE).getString("theme", "system") ?: "system" }
+    fun setMode(ctx: Context, m: String) { mode = m; ctx.getSharedPreferences("orbit_prefs", Context.MODE_PRIVATE).edit().putString("theme", m).apply() }
 
-    // Cartes du calendrier : fond dégradé + couleur d'accent
-    val TaskCard = Brush.horizontalGradient(listOf(Color(0xFFFFF0FA), Color(0xFFFFFFFF)))
-    val InvoiceCard = Brush.horizontalGradient(listOf(Color(0xFFDDEBFF), Color(0xFFF2F7FF)))
-    val DeliveryCard = Brush.horizontalGradient(listOf(Color(0xFFE9FBD9), Color(0xFFFAFFF4)))
-    val TaskAccent = Color(0xFFD63DB8)
-    val InvoiceAccent = Color(0xFF1F6BFF)
-    val DeliveryAccent = Color(0xFF4CAF50)
+    private fun c(light: Long, dk: Long) = Color(if (dark) dk else light)
+
+    val Bg get() = c(0xFFF4F4F6, 0xFF0A0A0B)
+    val Card get() = c(0xFFFFFFFF, 0xFF131315)
+    val Soft get() = c(0xFFF7F7F9, 0xFF1C1C1F)
+    val Soft2 get() = c(0xFFEDEDF1, 0xFF28282C)
+    val Ink get() = c(0xFF0A0A0B, 0xFFF4F4F5)
+    val OnInk get() = c(0xFFFFFFFF, 0xFF0A0A0B)
+    val Muted get() = c(0xFF8A8A92, 0xFF8D8D93)
+    val Line get() = c(0x14000000, 0x14FFFFFF)
+    val Bar get() = c(0xF2F1F1F4, 0xF21C1C1F)
+    val Blue get() = c(0xFF1F6BFF, 0xFF5C9BFF)
+    val BlueSoft get() = c(0xFFBFD9FF, 0xFF2A4A80)
+    val Green get() = c(0xFF2E7D32, 0xFF3ECF8E)
+    val Pink get() = c(0xFFD63DB8, 0xFFE35BC7)
+    val Red get() = c(0xFFE5484D, 0xFFFF5A5F)
+    val Orange get() = c(0xFFD97706, 0xFFFF8A2A)
+
+    val Today get() = if (dark) Brush.verticalGradient(listOf(Color(0xFF24400F), Color(0xFF1B3010))) else Brush.verticalGradient(listOf(Color(0xFFC6F7A6), Color(0xFFB8F28F)))
+    val Assistant get() = if (dark) Brush.verticalGradient(listOf(Color(0xFF3A2236), Color(0xFF2B1D33))) else Brush.verticalGradient(listOf(Color(0xFFFDE4F6), Color(0xFFFBEFFF)))
+    val Finance get() = if (dark) Brush.verticalGradient(listOf(Color(0xFF1B3A6B), Color(0xFF16284A))) else Brush.verticalGradient(listOf(Color(0xFFA9CCFF), Color(0xFFDDEBFF)))
+    val Hero get() = if (dark) Brush.linearGradient(listOf(Color(0xFF3B1F33), Color(0xFF1B2A4A))) else Brush.linearGradient(listOf(Color(0xFFFFC9DF), Color(0xFFB9D4FF)))
+    val TodayInk get() = c(0xFF1E4D0B, 0xFFC6F7A6)
+    val FinanceInk get() = c(0xFF123FBF, 0xFFA9CCFF)
+    val WidgetInner get() = if (dark) Color(0x52000000) else Color(0xEBFFFFFF)
+
+    val TaskCard get() = if (dark) Brush.horizontalGradient(listOf(Color(0xFF30202D), Color(0xFF181519))) else Brush.horizontalGradient(listOf(Color(0xFFFFF0FA), Color(0xFFFFFFFF)))
+    val InvoiceCard get() = if (dark) Brush.horizontalGradient(listOf(Color(0xFF1C2D4A), Color(0xFF15181F))) else Brush.horizontalGradient(listOf(Color(0xFFDDEBFF), Color(0xFFF2F7FF)))
+    val DeliveryCard get() = if (dark) Brush.horizontalGradient(listOf(Color(0xFF1F3319), Color(0xFF151A14))) else Brush.horizontalGradient(listOf(Color(0xFFE9FBD9), Color(0xFFFAFFF4)))
+    val TaskAccent get() = Pink
+    val InvoiceAccent get() = Blue
+    val DeliveryAccent get() = c(0xFF4CAF50, 0xFF3ECF8E)
 }
-
-private val Scheme = lightColorScheme(
-    primary = Palette.Ink,
-    onPrimary = Color.White,
-    background = Palette.Bg,
-    surface = Palette.Card,
-    onSurface = Palette.Ink,
-)
 
 private val Type = Typography(
     headlineMedium = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Medium, fontSize = 28.sp, letterSpacing = (-0.5).sp),
@@ -58,7 +72,10 @@ private val Type = Typography(
 
 @Composable
 fun OrbitTheme(content: @Composable () -> Unit) {
-    // L'interface suit la maquette : thème clair, quel que soit le réglage du système.
-    @Suppress("UNUSED_VARIABLE") val dark = isSystemInDarkTheme()
-    MaterialTheme(colorScheme = Scheme, typography = Type, content = content)
+    val system = isSystemInDarkTheme()
+    val dark = when (Palette.mode) { "dark" -> true; "light" -> false; else -> system }
+    Palette.dark = dark
+    val scheme = if (dark) darkColorScheme(primary = Palette.Ink, onPrimary = Palette.OnInk, background = Palette.Bg, surface = Palette.Card, onSurface = Palette.Ink, surfaceVariant = Palette.Soft, onSurfaceVariant = Palette.Muted, surfaceContainerHigh = Palette.Card, surfaceContainerHighest = Palette.Soft, surfaceContainer = Palette.Card, surfaceContainerLow = Palette.Card, outline = Palette.Muted)
+    else lightColorScheme(primary = Palette.Ink, onPrimary = Palette.OnInk, background = Palette.Bg, surface = Palette.Card, onSurface = Palette.Ink, surfaceVariant = Palette.Soft, onSurfaceVariant = Palette.Muted, surfaceContainerHigh = Palette.Card, surfaceContainerHighest = Palette.Soft, surfaceContainer = Palette.Card, surfaceContainerLow = Palette.Card, outline = Palette.Muted)
+    MaterialTheme(colorScheme = scheme, typography = Type, content = content)
 }

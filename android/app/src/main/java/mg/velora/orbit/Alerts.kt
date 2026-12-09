@@ -26,6 +26,8 @@ import mg.velora.orbit.data.money
 import java.time.LocalDate
 import java.util.concurrent.TimeUnit
 
+data class AlertItem(val group: Int, val title: String, val detail: String, val route: String, val kind: String, val date: LocalDate)
+
 /** Alertes sur le téléphone : factures en retard ou à échéance, tâches à faire. Vérifiées toutes les 6 heures. */
 object Alerts {
     const val CHANNEL = "orbit_alerts"
@@ -69,6 +71,28 @@ object Alerts {
         if (dueToday.isNotEmpty()) lines += "${dueToday.size} tâche(s) à terminer aujourd'hui"
         if (lines.isEmpty()) return null
         return (if (late.isNotEmpty() || lateTasks.isNotEmpty()) "À traiter en priorité" else "À surveiller aujourd'hui") to lines.joinToString("\n")
+    }
+
+    /** Liste détaillée pour le centre de notifications. group : 0 en retard, 1 aujourd'hui, 2 cette semaine, 3 à venir. */
+    fun items(s: Snapshot, currency: String): List<AlertItem> {
+        val today = LocalDate.now()
+        fun fmt(d: LocalDate) = "%02d/%02d".format(d.dayOfMonth, d.monthValue)
+        fun grp(d: LocalDate) = when { d.isBefore(today) -> 0; d == today -> 1; !d.isAfter(today.plusDays(7)) -> 2; else -> 3 }
+        val out = mutableListOf<AlertItem>()
+        s.invoices.filter { s.isOpen(it) && s.remaining(it) > 0.005 && it.due != null && !it.due.isAfter(today.plusDays(14)) }.forEach {
+            val d = it.due!!
+            out += AlertItem(grp(d), if (d.isBefore(today)) "Facture ${it.number} en retard" else "Facture ${it.number} à échéance",
+                "${s.clientName(it.clientId)} · reste ${money(s.remaining(it), currency)} · échéance ${fmt(d)}", "billing:invoices", "invoice", d)
+        }
+        s.tasks.filter { it.status != "done" && it.due != null && !it.due.isAfter(today.plusDays(14)) }.forEach {
+            val d = it.due!!
+            out += AlertItem(grp(d), if (d.isBefore(today)) "Tâche en retard" else "Tâche à faire", "${it.title} · ${fmt(d)}", if (it.projectId != null) "project:" + it.projectId else "projects", "task", d)
+        }
+        s.contracts.filter { it.delivery != null && it.status !in setOf("completed", "cancelled") && !it.delivery.isAfter(today.plusDays(14)) }.forEach {
+            val d = it.delivery!!
+            out += AlertItem(grp(d), if (d.isBefore(today)) "Livraison dépassée" else "Livraison prévue", "${it.title} · ${fmt(d)}", "documents:contracts", "delivery", d)
+        }
+        return out.sortedWith(compareBy({ it.group }, { it.date }))
     }
 
     @android.annotation.SuppressLint("MissingPermission")

@@ -81,7 +81,7 @@ fun initialsOf(name: String): String =
 @Composable
 fun Avatar(name: String, url: String = "", size: Dp = 40.dp, ring: Boolean = false, modifier: Modifier = Modifier) {
     val img = rememberRemoteImage(url)
-    val base = modifier.size(size).clip(CircleShape).let { if (ring) it.border(2.dp, Color.White, CircleShape) else it }
+    val base = modifier.size(size).clip(CircleShape).let { if (ring) it.border(2.dp, Palette.Card, CircleShape) else it }
     if (img != null) {
         Image(img, contentDescription = name, contentScale = ContentScale.Crop, modifier = base)
     } else {
@@ -99,7 +99,7 @@ fun AvatarStack(names: List<String>, max: Int = 3, size: Dp = 30.dp) {
         shown.forEachIndexed { i, n -> Avatar(n, size = size, ring = true, modifier = Modifier.offset(x = (-8 * i).dp)) }
         if (names.size > max) {
             Box(
-                Modifier.offset(x = (-8 * shown.size).dp).size(size).clip(CircleShape).background(Color(0xFFEDEDF0)).border(2.dp, Color.White, CircleShape),
+                Modifier.offset(x = (-8 * shown.size).dp).size(size).clip(CircleShape).background(Palette.Soft2).border(2.dp, Palette.Card, CircleShape),
                 contentAlignment = Alignment.Center,
             ) { Text("+${names.size - max}", fontSize = 11.sp, color = Palette.Muted) }
         }
@@ -109,12 +109,12 @@ fun AvatarStack(names: List<String>, max: Int = 3, size: Dp = 30.dp) {
 @Composable
 fun CircleButton(icon: ImageVector, description: String, onClick: () -> Unit, badge: Boolean = false, modifier: Modifier = Modifier) {
     Box(
-        modifier.size(46.dp).shadow(2.dp, CircleShape, clip = false).clip(CircleShape).background(Color.White)
+        modifier.size(46.dp).shadow(2.dp, CircleShape, clip = false).clip(CircleShape).background(Palette.Card)
             .clickable(role = Role.Button, onClickLabel = description, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription = description, tint = Palette.Ink, modifier = Modifier.size(22.dp))
-        if (badge) Box(Modifier.align(Alignment.TopEnd).padding(top = 11.dp, end = 12.dp).size(9.dp).clip(CircleShape).background(Palette.Red).border(1.5.dp, Color.White, CircleShape))
+        if (badge) Box(Modifier.align(Alignment.TopEnd).padding(top = 11.dp, end = 12.dp).size(9.dp).clip(CircleShape).background(Palette.Red).border(1.5.dp, Palette.Card, CircleShape))
     }
 }
 
@@ -122,18 +122,18 @@ fun CircleButton(icon: ImageVector, description: String, onClick: () -> Unit, ba
 @Composable
 fun SegmentedProgress(progress: Float, trailing: String, modifier: Modifier = Modifier, segments: Int = 28) {
     Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color(0xFFEFEFF2)).padding(5.dp),
+        modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.Soft2).padding(5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
-            Modifier.weight(1f).height(26.dp).clip(RoundedCornerShape(12.dp)).background(Color.White).padding(horizontal = 4.dp, vertical = 4.dp),
+            Modifier.weight(1f).height(26.dp).clip(RoundedCornerShape(12.dp)).background(Palette.Card).padding(horizontal = 4.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             val filled = (progress * segments).toInt()
             repeat(segments) { i ->
                 Box(
                     Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(2.dp))
-                        .background(if (i < filled) Palette.Blue.copy(alpha = 0.45f + 0.55f * (i + 1f) / segments) else Color(0xFFE9E9EE)),
+                        .background(if (i < filled) Palette.Blue.copy(alpha = 0.45f + 0.55f * (i + 1f) / segments) else Palette.Soft2),
                 )
             }
         }
@@ -147,7 +147,7 @@ fun Ring(progress: Float, modifier: Modifier = Modifier, content: @Composable ()
         Canvas(Modifier.matchParentSizeCompat()) {
             val w = size.minDimension * 0.14f
             val inset = w / 2
-            drawCircle(Color.White.copy(alpha = 0.7f), radius = size.minDimension / 2 - inset)
+            drawCircle(Palette.Card.copy(alpha = 0.7f), radius = size.minDimension / 2 - inset)
             drawArc(
                 Palette.Blue, startAngle = -90f, sweepAngle = 360f * progress.coerceIn(0f, 1f), useCenter = false,
                 topLeft = Offset(inset, inset), size = Size(size.width - w, size.height - w), style = Stroke(w, cap = StrokeCap.Round),
@@ -165,7 +165,7 @@ fun SectionHeader(title: String, action: String? = null, onAction: () -> Unit = 
         Text(title, fontSize = 20.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, modifier = Modifier.weight(1f))
         if (action != null) {
             Row(
-                Modifier.clip(RoundedCornerShape(50)).background(Color(0xFFF0F0F3)).clickable(onClick = onAction).padding(horizontal = 14.dp, vertical = 8.dp),
+                Modifier.clip(RoundedCornerShape(50)).background(Palette.Soft).clickable(onClick = onAction).padding(horizontal = 14.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(action, fontSize = 14.sp, color = Palette.Muted)
@@ -176,7 +176,7 @@ fun SectionHeader(title: String, action: String? = null, onAction: () -> Unit = 
 
 @Composable
 fun WhiteCard(modifier: Modifier = Modifier, radius: Dp = 28.dp, content: @Composable () -> Unit) {
-    Box(modifier.fillMaxWidth().shadow(1.dp, RoundedCornerShape(radius), clip = false).clip(RoundedCornerShape(radius)).background(Color.White)) { content() }
+    Box(modifier.fillMaxWidth().shadow(1.dp, RoundedCornerShape(radius), clip = false).clip(RoundedCornerShape(radius)).background(Palette.Card)) { content() }
 }
 
 @Composable

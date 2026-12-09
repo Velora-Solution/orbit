@@ -138,7 +138,7 @@ fun LoginScreen(vm: AppViewModel) {
                         Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(50)).background(if (canSubmit) Palette.Ink else Palette.Ink.copy(alpha = 0.35f))
                             .clickable(enabled = canSubmit) { vm.login(email, password) },
                         contentAlignment = Alignment.Center,
-                    ) { Text(if (vm.busy) "Connexion…" else "Se connecter", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium) }
+                    ) { Text(if (vm.busy) "Connexion…" else "Se connecter", color = Palette.OnInk, fontSize = 16.sp, fontWeight = FontWeight.Medium) }
                 }
             }
             VSpace(14.dp)
@@ -156,7 +156,7 @@ private fun Field(
     Column {
         Text(label, fontSize = 12.sp, color = Palette.Muted, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
         Row(
-            Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(16.dp)).background(Color(0xFFF3F3F6)).padding(horizontal = 16.dp),
+            Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(16.dp)).background(Palette.Soft).padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             BasicTextField(
@@ -220,7 +220,7 @@ fun HomeScreen(vm: AppViewModel, snap: Snapshot, nav: Nav, header: @Composable (
                     SectionHeader("À encaisser", "Tout voir ›") { nav.go("billing:invoices") }
                     open.take(4).forEach { inv ->
                         val late = inv.due != null && inv.due.isBefore(today)
-                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color(0xFFF7F7F9)).clickable { nav.go("billing:invoices") }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Palette.Soft).clickable { nav.go("billing:invoices") }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(inv.number, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Palette.Ink)
                                 Text(snap.clientName(inv.clientId) + (inv.due?.let { " · " + it.shortLabel() } ?: ""), fontSize = 13.sp, color = if (late) Palette.Red else Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -239,18 +239,18 @@ private fun TodayWidget(today: LocalDate, upcoming: List<Event>, nav: Nav) {
     GradientCard(Palette.Today, Modifier.fillMaxWidth(), radius = 26.dp, onClick = { nav.go("calendar") }) {
         Row(Modifier.padding(14.dp).height(170.dp)) {
             Column(Modifier.width(112.dp).fillMaxHeight(), verticalArrangement = Arrangement.SpaceBetween) {
-                Text(today.shortLabel().replaceFirstChar { it.uppercase() }, fontSize = 30.sp, fontWeight = FontWeight.Medium, color = Color(0xFF1E4D0B), lineHeight = 32.sp)
-                Text(today.weekdayLong(), fontSize = 14.sp, color = Color(0xFF1E4D0B).copy(alpha = 0.55f))
+                Text(today.shortLabel().replaceFirstChar { it.uppercase() }, fontSize = 30.sp, fontWeight = FontWeight.Medium, color = Palette.TodayInk, lineHeight = 32.sp)
+                Text(today.weekdayLong(), fontSize = 14.sp, color = Palette.TodayInk.copy(alpha = 0.55f))
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (upcoming.isEmpty()) {
-                    Box(Modifier.fillMaxSize().clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.7f)).padding(14.dp), contentAlignment = Alignment.CenterStart) {
+                    Box(Modifier.fillMaxSize().clip(RoundedCornerShape(16.dp)).background(Palette.Card.copy(alpha = 0.7f)).padding(14.dp), contentAlignment = Alignment.CenterStart) {
                         Text("Rien de prévu pour le moment.", fontSize = 14.sp, color = Palette.Muted)
                     }
                 }
                 upcoming.take(2).forEach { e ->
                     val accent = e.kind.accent()
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.92f)).clickable { nav.go(e.route) }.padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.WidgetInner).clickable { nav.go(e.route) }.padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.width(3.dp).height(34.dp).clip(RoundedCornerShape(2.dp)).background(accent))
                         Column(Modifier.padding(start = 10.dp)) {
                             Text(e.title, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -274,7 +274,7 @@ private fun AssistantWidget(modifier: Modifier, onChat: () -> Unit) {
             }
             Text("Parlons maintenant !", fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, textAlign = TextAlign.Center)
             Box(Modifier.clip(RoundedCornerShape(50)).background(Color(0xFF222224)).padding(horizontal = 22.dp, vertical = 11.dp)) {
-                Text("Démarrer", color = Color.White, fontSize = 15.sp)
+                Text("Démarrer", color = Palette.OnInk, fontSize = 15.sp)
             }
         }
     }
@@ -288,16 +288,16 @@ private fun FinanceWidget(modifier: Modifier, snap: Snapshot, currency: String, 
     GradientCard(Palette.Finance, modifier, radius = 26.dp, onClick = onClick) {
         Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.SpaceBetween) {
             Column {
-                Text(moneyShort(got, currency), fontSize = 28.sp, fontWeight = FontWeight.Medium, color = Color(0xFF123FBF), lineHeight = 30.sp, maxLines = 1)
-                Text("Encaissé ce mois", fontSize = 14.sp, color = Color(0xFF123FBF).copy(alpha = 0.55f))
+                Text(moneyShort(got, currency), fontSize = 28.sp, fontWeight = FontWeight.Medium, color = Palette.FinanceInk, lineHeight = 30.sp, maxLines = 1)
+                Text("Encaissé ce mois", fontSize = 14.sp, color = Palette.FinanceInk.copy(alpha = 0.55f))
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.Bottom) {
                 Column(Modifier.weight(1f)) {
-                    Text("Reste ${moneyShort(due, currency)}", fontSize = 12.sp, color = Color(0xFF123FBF).copy(alpha = 0.6f))
+                    Text("Reste ${moneyShort(due, currency)}", fontSize = 12.sp, color = Palette.FinanceInk.copy(alpha = 0.6f))
                 }
                 Ring(ratio, Modifier.size(66.dp)) {
                     Box(Modifier.size(34.dp).clip(CircleShape).background(Palette.Blue), contentAlignment = Alignment.Center) {
-                        Text("${(ratio * 100).toInt()}%", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                        Text("${(ratio * 100).toInt()}%", color = Palette.OnInk, fontSize = 11.sp, fontWeight = FontWeight.Medium)
                     }
                 }
             }
@@ -323,7 +323,7 @@ fun ProjectCard(snap: Snapshot, p: Project, index: Int, onClick: () -> Unit) {
     val progress = snap.progress(p)
     val invoices = snap.invoices.count { it.projectId == p.id }
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Color(0xFFF7F7F9)).clickable(onClickLabel = "Ouvrir " + p.name, onClick = onClick).padding(14.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Palette.Soft).clickable(onClickLabel = "Ouvrir " + p.name, onClick = onClick).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.Top) {
@@ -340,7 +340,7 @@ fun ProjectCard(snap: Snapshot, p: Project, index: Int, onClick: () -> Unit) {
                 contentAlignment = Alignment.Center,
             ) {
                 Box(Modifier.size(56.dp).clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.28f)).border(1.dp, Color.White.copy(alpha = 0.6f), RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.FolderOpen, null, tint = Color.White, modifier = Modifier.size(30.dp))
+                    Icon(Icons.Rounded.FolderOpen, null, tint = Palette.OnInk, modifier = Modifier.size(30.dp))
                 }
             }
         }
@@ -363,7 +363,7 @@ fun CalendarScreen(snap: Snapshot, currency: String, nav: Nav, header: @Composab
     LaunchedEffect(selected) { listState.animateScrollToItem((sel.dayOfMonth - 3).coerceAtLeast(0)) }
 
     Column(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxWidth().shadow(1.dp, RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp)).clip(RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp)).background(Color.White).padding(bottom = 16.dp)) {
+        Column(Modifier.fillMaxWidth().shadow(1.dp, RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp)).clip(RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp)).background(Palette.Card).padding(bottom = 16.dp)) {
             header(
                 month.label() + if (month.year != today.year) " ${month.year}" else "",
                 { selected = month.minusMonths(1).let { if (it == YearMonth.from(today)) today else it.atDay(1) }.toString() },
@@ -375,12 +375,12 @@ fun CalendarScreen(snap: Snapshot, currency: String, nav: Nav, header: @Composab
                     val has = byDay.containsKey(d)
                     Column(
                         Modifier.width(56.dp).height(100.dp).clip(RoundedCornerShape(30.dp))
-                            .background(if (isSel) Palette.Ink else Color(0xFFF4F4F6)).clickable { selected = d.toString() },
+                            .background(if (isSel) Palette.Ink else Palette.Soft).clickable { selected = d.toString() },
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
                     ) {
-                        Text("${d.dayOfMonth}", fontSize = 24.sp, fontWeight = FontWeight.Medium, color = if (isSel) Color.White else Palette.Ink)
-                        Text(d.weekdayShort(), fontSize = 13.sp, color = if (isSel) Color.White.copy(alpha = 0.8f) else Palette.Muted)
-                        Box(Modifier.padding(top = 6.dp).size(5.dp).clip(CircleShape).background(if (has) (if (isSel) Color.White else Palette.Blue) else Color.Transparent))
+                        Text("${d.dayOfMonth}", fontSize = 24.sp, fontWeight = FontWeight.Medium, color = if (isSel) Palette.OnInk else Palette.Ink)
+                        Text(d.weekdayShort(), fontSize = 13.sp, color = if (isSel) Palette.OnInk.copy(alpha = 0.8f) else Palette.Muted)
+                        Box(Modifier.padding(top = 6.dp).size(5.dp).clip(CircleShape).background(if (has) (if (isSel) Palette.OnInk else Palette.Blue) else Color.Transparent))
                     }
                 }
             }
@@ -428,7 +428,7 @@ private fun EventCard(e: Event, currency: String, today: LocalDate, onClick: () 
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) { AvatarStack(e.people.distinct().filter { it != "—" }, size = 28.dp) }
                 Box(Modifier.width(54.dp).height(32.dp).clip(RoundedCornerShape(50)).background(e.kind.accent()), contentAlignment = Alignment.Center) {
-                    Icon(e.kind.icon(), e.kind.label, tint = Color.White, modifier = Modifier.size(18.dp))
+                    Icon(e.kind.icon(), e.kind.label, tint = Palette.OnInk, modifier = Modifier.size(18.dp))
                 }
             }
         }
@@ -452,7 +452,7 @@ fun ProjectsScreen(vm: AppViewModel, snap: Snapshot, nav: Nav, onNew: () -> Unit
         item { header() }
         item { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { AddButton("Nouveau projet", onNew) } }
         item {
-            Row(Modifier.fillMaxWidth().height(50.dp).clip(RoundedCornerShape(50)).background(Color.White).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().height(50.dp).clip(RoundedCornerShape(50)).background(Palette.Card).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.Search, null, tint = Palette.Muted, modifier = Modifier.size(20.dp))
                 BasicTextField(
                     value = query, onValueChange = { query = it }, singleLine = true,
@@ -465,7 +465,7 @@ fun ProjectsScreen(vm: AppViewModel, snap: Snapshot, nav: Nav, onNew: () -> Unit
         item {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 filters.forEachIndexed { i, l ->
-                    Text(l, fontSize = 14.sp, color = if (filter == i) Color.White else Palette.Muted, modifier = Modifier.clip(RoundedCornerShape(50)).background(if (filter == i) Palette.Ink else Color.White).clickable { filter = i }.padding(horizontal = 18.dp, vertical = 10.dp))
+                    Text(l, fontSize = 14.sp, color = if (filter == i) Palette.OnInk else Palette.Muted, modifier = Modifier.clip(RoundedCornerShape(50)).background(if (filter == i) Palette.Ink else Palette.Card).clickable { filter = i }.padding(horizontal = 18.dp, vertical = 10.dp))
                 }
             }
         }
@@ -497,13 +497,13 @@ fun ChatScreen(vm: AppViewModel, nav: Nav, header: @Composable () -> Unit) {
         if (vm.suggestions.isNotEmpty() && !vm.thinking) {
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 vm.suggestions.forEach { s ->
-                    Text(s, fontSize = 14.sp, color = Palette.Ink, maxLines = 1, modifier = Modifier.clip(RoundedCornerShape(50)).background(Color.White).clickable { vm.ask(s) }.padding(horizontal = 16.dp, vertical = 10.dp))
+                    Text(s, fontSize = 14.sp, color = Palette.Ink, maxLines = 1, modifier = Modifier.clip(RoundedCornerShape(50)).background(Palette.Card).clickable { vm.ask(s) }.padding(horizontal = 16.dp, vertical = 10.dp))
                 }
             }
         }
         val imeOpen = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = if (imeOpen) 10.dp else 110.dp), verticalAlignment = Alignment.CenterVertically) {
-            Row(Modifier.weight(1f).heightIn52().clip(RoundedCornerShape(50)).background(Color.White).padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(1f).heightIn52().clip(RoundedCornerShape(50)).background(Palette.Card).padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
                 BasicTextField(
                     value = text, onValueChange = { text = it }, maxLines = 3,
                     textStyle = TextStyle(fontSize = 16.sp, color = Palette.Ink), cursorBrush = SolidColor(Palette.Ink),
@@ -517,7 +517,7 @@ fun ChatScreen(vm: AppViewModel, nav: Nav, header: @Composable () -> Unit) {
                 Modifier.padding(start = 10.dp).size(50.dp).clip(CircleShape).background(if (text.isBlank() || vm.thinking) Palette.Ink.copy(alpha = 0.3f) else Palette.Ink)
                     .clickable(enabled = text.isNotBlank() && !vm.thinking) { vm.ask(text); text = "" },
                 contentAlignment = Alignment.Center,
-            ) { Icon(Icons.AutoMirrored.Rounded.Send, "Envoyer", tint = Color.White, modifier = Modifier.size(22.dp)) }
+            ) { Icon(Icons.AutoMirrored.Rounded.Send, "Envoyer", tint = Palette.OnInk, modifier = Modifier.size(22.dp)) }
         }
     }
 }
@@ -530,9 +530,9 @@ private fun Bubble(fromUser: Boolean, text: String, nav: Nav) {
         Box(
             Modifier.fillMaxWidth(if (fromUser) 0.86f else 0.96f).wrapAlign(fromUser)
                 .clip(RoundedCornerShape(22.dp, 22.dp, if (fromUser) 6.dp else 22.dp, if (fromUser) 22.dp else 6.dp))
-                .background(if (fromUser) Palette.Ink else Color.White).padding(horizontal = 16.dp, vertical = 12.dp),
+                .background(if (fromUser) Palette.Ink else Palette.Card).padding(horizontal = 16.dp, vertical = 12.dp),
         ) {
-            if (fromUser) Text(text, fontSize = 15.sp, lineHeight = 21.sp, color = Color.White) else MarkdownText(text, Palette.Ink) { nav.open(it) }
+            if (fromUser) Text(text, fontSize = 15.sp, lineHeight = 21.sp, color = Palette.OnInk) else MarkdownText(text, Palette.Ink) { nav.open(it) }
         }
     }
 }
@@ -552,13 +552,13 @@ private fun markdown(s: String): AnnotatedString = buildAnnotatedString {
 fun BottomBar(items: List<Pair<ImageVector, String>>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     Row(
         modifier.shadow(10.dp, RoundedCornerShape(50), ambientColor = Color(0x22000000), spotColor = Color(0x22000000)).clip(RoundedCornerShape(50))
-            .background(Color(0xF2F1F1F4)).padding(6.dp),
+            .background(Palette.Bar).padding(6.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         items.forEachIndexed { i, (icon, label) ->
             val on = i == selected
             Box(
-                Modifier.width(62.dp).height(54.dp).clip(RoundedCornerShape(50)).background(if (on) Color.White else Color.Transparent).let { if (on) it.shadow(0.dp) else it }
+                Modifier.width(62.dp).height(54.dp).clip(RoundedCornerShape(50)).background(if (on) Palette.Card else Color.Transparent).let { if (on) it.shadow(0.dp) else it }
                     .clickable(onClickLabel = label) { onSelect(i) },
                 contentAlignment = Alignment.Center,
             ) { Icon(icon, label, tint = if (on) Palette.Ink else Palette.Muted, modifier = Modifier.size(25.dp)) }

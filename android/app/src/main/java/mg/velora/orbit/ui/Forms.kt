@@ -82,7 +82,7 @@ fun FullDialog(title: String, onClose: () -> Unit, footer: @Composable () -> Uni
                 content()
                 VSpace(16.dp)
             }
-            Box(Modifier.fillMaxWidth().background(Color.White).padding(16.dp)) { footer() }
+            Box(Modifier.fillMaxWidth().background(Palette.Card).padding(16.dp)) { footer() }
         }
     }
 }
@@ -93,13 +93,13 @@ fun PrimaryButton(text: String, enabled: Boolean = true, danger: Boolean = false
     Box(
         modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(50)).background(if (enabled) bg else bg.copy(alpha = 0.35f)).clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { Text(text, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium) }
+    ) { Text(text, color = Palette.OnInk, fontSize = 16.sp, fontWeight = FontWeight.Medium) }
 }
 
 @Composable
 fun SoftButton(text: String, modifier: Modifier = Modifier, danger: Boolean = false, onClick: () -> Unit) {
     Box(
-        modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(50)).background(if (danger) Palette.Red.copy(alpha = 0.1f) else Color(0xFFEDEDF1)).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 9.dp),
+        modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(50)).background(if (danger) Palette.Red.copy(alpha = 0.1f) else Palette.Soft2).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 9.dp),
         contentAlignment = Alignment.Center,
     ) { Text(text, fontSize = 14.sp, color = if (danger) Palette.Red else Palette.Ink, fontWeight = FontWeight.Medium) }
 }
@@ -113,7 +113,7 @@ fun statusColor(s: String?): Color = when (s) {
     "paid", "done", "completed", "signed", "accepted" -> Palette.Green
     "cancelled", "rejected" -> Palette.Red
     "partial", "doing", "sent", "pending", "active" -> Palette.Blue
-    "unpaid" -> Color(0xFFD97706)
+    "unpaid" -> Palette.Orange
     else -> Palette.Muted
 }
 
@@ -121,7 +121,7 @@ fun statusColor(s: String?): Color = when (s) {
 fun OField(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, keyboard: KeyboardType = KeyboardType.Text, multiline: Boolean = false, hint: String? = null) {
     Column(modifier) {
         Text(label, fontSize = 12.sp, color = Palette.Muted, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
-        Box(Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(16.dp)).background(Color.White).padding(horizontal = 16.dp, vertical = 14.dp), contentAlignment = Alignment.CenterStart) {
+        Box(Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(16.dp)).background(Palette.Card).padding(horizontal = 16.dp, vertical = 14.dp), contentAlignment = Alignment.CenterStart) {
             BasicTextField(
                 value = value, onValueChange = onChange, singleLine = !multiline, minLines = if (multiline) 3 else 1,
                 textStyle = TextStyle(fontSize = 16.sp, color = Palette.Ink), cursorBrush = SolidColor(Palette.Ink),
@@ -139,7 +139,7 @@ fun Picker(label: String, display: String, options: List<Pair<String, String>>, 
     Column(modifier) {
         Text(label, fontSize = 12.sp, color = Palette.Muted, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
         Box {
-            Row(Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(16.dp)).background(Color.White).clickable { open = true }.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(16.dp)).background(Palette.Card).clickable { open = true }.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(display.ifBlank { "—" }, fontSize = 16.sp, color = if (display.isBlank()) Palette.Muted else Palette.Ink, modifier = Modifier.weight(1f), maxLines = 1)
                 Text("▾", color = Palette.Muted)
             }
@@ -158,7 +158,7 @@ fun DateField(label: String, value: String, onChange: (String) -> Unit, modifier
     var open by remember { mutableStateOf(false) }
     Column(modifier) {
         Text(label, fontSize = 12.sp, color = Palette.Muted, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
-        Row(Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(16.dp)).background(Color.White).clickable { open = true }.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(16.dp)).background(Palette.Card).clickable { open = true }.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(if (value.isBlank()) "Choisir une date" else frDate(value), fontSize = 16.sp, color = if (value.isBlank()) Palette.Muted else Palette.Ink, modifier = Modifier.weight(1f))
             if (value.isNotBlank()) Icon(Icons.Rounded.Close, "Effacer la date", tint = Palette.Muted, modifier = Modifier.size(22.dp).clickable { onChange("") })
         }
@@ -286,14 +286,14 @@ fun EntityFormDialog(vm: AppViewModel, snap: Snapshot, table: String, record: JS
                     val opts = snap.rows(f.ref!!).map { it.getString("id") to refLabel(f.ref, it) }
                     Picker(f.label + if (f.required) " *" else "", opts.firstOrNull { it.first == t(f.name) }?.second.orEmpty(), opts, { set(f.name, it) }, allowNone = !f.required)
                 }
-                FT.CHECKBOX -> Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                FT.CHECKBOX -> Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.Card).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(f.label, fontSize = 15.sp, color = Palette.Ink, modifier = Modifier.weight(1f).padding(end = 12.dp))
                     Switch(checked = checks.value[f.name] == true, onCheckedChange = { checks.value = checks.value + (f.name to it) })
                 }
                 FT.ITEMS -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(f.label, fontSize = 12.sp, color = Palette.Muted, modifier = Modifier.padding(start = 4.dp))
                     lines.forEachIndexed { i, l ->
-                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color.White).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Palette.Card).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             var d by remember(l) { mutableStateOf(l.desc) }; var q by remember(l) { mutableStateOf(l.qty) }; var p by remember(l) { mutableStateOf(l.price) }
                             OField("Désignation", d, { d = it; l.desc = it })
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
@@ -308,7 +308,7 @@ fun EntityFormDialog(vm: AppViewModel, snap: Snapshot, table: String, record: JS
                 FT.SCHEDULE -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(f.label, fontSize = 12.sp, color = Palette.Muted, modifier = Modifier.padding(start = 4.dp))
                     steps.forEachIndexed { i, st ->
-                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color.White).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Palette.Card).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             var lb by remember(st) { mutableStateOf(st.label) }; var am by remember(st) { mutableStateOf(st.amount) }; var du by remember(st) { mutableStateOf(st.due) }
                             OField("Libellé (ex. Acompte)", lb, { lb = it; st.label = it })
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {

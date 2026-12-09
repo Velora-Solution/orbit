@@ -64,6 +64,8 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import mg.velora.orbit.data.Snapshot
 import mg.velora.orbit.data.money
 import mg.velora.orbit.ui.AccountScreen
+import mg.velora.orbit.ui.AvatarSheet
+import mg.velora.orbit.ui.NotificationsScreen
 import mg.velora.orbit.ui.Avatar
 import mg.velora.orbit.ui.BillingScreen
 import mg.velora.orbit.ui.BottomBar
@@ -97,10 +99,24 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        Palette.load(this)
         Alerts.createChannel(this)
         pendingRoute = intent?.getStringExtra(Alerts.EXTRA_ROUTE)
-        setContent { OrbitTheme { Root(vm, pendingRoute) { pendingRoute = null } } }
+        setContent {
+            OrbitTheme {
+                val dark = Palette.dark
+                androidx.compose.runtime.DisposableEffect(dark) {
+                    val bar = android.graphics.Color.TRANSPARENT
+                    enableEdgeToEdge(
+                        statusBarStyle = if (dark) androidx.activity.SystemBarStyle.dark(bar) else androidx.activity.SystemBarStyle.light(bar, bar),
+                        navigationBarStyle = if (dark) androidx.activity.SystemBarStyle.dark(bar) else androidx.activity.SystemBarStyle.light(bar, bar),
+                    )
+                    window.decorView.setBackgroundColor(if (dark) 0xFF0A0A0B.toInt() else 0xFFF4F4F6.toInt())
+                    onDispose { }
+                }
+                Root(vm, pendingRoute) { pendingRoute = null }
+            }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -127,7 +143,6 @@ private fun Root(vm: AppViewModel, incoming: String?, consumed: () -> Unit) {
 
     val stack = rememberSaveable(saver = listSaver(save = { it.toList() }, restore = { it.toMutableStateList() })) { mutableStateListOf("home") }
     val route = stack.last()
-    var showAlerts by remember { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }
     var newForm by remember { mutableStateOf<String?>(null) }
     val snackbar = remember { SnackbarHostState() }
@@ -148,6 +163,7 @@ private fun Root(vm: AppViewModel, incoming: String?, consumed: () -> Unit) {
 
     val snap = vm.snapshot
     val s = vm.session!!
+    val alertCount = remember(snap) { snap?.let { Alerts.items(it, s.currency).count { a -> a.group <= 1 } } ?: 0 }
 
     @Composable
     fun TopBar(title: String? = null) {
@@ -159,7 +175,7 @@ private fun Root(vm: AppViewModel, incoming: String?, consumed: () -> Unit) {
             Box(Modifier.weight(1f))
             CircleButton(Icons.Rounded.Search, "Rechercher", { go("search") })
             Box(Modifier.padding(start = 10.dp)) {
-                CircleButton(Icons.Rounded.Notifications, "Alertes", { showAlerts = true }, badge = snap != null && Alerts.summary(snap, s.currency) != null)
+                CircleButton(Icons.Rounded.Notifications, "Notifications", { go("notifications") }, badge = alertCount > 0)
             }
         }
     }
@@ -201,6 +217,7 @@ private fun Root(vm: AppViewModel, incoming: String?, consumed: () -> Unit) {
                         "search" -> SearchScreen(vm, snap, nav)
                         "account" -> AccountScreen(vm, nav)
                         "settings" -> SettingsScreen(vm, nav)
+                        "notifications" -> NotificationsScreen(vm, snap, nav)
                         else -> PlusScreen(vm, nav)
                     }
                 }
@@ -216,36 +233,12 @@ private fun Root(vm: AppViewModel, incoming: String?, consumed: () -> Unit) {
 
     if (snap != null && newForm != null) EntityFormDialog(vm, snap, newForm!!, null, emptyMap(), onClose = { newForm = null })
 
-    if (showMenu) AlertDialog(
-        onDismissRequest = { showMenu = false },
-        title = { Text(s.name.ifBlank { "Mon compte" }) },
-        text = { Text(s.email) },
-        confirmButton = { TextButton({ showMenu = false; go("account") }) { Text("Mon compte") } },
-        dismissButton = { TextButton({ showMenu = false; Alerts.cancel(ctx); vm.logout() }) { Text("Se déconnecter", color = Palette.Red) } },
+    if (showMenu) AvatarSheet(
+        s, vm.meta?.let { m -> m.optString("business_name", "") }.orEmpty(), alertCount, "1.2.0",
+        onGo = { showMenu = false; go(it) },
+        onWeb = { showMenu = false; openWeb(ctx, "/") },
+        onLogout = { showMenu = false; Alerts.cancel(ctx); vm.logout() },
+        onClose = { showMenu = false },
     )
-    if (showAlerts) AlertsDialog(snap, s.currency, nav) { showAlerts = false }
 }
 
-@Composable
-private fun AlertsDialog(snap: Snapshot?, currency: String, nav: Nav, onClose: () -> Unit) {
-    val rows = buildList {
-        snap?.overdueInvoices?.forEach { add(Triple("Facture ${it.number} en retard — ${money(snap.remaining(it), currency)}", "billing:invoices", true)) }
-        snap?.overdueTasks?.forEach { add(Triple("Tâche en retard : ${it.title}", "project:" + it.projectId, true)) }
-        val today = LocalDate.now()
-        snap?.invoices?.filter { snap.isOpen(it) && snap.remaining(it) > 0.005 && it.due != null && !it.due.isBefore(today) && !it.due.isAfter(today.plusDays(7)) }?.forEach { add(Triple("Facture ${it.number} à échéance le ${it.due!!.dayOfMonth}/${it.due.monthValue}", "billing:invoices", false)) }
-        snap?.tasks?.filter { it.status != "done" && it.due != null && !it.due.isBefore(today) && !it.due.isAfter(today.plusDays(3)) }?.forEach { add(Triple("Tâche à faire bientôt : ${it.title}", "project:" + it.projectId, false)) }
-    }
-    AlertDialog(
-        onDismissRequest = onClose,
-        title = { Text("Alertes") },
-        text = {
-            if (rows.isEmpty()) Text("Rien à signaler. 🎉")
-            else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                rows.take(12).forEach { (t, r, bad) ->
-                    Text(t, color = if (bad) Palette.Red else Palette.Ink, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFFF4F4F6)).clickable { onClose(); nav.go(r) }.padding(12.dp))
-                }
-            }
-        },
-        confirmButton = { TextButton(onClose) { Text("Fermer") } },
-    )
-}
