@@ -1,6 +1,7 @@
 package mg.velora.orbit.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -121,7 +122,7 @@ fun statusColor(s: String?): Color = when (s) {
 fun OField(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, keyboard: KeyboardType = KeyboardType.Text, multiline: Boolean = false, hint: String? = null) {
     Column(modifier) {
         Text(label, fontSize = 12.sp, color = Palette.Muted, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
-        Box(Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(16.dp)).background(Palette.Card).padding(horizontal = 16.dp, vertical = 14.dp), contentAlignment = Alignment.CenterStart) {
+        Box(Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(16.dp)).background(Palette.Soft).border(1.dp, Palette.Line, RoundedCornerShape(16.dp)).padding(horizontal = 16.dp, vertical = 14.dp), contentAlignment = Alignment.CenterStart) {
             BasicTextField(
                 value = value, onValueChange = onChange, singleLine = !multiline, minLines = if (multiline) 3 else 1,
                 textStyle = TextStyle(fontSize = 16.sp, color = Palette.Ink), cursorBrush = SolidColor(Palette.Ink),
@@ -139,7 +140,7 @@ fun Picker(label: String, display: String, options: List<Pair<String, String>>, 
     Column(modifier) {
         Text(label, fontSize = 12.sp, color = Palette.Muted, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
         Box {
-            Row(Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(16.dp)).background(Palette.Card).clickable { open = true }.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(16.dp)).background(Palette.Soft).border(1.dp, Palette.Line, RoundedCornerShape(16.dp)).clickable { open = true }.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(display.ifBlank { "—" }, fontSize = 16.sp, color = if (display.isBlank()) Palette.Muted else Palette.Ink, modifier = Modifier.weight(1f), maxLines = 1)
                 Text("▾", color = Palette.Muted)
             }
@@ -158,7 +159,7 @@ fun DateField(label: String, value: String, onChange: (String) -> Unit, modifier
     var open by remember { mutableStateOf(false) }
     Column(modifier) {
         Text(label, fontSize = 12.sp, color = Palette.Muted, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
-        Row(Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(16.dp)).background(Palette.Card).clickable { open = true }.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(16.dp)).background(Palette.Soft).border(1.dp, Palette.Line, RoundedCornerShape(16.dp)).clickable { open = true }.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(if (value.isBlank()) "Choisir une date" else frDate(value), fontSize = 16.sp, color = if (value.isBlank()) Palette.Muted else Palette.Ink, modifier = Modifier.weight(1f))
             if (value.isNotBlank()) Icon(Icons.Rounded.Close, "Effacer la date", tint = Palette.Muted, modifier = Modifier.clip(CircleShape).clickable { onChange("") }.padding(13.dp).size(22.dp))
         }

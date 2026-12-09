@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package mg.velora.orbit.ui
 
 import androidx.compose.foundation.Canvas
@@ -5,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -148,7 +151,7 @@ fun InvoiceCard(vm: AppViewModel, snap: Snapshot, inv: JSONObject, onForm: (Form
                 if (got > 0.005) Text("payé ${money(got, cur)}" + if (rest > 0.005) " · reste ${money(rest, cur)}" else "", fontSize = 12.sp, color = Palette.Muted)
             }
         }
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (isOpenInv(inv)) SoftButton("Payer") { dialog = "pay" }
             if (got > 0.005 && st != "cancelled") SoftButton("Rembourser") { dialog = "refund" }
             SoftButton("PDF") { PdfMaker.share(ctx, vm, snap, "invoices", inv) }
@@ -210,7 +213,7 @@ fun DocumentsScreen(vm: AppViewModel, snap: Snapshot, tab: String, nav: Nav) {
                             }
                         }
                     }
-                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         SoftButton("PDF") { PdfMaker.share(ctx, vm, snap, "contracts", k) }
                         SoftButton("Modifier") { form = FormReq("contracts", k) }
                         SoftButton("Supprimer", danger = true) { del = true }
@@ -238,7 +241,7 @@ fun DocumentsScreen(vm: AppViewModel, snap: Snapshot, tab: String, nav: Nav) {
                         Text("Valable jusqu'au " + (q.str("valid_until")?.let { frDate(it) } ?: "—"), fontSize = 13.sp, color = Palette.Muted, modifier = Modifier.weight(1f))
                         Text(money(total, cur), fontSize = 18.sp, fontWeight = FontWeight.Medium, color = Palette.Ink)
                     }
-                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         SoftButton("Transformer en facture") { vm.act(op("quoteToInvoice", "quoteId" to q.id()), "Facture créée à partir du devis.") { nav.go("billing:invoices") } }
                         SoftButton("PDF") { PdfMaker.share(ctx, vm, snap, "quotes", q) }
                         SoftButton("Modifier") { form = FormReq("quotes", q) }
@@ -257,7 +260,7 @@ fun TabRow(tabs: List<Pair<String, String>>, current: String, onPick: (String) -
     Row(Modifier.horizontalScroll(rememberScrollState()).clip(RoundedCornerShape(50)).background(Palette.Soft2).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         tabs.forEach { (k, l) ->
             Text(l, fontSize = 14.sp, fontWeight = if (k == current) FontWeight.Medium else FontWeight.Normal, color = if (k == current) Palette.Ink else Palette.Muted, maxLines = 1,
-                modifier = Modifier.clip(RoundedCornerShape(50)).background(if (k == current) Palette.Card else Color.Transparent).clickable { onPick(k) }.padding(horizontal = 16.dp, vertical = 9.dp))
+                modifier = Modifier.clip(RoundedCornerShape(50)).background(if (k == current) Palette.Card else Color.Transparent).clickable { onPick(k) }.padding(horizontal = 14.dp, vertical = 9.dp))
         }
     }
 }
@@ -342,7 +345,7 @@ fun BillingScreen(vm: AppViewModel, snap: Snapshot, tab: String, nav: Nav) {
                         Text((cl?.str("name") ?: "Client") + " — " + inv.str("number"), fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Palette.Ink)
                         Text(stepLabel(r.str("step").orEmpty(), r.optInt("offset_days")) + " · échéance " + (inv.str("due_date")?.let { frDate(it) } ?: "—") + " · " + money(remainingOf(snap, inv), cur), fontSize = 13.sp, color = Palette.Muted)
                         Text(body, fontSize = 13.sp, color = Palette.Ink, maxLines = 5, overflow = TextOverflow.Ellipsis, modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(Palette.Soft).padding(10.dp))
-                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (!cl?.str("email").isNullOrBlank()) SoftButton("E-mail") { mailTo(ctx, cl!!.str("email").orEmpty(), subj, body); vm.act(op("relance", "id" to r.id(), "action" to "sent", "channel" to "email")) }
                             if (!cl?.str("phone").isNullOrBlank()) SoftButton("WhatsApp") { whatsapp(ctx, waNumber(cl!!.str("phone")), body); vm.act(op("relance", "id" to r.id(), "action" to "sent", "channel" to "whatsapp")) }
                             SoftButton("Marquer envoyée") { vm.act(op("relance", "id" to r.id(), "action" to "sent", "channel" to "autre"), "Relance marquée envoyée.") }
@@ -377,7 +380,7 @@ fun BillingScreen(vm: AppViewModel, snap: Snapshot, tab: String, nav: Nav) {
                     }
                     if (pay) PaymentDialog(vm, i, snap, false) { pay = false }
                 }
-                item { SectionHeader("Facturé et encaissé — 6 derniers mois") }
+                item { SectionHeader("6 derniers mois") }
                 item {
                     val months = (5 downTo 0).map { YearMonth.now().minusMonths(it.toLong()) }
                     val inv6 = months.map { m -> live.filter { (it.str("issue_date") ?: it.str("created_at"))?.startsWith(m.toString()) == true }.sumOf { it.num("amount") } }

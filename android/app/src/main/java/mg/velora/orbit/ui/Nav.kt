@@ -86,7 +86,7 @@ fun SubPage(title: String, nav: Nav, actions: @Composable () -> Unit = {}, conte
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             CircleButton(Icons.AutoMirrored.Rounded.ArrowBack, "Retour", nav.back)
-            Text(title, fontSize = 20.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, maxLines = 1, modifier = Modifier.weight(1f).padding(horizontal = 12.dp))
+            Text(title, fontSize = 20.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(horizontal = 12.dp))
             actions()
         }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 130.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)

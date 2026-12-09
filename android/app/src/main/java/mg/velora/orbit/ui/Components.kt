@@ -86,7 +86,7 @@ fun Avatar(name: String, url: String = "", size: Dp = 40.dp, ring: Boolean = fal
         Image(img, contentDescription = name, contentScale = ContentScale.Crop, modifier = base)
     } else {
         Box(base.background(AvatarColors[(name.hashCode().and(0x7fffffff)) % AvatarColors.size]), contentAlignment = Alignment.Center) {
-            Text(initialsOf(name), fontSize = (size.value * 0.36f).sp, fontWeight = FontWeight.Medium, color = Palette.Ink)
+            Text(initialsOf(name), fontSize = (size.value * 0.36f).sp, fontWeight = FontWeight.Medium, color = Color(0xFF0A0A0B))
         }
     }
 }

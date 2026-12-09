@@ -119,7 +119,7 @@ fun money(v: Double, currency: String): String {
         val s = String.format(Locale.US, "%.2f", n)
         groupDigits(s.substringBefore('.')) + "," + s.substringAfter('.')
     }
-    return "$sign$body $symbol"
+    return "$sign$body\u00A0$symbol"
 }
 
 /** « 400 k Ar », « 1,2 M Ar » pour les petits espaces. */

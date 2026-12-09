@@ -1,9 +1,12 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package mg.velora.orbit.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -60,7 +63,7 @@ fun FinancesScreen(vm: AppViewModel, snap: Snapshot, tab: String, nav: Nav) {
     }) {
         item { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) { Stat("Encaissé $year", money(revenue, cur), Palette.Green, Modifier.weight(1f)); Stat("Reste à encaisser", money(outstanding, cur), modifier = Modifier.weight(1f)) } }
         item { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) { Stat("Dépenses $year", money(spent, cur), modifier = Modifier.weight(1f)); Stat("Résultat net", money(revenue - spent, cur), if (revenue - spent < 0) Palette.Red else Palette.Green, Modifier.weight(1f)) } }
-        item { TabRow(listOf("invoices" to "Factures", "expenses" to "Dépenses", "recurring" to "Charges récurrentes", "categories" to "Catégories"), tab) { nav.go("finances:$it") } }
+        item { TabRow(listOf("invoices" to "Factures", "expenses" to "Dépenses", "recurring" to "Récurrentes", "categories" to "Catégories"), tab) { nav.go("finances:$it") } }
         when (tab) {
             "expenses" -> {
                 val list = snap.rows("expenses").sortedByDescending { it.str("spent_on") }
@@ -91,7 +94,7 @@ fun FinancesScreen(vm: AppViewModel, snap: Snapshot, tab: String, nav: Nav) {
                         }
                         Text(money(r.num("amount"), cur), fontSize = 22.sp, fontWeight = FontWeight.Medium, color = if (active) Palette.Ink else Palette.Muted)
                         Text(if (!active) "En pause" else "Depuis le " + (r.str("start_date")?.let { frDate(it) } ?: "—") + (r.str("end_date")?.takeIf { it.isNotBlank() }?.let { " · jusqu'au " + frDate(it) } ?: ""), fontSize = 12.sp, color = Palette.Muted)
-                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             SoftButton(if (active) "Mettre en pause" else "Réactiver") { vm.act(op("save", "entity" to "recurring_charges", "id" to r.id(), "values" to JSONObject().put("active", !active)), if (active) "Charge mise en pause." else "Charge réactivée.") }
                             SoftButton("Modifier") { form = FormReq("recurring_charges", r) }
                             SoftButton("Supprimer", danger = true) { del = true }
@@ -168,7 +171,7 @@ fun SavingsScreen(vm: AppViewModel, snap: Snapshot, nav: Nav) {
     val entries = snap.rows("savings_entries")
     fun saved(g: JSONObject) = entries.filter { it.str("goal_id") == g.id() }.sumOf { it.num("amount") }
     val totalSaved = goals.sumOf { saved(it) }
-    SubPage("Épargne et objectifs", nav, actions = { AddButton("Objectif") { form = FormReq("savings_goals") } }) {
+    SubPage("Épargne", nav, actions = { AddButton("Objectif") { form = FormReq("savings_goals") } }) {
         item { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) { Stat("Total épargné", money(totalSaved, cur), Palette.Green, Modifier.weight(1f)); Stat("Objectifs", "${goals.size}", modifier = Modifier.weight(1f)) } }
         if (goals.isEmpty()) item { EmptyNote("Aucun objectif. Créez-en un (voiture, fonds d'urgence, terrain, vacances…) puis déposez-y de l'argent au fil des mois.") }
         items(goals, key = { it.id() }) { g ->
@@ -186,7 +189,7 @@ fun SavingsScreen(vm: AppViewModel, snap: Snapshot, nav: Nav) {
                 if (target > 0) SegmentedProgress((s / target).toFloat().coerceIn(0f, 1f), "${(s / target * 100).toInt().coerceAtMost(100)} %")
                 if (perMonth != null) Text("À épargner : ${money(perMonth, cur)} / mois pour tenir la date", fontSize = 13.sp, color = Palette.Muted)
                 g.str("note")?.takeIf { it.isNotBlank() }?.let { Text(it, fontSize = 13.sp, color = Palette.Muted) }
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     SoftButton("Déposer") { entryFor = g to true }
                     if (s > 0.005) SoftButton("Retirer") { entryFor = g to false }
                     SoftButton("Modifier") { form = FormReq("savings_goals", g) }

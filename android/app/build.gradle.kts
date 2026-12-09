@@ -13,6 +13,7 @@ val signing = Properties().apply {
 }
 
 android {
+    testOptions { unitTests { isIncludeAndroidResources = true; all { it.systemProperty("robolectric.offline", "true"); it.systemProperty("robolectric.dependency.dir", "/tmp/rdeps"); it.maxHeapSize = "2g" } } }
     namespace = "mg.velora.orbit"
     compileSdk = 35
 
@@ -20,8 +21,8 @@ android {
         applicationId = "mg.velora.orbit"
         minSdk = 26          // Android 8.0 et plus
         targetSdk = 35
-        versionCode = 4
-        versionName = "1.3.0"
+        versionCode = 5
+        versionName = "1.3.1"
         buildConfigField("String", "SUPABASE_URL", "\"https://atilbzkegwxsnpfaqqyb.supabase.co\"")
         buildConfigField("String", "SUPABASE_KEY", "\"sb_publishable_WpP1DD7X7rv2da1qMwfp0w_gbInwWs9\"")
         buildConfigField("String", "WEB_URL", "\"https://orbit-velora.vercel.app\"")
@@ -71,4 +72,8 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     implementation("androidx.core:core-splashscreen:1.0.1")
     implementation("androidx.work:work-runtime-ktx:2.9.1")
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }

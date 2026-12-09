@@ -1,8 +1,11 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package mg.velora.orbit.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -82,7 +85,9 @@ private fun Modifier.width1(dp: Int) = this.then(Modifier.size(width = dp.dp, he
 fun Stat(label: String, value: String, color: Color = Palette.Ink, modifier: Modifier = Modifier) {
     Column(modifier.clip(RoundedCornerShape(16.dp)).background(Palette.Soft).padding(12.dp)) {
         Text(label, fontSize = 12.sp, color = Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(value, fontSize = 17.sp, fontWeight = FontWeight.Medium, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        var size by remember(value) { mutableStateOf(17f) }
+        Text(value, fontSize = size.sp, fontWeight = FontWeight.Medium, color = color, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+            onTextLayout = { if (it.hasVisualOverflow && size > 11f) size -= 1f })
     }
 }
 
@@ -142,7 +147,7 @@ fun ClientsScreen(vm: AppViewModel, snap: Snapshot, nav: Nav) {
                 Avatar(c.str("name").orEmpty(), size = 46.dp)
                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                     Text(c.str("name").orEmpty(), fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(listOfNotNull(c.str("company")?.takeIf { it.isNotBlank() }, "${snap.projects.count { it.clientId == c.id() }} projet(s)").joinToString(" · "), fontSize = 13.sp, color = Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(listOfNotNull(c.str("company")?.takeIf { it.isNotBlank() }, snap.projects.count { it.clientId == c.id() }.let { n -> if (n > 1) "$n projets" else "$n projet" }).joinToString(" · "), fontSize = 13.sp, color = Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 if (rest > 0.005) Column(horizontalAlignment = Alignment.End) { Text(money(rest, cur), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Palette.Ink); Text("à payer", fontSize = 12.sp, color = Palette.Muted) }
             }
@@ -226,7 +231,7 @@ fun ProjectDetail(vm: AppViewModel, snap: Snapshot, id: String, nav: Nav) {
         item {
             WhiteCard { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Tag(tr(p.str("status")), statusColor(p.str("status"))); p.str("client_id")?.let { cid -> Tag(snap.clientName(cid), Palette.Blue) } }
-                SegmentedProgress(snap.progress(proj), "${tasks.count { it.str("status") != "done" }} restante(s)")
+                SegmentedProgress(snap.progress(proj), "${tasks.count { it.str("status") != "done" }} restante${if (tasks.count { it.str("status") != "done" } > 1) "s" else ""}")
                 InfoRow("Client", snap.clientName(p.str("client_id")).takeIf { it != "—" }) { p.str("client_id")?.let { nav.go("client:$it") } }
                 InfoRow("Début", p.str("start_date")?.let { frDate(it) })
                 InfoRow("Échéance", p.str("deadline")?.let { frDate(it) })
@@ -254,7 +259,7 @@ fun ProjectDetail(vm: AppViewModel, snap: Snapshot, id: String, nav: Nav) {
                 }
                 Column(Modifier.weight(1f).clickable { form = FormReq("tasks", t) }.padding(vertical = 6.dp)) {
                     Text(t.str("title").orEmpty(), fontSize = 15.sp, color = if (st == "done") Palette.Muted else Palette.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(listOfNotNull(tr(st), t.str("due_date")?.let { "échéance " + frDate(it) }, tr(t.str("priority")).takeIf { t.str("priority") == "high" }?.let { "priorité $it" }).joinToString(" · "), fontSize = 12.sp, color = if (late) Palette.Red else Palette.Muted)
+                    Text(listOfNotNull(tr(st), t.str("due_date")?.let { "échéance " + frDate(it) }, "priorité haute".takeIf { t.str("priority") == "high" }).joinToString(" · "), fontSize = 12.sp, color = if (late) Palette.Red else Palette.Muted)
                 }
                 Box(Modifier.size(48.dp).clip(CircleShape).clickable(onClickLabel = "Supprimer la tâche") { vm.act(op("delete", "entity" to "tasks", "id" to t.id()), "Tâche supprimée.") }, contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Delete, "Supprimer la tâche", tint = Palette.Muted, modifier = Modifier.size(20.dp)) }
             }
@@ -265,7 +270,7 @@ fun ProjectDetail(vm: AppViewModel, snap: Snapshot, id: String, nav: Nav) {
                 Text(i.str("number").orEmpty(), fontSize = 15.sp, color = Palette.Ink, modifier = Modifier.weight(1f)); Text(money(i.num("amount"), cur), fontSize = 14.sp, color = Palette.Ink, modifier = Modifier.padding(end = 8.dp)); Tag(tr(i.str("status")), statusColor(i.str("status")))
             } } }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (p.str("status") != "done") SoftButton("Marquer terminé") { vm.act(op("projectDone", "id" to id), "Projet terminé.") }
                 SoftButton("＋ Facture") { form = FormReq("invoices", null, mapOf("project_id" to id, "client_id" to p.str("client_id").orEmpty())) }
                 SoftButton("＋ Dépense") { form = FormReq("expenses", null, mapOf("project_id" to id)) }

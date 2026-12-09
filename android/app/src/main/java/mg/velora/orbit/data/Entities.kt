@@ -26,7 +26,7 @@ val STATUS_FR = mapOf(
     "todo" to "À faire", "doing" to "En cours", "high" to "Haute", "medium" to "Moyenne", "low" to "Basse",
     "deposit" to "Acompte", "balance" to "Solde", "full" to "Totale", "other" to "Autre",
 )
-fun tr(k: String?): String = if (k == null) "" else STATUS_FR[k] ?: k
+fun tr(k: String?): String = if (k == null) "" else STATUS_FR[k] ?: k.replaceFirstChar { it.uppercase() }
 
 private fun o(vararg v: String) = v.map { it to tr(it) }
 

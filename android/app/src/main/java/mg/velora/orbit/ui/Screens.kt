@@ -156,7 +156,7 @@ private fun Field(
     Column {
         Text(label, fontSize = 12.sp, color = Palette.Muted, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
         Row(
-            Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(16.dp)).background(Palette.Soft).padding(horizontal = 16.dp),
+            Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(16.dp)).background(Palette.Soft).border(1.dp, Palette.Line, RoundedCornerShape(16.dp)).padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             BasicTextField(
@@ -240,7 +240,7 @@ private fun TodayWidget(today: LocalDate, upcoming: List<Event>, nav: Nav) {
         Row(Modifier.padding(14.dp).height(170.dp)) {
             Column(Modifier.width(112.dp).fillMaxHeight(), verticalArrangement = Arrangement.SpaceBetween) {
                 Text(today.shortLabel().replaceFirstChar { it.uppercase() }, fontSize = 30.sp, fontWeight = FontWeight.Medium, color = Palette.TodayInk, lineHeight = 32.sp)
-                Text(today.weekdayLong(), fontSize = 14.sp, color = Palette.TodayInk.copy(alpha = 0.55f))
+                Text(today.weekdayLong(), fontSize = 14.sp, color = Palette.TodayInk.copy(alpha = 0.8f))
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (upcoming.isEmpty()) {
@@ -273,7 +273,7 @@ private fun AssistantWidget(modifier: Modifier, onChat: () -> Unit) {
                 Box(Modifier.padding(start = 56.dp, top = 4.dp).size(width = 66.dp, height = 48.dp).clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = 18.dp, bottomEnd = 4.dp)).background(Brush.linearGradient(listOf(Color(0xFF6FB6FF), Color(0xFFB7D9FF)))))
             }
             Text("Parlons maintenant !", fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, textAlign = TextAlign.Center)
-            Box(Modifier.clip(RoundedCornerShape(50)).background(Color(0xFF222224)).padding(horizontal = 22.dp, vertical = 11.dp)) {
+            Box(Modifier.clip(RoundedCornerShape(50)).background(Palette.Ink).padding(horizontal = 22.dp, vertical = 11.dp)) {
                 Text("Démarrer", color = Palette.OnInk, fontSize = 15.sp)
             }
         }
@@ -293,7 +293,7 @@ private fun FinanceWidget(modifier: Modifier, snap: Snapshot, currency: String, 
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.Bottom) {
                 Column(Modifier.weight(1f)) {
-                    Text("Reste ${moneyShort(due, currency)}", fontSize = 12.sp, color = Palette.FinanceInk.copy(alpha = 0.6f))
+                    Text("Reste ${moneyShort(due, currency)}", fontSize = 12.sp, color = Palette.FinanceInk.copy(alpha = 0.85f))
                 }
                 Ring(ratio, Modifier.size(66.dp)) {
                     Box(Modifier.size(34.dp).clip(CircleShape).background(Palette.Blue), contentAlignment = Alignment.Center) {
