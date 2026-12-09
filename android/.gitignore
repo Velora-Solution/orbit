@@ -7,4 +7,4 @@ local.properties
 keystore.properties
 .idea/
 *.iml
-android/dist/
+dist/
