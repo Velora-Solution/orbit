@@ -223,7 +223,8 @@ fun ClientDetail(vm: AppViewModel, snap: Snapshot, id: String, nav: Nav) {
     val rest = snap.invoices.filter { it.clientId == id }.sumOf { snap.remaining(it) }
     val ps = snap.projects.filter { it.clientId == id }
     val ks = snap.rows("contracts").filter { it.str("client_id") == id }
-    SubPage("Client", nav, actions = { CircleButton(Icons.Rounded.Edit, "Modifier", { form = FormReq("clients", c) }) }) {
+    var delClient by remember { mutableStateOf(false) }
+    SubPage("Client", nav, actions = { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { CircleButton(Icons.Rounded.Edit, "Modifier", { form = FormReq("clients", c) }); MoreMenu(MenuAction("Supprimer le client", true) { delClient = true }) } }) {
         item {
             WhiteCard { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -298,9 +299,8 @@ fun ClientDetail(vm: AppViewModel, snap: Snapshot, id: String, nav: Nav) {
                 if (i < ks.lastIndex) GroupDivider(start = 14.dp)
             } } }
         }
-        item { DeleteRow("Supprimer ce client", "« ${c.str("name")} » sera supprimé. Ses projets et factures resteront, sans client associé.") {
-            vm.act(op("delete", "entity" to "clients", "id" to id), "Client supprimé.") { nav.back() } } }
     }
+    if (delClient) ConfirmDialog("Supprimer ce client ?", "« ${c.str("name")} » sera supprimé. Ses projets et factures resteront, sans client associé.", "Supprimer", { delClient = false }) { delClient = false; vm.act(op("delete", "entity" to "clients", "id" to id), "Client supprimé.") { nav.back() } }
     FormHost(vm, snap, form) { form = null }
 }
 
@@ -318,7 +318,8 @@ fun ProjectDetail(vm: AppViewModel, snap: Snapshot, id: String, nav: Nav) {
     val spent = snap.rows("expenses").filter { it.str("project_id") == id }.sumOf { it.num("amount") }
     val billed = snap.rows("invoices").filter { it.str("project_id") == id && it.str("status") != "cancelled" }.sumOf { it.num("amount") }
     val budget = p.num("budget")
-    SubPage(p.str("name").orEmpty(), nav, actions = { CircleButton(Icons.Rounded.Edit, "Modifier le projet", { form = FormReq("projects", p) }) }) {
+    var delProject by remember { mutableStateOf(false) }
+    SubPage(p.str("name").orEmpty(), nav, actions = { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { CircleButton(Icons.Rounded.Edit, "Modifier le projet", { form = FormReq("projects", p) }); MoreMenu(MenuAction("Supprimer le projet", true) { delProject = true }) } }) {
         item {
             WhiteCard { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Tag(tr(p.str("status")), statusColor(p.str("status"))); p.str("client_id")?.let { cid -> Tag(snap.clientName(cid), Palette.Blue) } }
@@ -341,6 +342,7 @@ fun ProjectDetail(vm: AppViewModel, snap: Snapshot, id: String, nav: Nav) {
         items(tasks, key = { it.id() }) { t ->
             val st = t.str("status") ?: "todo"
             val late = st != "done" && t.d("due_date")?.isBefore(today) == true
+            var delTask by remember { mutableStateOf(false) }
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.Card).padding(start = 6.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(48.dp).clip(CircleShape).clickable(onClickLabel = "Changer le statut") {
                     val next = when (st) { "todo" -> "doing"; "doing" -> "done"; else -> "todo" }
@@ -352,8 +354,9 @@ fun ProjectDetail(vm: AppViewModel, snap: Snapshot, id: String, nav: Nav) {
                     Text(t.str("title").orEmpty(), fontSize = 15.sp, color = if (st == "done") Palette.Muted else Palette.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(listOfNotNull(tr(st), t.str("due_date")?.let { "échéance " + frDate(it) }, "priorité haute".takeIf { t.str("priority") == "high" }).joinToString(" · "), fontSize = 12.sp, color = if (late) Palette.Red else Palette.Muted)
                 }
-                Box(Modifier.size(48.dp).clip(CircleShape).clickable(onClickLabel = "Supprimer la tâche") { vm.act(op("delete", "entity" to "tasks", "id" to t.id()), "Tâche supprimée.") }, contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Delete, "Supprimer la tâche", tint = Palette.Muted, modifier = Modifier.size(20.dp)) }
+                MoreMenu(MenuAction("Supprimer la tâche", true) { delTask = true }, modifier = Modifier.padding(end = 2.dp))
             }
+            if (delTask) ConfirmDialog("Supprimer cette tâche ?", t.str("title").orEmpty(), "Supprimer", { delTask = false }) { delTask = false; vm.act(op("delete", "entity" to "tasks", "id" to t.id()), "Tâche supprimée.") }
         }
         val invs = snap.rows("invoices").filter { it.str("project_id") == id }
         if (invs.isNotEmpty()) { item { SectionHeader("Factures du projet") }; items(invs, key = { it.id() }) { i ->
@@ -367,8 +370,8 @@ fun ProjectDetail(vm: AppViewModel, snap: Snapshot, id: String, nav: Nav) {
                 SoftButton("＋ Dépense") { form = FormReq("expenses", null, mapOf("project_id" to id)) }
             }
         }
-        item { DeleteRow("Supprimer ce projet", "« ${p.str("name")} » et ses tâches seront supprimés définitivement.") { vm.act(op("delete", "entity" to "projects", "id" to id), "Projet supprimé.") { nav.back() } } }
     }
+    if (delProject) ConfirmDialog("Supprimer ce projet ?", "« ${p.str("name")} » et ses tâches seront supprimés définitivement.", "Supprimer", { delProject = false }) { delProject = false; vm.act(op("delete", "entity" to "projects", "id" to id), "Projet supprimé.") { nav.back() } }
     FormHost(vm, snap, form) { form = null }
 }
 
@@ -431,14 +434,35 @@ fun AccountScreen(vm: AppViewModel, nav: Nav) {
     var pwdError by remember { mutableStateOf<String?>(null) }
     androidx.compose.runtime.LaunchedEffect(Unit) { vm.loadMeta() }
     SubPage("Mon compte", nav) {
+        item {
+            WhiteCard(radius = 28.dp) { Column(Modifier.fillMaxWidth().padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Avatar(name.ifBlank { s.email }, s.avatarUrl, size = 84.dp, ring = true)
+                Text(name.ifBlank { "Mon profil" }, fontSize = 20.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(s.email, fontSize = 14.sp, color = Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                ImagePickButton(vm, "avatar", "Changer la photo")
+            } }
+        }
+        item { SectionLabel("Profil") }
         item { WhiteCard { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) { Avatar(name.ifBlank { s.email }, s.avatarUrl, size = 64.dp, ring = true); Column(Modifier.padding(start = 14.dp)) { Text(s.email, fontSize = 15.sp, color = Palette.Ink) ; Text("Adresse de connexion", fontSize = 12.sp, color = Palette.Muted) } }
-            ImagePickButton(vm, "avatar", "Changer la photo")
             OField("Nom complet", name, { name = it })
             OField("Téléphone", phone, { phone = it }, keyboard = KeyboardType.Phone)
             OField("Fonction", job, { job = it })
             PrimaryButton(if (vm.acting) "Enregistrement…" else "Enregistrer le profil", !vm.acting) { vm.saveMeta(JSONObject().put("full_name", name.trim()).put("phone", phone.trim()).put("job_title", job.trim()), "Profil enregistré.") }
         } } }
+        item { SectionLabel("Préférences") }
+        item { WhiteCard { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("Apparence", fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Palette.Ink)
+            AppearanceSelector()
+        } } }
+        item {
+            GroupCard {
+                Row(Modifier.fillMaxWidth().clickable { nav.go("notifications") }.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) { Text("Notifications", fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Palette.Ink); Text("Alertes sur le téléphone, test, liste des échéances", fontSize = 13.sp, color = Palette.Muted) }
+                    Icon(Icons.Rounded.ChevronRight, null, tint = Palette.Muted, modifier = Modifier.size(22.dp))
+                }
+            }
+        }
+        item { SectionLabel("Sécurité") }
         item { WhiteCard { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Changer le mot de passe", fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Palette.Ink)
             OField("Nouveau mot de passe (8 caractères minimum)", pwd, { pwd = it; pwdError = null })
@@ -450,22 +474,6 @@ fun AccountScreen(vm: AppViewModel, nav: Nav) {
                 else vm.changePassword(pwd) { pwd = ""; pwd2 = "" }
             }
         } } }
-        item { WhiteCard { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Apparence", fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Palette.Ink)
-            AppearanceSelector()
-        } } }
-        item { WhiteCard { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            val ctx = LocalContext.current
-            var on by remember { mutableStateOf(mg.velora.orbit.Alerts.enabled(ctx)) }
-            Text("Notifications", fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Palette.Ink)
-            SwitchRow("Alertes sur le téléphone (factures en retard, échéances, tâches)", on) { on = it; mg.velora.orbit.Alerts.setEnabled(ctx, it) }
-            if (on && !mg.velora.orbit.Alerts.canNotify(ctx)) Text("Autorisez les notifications dans les réglages Android de l'application pour les recevoir.", fontSize = 13.sp, color = Palette.Red)
-            SoftButton("Tester maintenant") {
-                val sum = vm.snapshot?.let { mg.velora.orbit.Alerts.summary(it, vm.session!!.currency) }
-                mg.velora.orbit.Alerts.notify(ctx, sum?.first ?: "Orbit", sum?.second ?: "Tout est à jour : aucune alerte pour le moment. ✅", "billing:invoices")
-            }
-        } } }
-        item { val c2 = LocalContext.current; SoftButton("Se déconnecter", danger = true, modifier = Modifier.fillMaxWidth()) { mg.velora.orbit.Alerts.cancel(c2); vm.logout() } }
     }
 }
 

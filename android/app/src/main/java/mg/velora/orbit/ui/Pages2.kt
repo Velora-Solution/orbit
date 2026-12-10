@@ -160,8 +160,11 @@ fun InvoiceCard(vm: AppViewModel, snap: Snapshot, inv: JSONObject, onForm: (Form
             if (got > 0.005 && st != "cancelled") SoftButton("Rembourser") { dialog = "refund" }
             SoftButton("PDF") { PdfMaker.share(ctx, vm, snap, "invoices", inv) }
             SoftButton("Modifier") { onForm(FormReq("invoices", inv)) }
-            if (st == "cancelled") SoftButton("Réactiver") { vm.act(op("restoreInvoice", "invoiceId" to inv.id()), "Facture réactivée.") } else SoftButton("Annuler", danger = true) { dialog = "cancel" }
-            SoftButton("Supprimer", danger = true) { dialog = "delete" }
+            if (st == "cancelled") SoftButton("Réactiver") { vm.act(op("restoreInvoice", "invoiceId" to inv.id()), "Facture réactivée.") }
+            MoreMenu(*listOfNotNull(
+                if (st != "cancelled") MenuAction("Annuler la facture", true) { dialog = "cancel" } else null,
+                MenuAction("Supprimer la facture", true) { dialog = "delete" },
+            ).toTypedArray())
         }
     }
     when (dialog) {
@@ -191,38 +194,51 @@ fun DocumentsScreen(vm: AppViewModel, snap: Snapshot, tab: String, nav: Nav) {
                 var del by remember { mutableStateOf(false) }
                 var payFor by remember { mutableStateOf<JSONObject?>(null) }
                 val receivedAll = tr.indices.sumOf { i -> trancheInvoice(snap, k.id(), i)?.let { paidOf(snap, it.id()) } ?: 0.0 }
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Palette.Card).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                WhiteCard(radius = 26.dp) { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(verticalAlignment = Alignment.Top) {
-                        Column(Modifier.weight(1f)) { Text(k.str("title").orEmpty(), fontSize = 17.sp, fontWeight = FontWeight.Medium, color = Palette.Ink); Text(listOfNotNull(snap.clientName(k.str("client_id")).takeIf { it != "—" }, k.str("reference")).joinToString(" · "), fontSize = 13.sp, color = Palette.Muted) }
+                        Column(Modifier.weight(1f)) {
+                            Text(k.str("title").orEmpty(), fontSize = 18.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text(listOfNotNull(snap.clientName(k.str("client_id")).takeIf { it != "—" }, k.str("reference")).joinToString(" · "), fontSize = 13.sp, color = Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
                         Tag(tr(k.str("status")), statusColor(k.str("status")))
                     }
                     k.str("description")?.takeIf { it.isNotBlank() }?.let { Text(it, fontSize = 13.sp, color = Palette.Muted, maxLines = 3, overflow = TextOverflow.Ellipsis) }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Stat("Total", money(k.num("total_amount"), cur), modifier = Modifier.weight(1f))
-                        Stat("Reçu", money(receivedAll, cur), Palette.Green, Modifier.weight(1f))
-                        Stat("Livraison", k.str("delivery_date")?.let { frDate(it) } ?: "—", modifier = Modifier.weight(1f))
-                    }
-                    tr.forEachIndexed { i, t ->
-                        val inv = trancheInvoice(snap, k.id(), i)
-                        val got = inv?.let { paidOf(snap, it.id()) } ?: 0.0
-                        val rest = inv?.let { remainingOf(snap, it) } ?: t.amount
-                        val label = when { inv == null -> "À facturer"; rest <= 0.005 -> "Payée"; got > 0.005 -> "Partielle"; else -> "Facturée" }
-                        val col = when (label) { "Payée" -> Palette.Green; "À facturer" -> Palette.Muted; "Partielle" -> Palette.Blue; else -> Palette.Orange }
-                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Palette.Soft).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) { Text(t.label, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Palette.Ink); Text(money(t.amount, cur) + (t.due?.let { " · " + frDate(it) } ?: ""), fontSize = 12.sp, color = Palette.Muted) }
-                            Tag(label, col)
-                            Box(Modifier.padding(start = 8.dp)) {
-                                if (inv == null) SoftButton("Facturer") { vm.act(op("tranche", "contractId" to k.id(), "index" to i), "Facture créée.") }
-                                else if (rest > 0.005) SoftButton("Payer") { payFor = inv }
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.Soft).padding(vertical = 12.dp, horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        listOf(Triple("Total", money(k.num("total_amount"), cur), Palette.Ink), Triple("Reçu", money(receivedAll, cur), Palette.Green), Triple("Livraison", k.str("delivery_date")?.let { frDate(it) } ?: "—", Palette.Ink)).forEach { (l, v, c) ->
+                            Column(Modifier.weight(1f)) {
+                                Text(l, fontSize = 12.sp, color = Palette.Muted)
+                                var sz by remember(v) { mutableStateOf(15f) }
+                                Text(v, fontSize = sz.sp, fontWeight = FontWeight.Medium, color = c, maxLines = 1, softWrap = false, onTextLayout = { if (it.hasVisualOverflow && sz > 10f) sz -= 1f })
                             }
                         }
                     }
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (tr.isNotEmpty()) {
+                        SectionLabel("Échéancier")
+                        GroupCard {
+                            tr.forEachIndexed { i, t ->
+                                val inv = trancheInvoice(snap, k.id(), i)
+                                val got = inv?.let { paidOf(snap, it.id()) } ?: 0.0
+                                val rest = inv?.let { remainingOf(snap, it) } ?: t.amount
+                                val label = when { inv == null -> "À facturer"; rest <= 0.005 -> "Payée"; got > 0.005 -> "Partielle"; else -> "Facturée" }
+                                val col = when (label) { "Payée" -> Palette.Green; "À facturer" -> Palette.Muted; "Partielle" -> Palette.Blue; else -> Palette.Orange }
+                                Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f)) { Text(t.label, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis); Text(money(t.amount, cur) + (t.due?.let { " · " + frDate(it) } ?: ""), fontSize = 12.sp, color = Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                                    Tag(label, col)
+                                    Box(Modifier.padding(start = 8.dp)) {
+                                        if (inv == null) SoftButton("Facturer") { vm.act(op("tranche", "contractId" to k.id(), "index" to i), "Facture créée.") }
+                                        else if (rest > 0.005) SoftButton("Payer") { payFor = inv }
+                                    }
+                                }
+                                if (i < tr.lastIndex) GroupDivider(start = 14.dp)
+                            }
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         SoftButton("PDF") { PdfMaker.share(ctx, vm, snap, "contracts", k) }
                         SoftButton("Modifier") { form = FormReq("contracts", k) }
-                        SoftButton("Supprimer", danger = true) { del = true }
+                        MoreMenu(MenuAction("Supprimer le contrat", true) { del = true })
                     }
-                }
+                } }
                 payFor?.let { PaymentDialog(vm, it, snap, false) { payFor = null } }
                 if (del) ConfirmDialog("Supprimer ce contrat ?", "« ${k.str("title")} » sera supprimé. Les factures déjà créées sont conservées.", "Supprimer", { del = false }) { del = false; vm.act(op("delete", "entity" to "contracts", "id" to k.id()), "Contrat supprimé.") }
             }
@@ -235,23 +251,26 @@ fun DocumentsScreen(vm: AppViewModel, snap: Snapshot, tab: String, nav: Nav) {
                 var sub = 0.0
                 if (items != null) for (i in 0 until items.length()) items.optJSONObject(i)?.let { sub += it.num("qty") * it.num("price") }
                 val total = sub * (1 + q.num("tax_rate") / 100)
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Palette.Card).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                WhiteCard(radius = 26.dp) { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(verticalAlignment = Alignment.Top) {
-                        Column(Modifier.weight(1f)) { Text(q.str("number").orEmpty(), fontSize = 17.sp, fontWeight = FontWeight.Medium, color = Palette.Ink); Text(snap.clientName(q.str("client_id")), fontSize = 13.sp, color = Palette.Muted) }
+                        Column(Modifier.weight(1f)) {
+                            Text(q.str("number").orEmpty(), fontSize = 18.sp, fontWeight = FontWeight.Medium, color = Palette.Ink)
+                            Text(snap.clientName(q.str("client_id")), fontSize = 13.sp, color = Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
                         Tag(tr(q.str("status")), statusColor(q.str("status")))
                     }
                     q.str("description")?.takeIf { it.isNotBlank() }?.let { Text(it, fontSize = 13.sp, color = Palette.Muted, maxLines = 3, overflow = TextOverflow.Ellipsis) }
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text("Valable jusqu'au " + (q.str("valid_until")?.let { frDate(it) } ?: "—"), fontSize = 13.sp, color = Palette.Muted, modifier = Modifier.weight(1f))
-                        Text(money(total, cur), fontSize = 18.sp, fontWeight = FontWeight.Medium, color = Palette.Ink)
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.Soft).padding(vertical = 12.dp, horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) { Text("Valable jusqu'au", fontSize = 12.sp, color = Palette.Muted); Text(q.str("valid_until")?.let { frDate(it) } ?: "—", fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Palette.Ink) }
+                        Column(horizontalAlignment = Alignment.End) { Text("Total", fontSize = 12.sp, color = Palette.Muted); Text(money(total, cur), fontSize = 18.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, maxLines = 1) }
                     }
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SoftButton("Transformer en facture") { vm.act(op("quoteToInvoice", "quoteId" to q.id()), "Facture créée à partir du devis.") { nav.go("billing:invoices") } }
+                    PrimaryButton("Transformer en facture") { vm.act(op("quoteToInvoice", "quoteId" to q.id()), "Facture créée à partir du devis.") { nav.go("billing:invoices") } }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         SoftButton("PDF") { PdfMaker.share(ctx, vm, snap, "quotes", q) }
                         SoftButton("Modifier") { form = FormReq("quotes", q) }
-                        SoftButton("Supprimer", danger = true) { del = true }
+                        MoreMenu(MenuAction("Supprimer le devis", true) { del = true })
                     }
-                }
+                } }
                 if (del) ConfirmDialog("Supprimer ce devis ?", "${q.str("number")} sera supprimé.", "Supprimer", { del = false }) { del = false; vm.act(op("delete", "entity" to "quotes", "id" to q.id()), "Devis supprimé.") }
             }
         }
@@ -337,7 +356,7 @@ fun BillingScreen(vm: AppViewModel, snap: Snapshot, tab: String, nav: Nav) {
                             Text(frDate(p.str("paid_on").orEmpty()) + " · " + (PAYMENT_METHODS.firstOrNull { it.first == p.str("method") }?.second ?: p.str("method").orEmpty()) + (p.str("note")?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""), fontSize = 12.sp, color = Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         Text(money(p.num("amount"), cur), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = if (p.num("amount") < 0) Palette.Red else Palette.Green, maxLines = 1, modifier = Modifier.padding(horizontal = 8.dp))
-                        Box(Modifier.size(44.dp).clip(CircleShape).clickable(onClickLabel = "Supprimer ce paiement") { del = true }, contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Delete, null, tint = Palette.Muted, modifier = Modifier.size(20.dp)) }
+                        MoreMenu(MenuAction("Supprimer le paiement", true) { del = true })
                     }
                     if (del) ConfirmDialog("Supprimer ce paiement ?", "Le statut de la facture sera recalculé.", "Supprimer", { del = false }) { del = false; vm.act(op("deletePayment", "id" to p.id()), "Paiement supprimé.") }
                     if (idx < list.lastIndex) GroupDivider(start = 14.dp)

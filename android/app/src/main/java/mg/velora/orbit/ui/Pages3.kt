@@ -82,7 +82,7 @@ fun FinancesScreen(vm: AppViewModel, snap: Snapshot, tab: String, nav: Nav) {
                             Text(listOfNotNull(e.str("spent_on")?.let { frDate(it) }, e.str("category")?.takeIf { it != e.str("description") }, e.str("vendor")?.takeIf { it.isNotBlank() }, snap.row("projects", e.str("project_id"))?.str("name")).joinToString(" · "), fontSize = 12.sp, color = Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         Text(money(e.num("amount"), cur), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, maxLines = 1, modifier = Modifier.padding(horizontal = 8.dp))
-                        Box(Modifier.size(44.dp).clip(androidx.compose.foundation.shape.CircleShape).clickable(onClickLabel = "Supprimer") { del = true }, contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Delete, null, tint = Palette.Muted, modifier = Modifier.size(20.dp)) }
+                        MoreMenu(MenuAction("Supprimer la dépense", true) { del = true })
                     }
                     if (del) ConfirmDialog("Supprimer cette dépense ?", e.str("description").orEmpty(), "Supprimer", { del = false }) { del = false; vm.act(op("delete", "entity" to "expenses", "id" to e.id()), "Dépense supprimée.") }
                     if (idx < list.lastIndex) GroupDivider(start = 14.dp)
@@ -104,7 +104,7 @@ fun FinancesScreen(vm: AppViewModel, snap: Snapshot, tab: String, nav: Nav) {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             SoftButton(if (active) "Mettre en pause" else "Réactiver") { vm.act(op("save", "entity" to "recurring_charges", "id" to r.id(), "values" to JSONObject().put("active", !active)), if (active) "Charge mise en pause." else "Charge réactivée.") }
                             SoftButton("Modifier") { form = FormReq("recurring_charges", r) }
-                            SoftButton("Supprimer", danger = true) { del = true }
+                            MoreMenu(MenuAction("Supprimer la charge", true) { del = true })
                         }
                     }
                     if (del) ConfirmDialog("Supprimer cette charge ?", r.str("description").orEmpty(), "Supprimer", { del = false }) { del = false; vm.act(op("delete", "entity" to "recurring_charges", "id" to r.id()), "Charge supprimée.") }
@@ -205,14 +205,16 @@ fun SavingsScreen(vm: AppViewModel, snap: Snapshot, nav: Nav) {
                     SoftButton("Déposer") { entryFor = g to true }
                     if (s > 0.005) SoftButton("Retirer") { entryFor = g to false }
                     SoftButton("Modifier") { form = FormReq("savings_goals", g) }
-                    SoftButton("Supprimer", danger = true) { del = true }
+                    MoreMenu(MenuAction("Supprimer l'objectif", true) { del = true })
                 }
                 val mine = entries.filter { it.str("goal_id") == g.id() }.sortedByDescending { it.str("entry_on") }.take(4)
                 mine.forEach { e ->
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(frDate(e.str("entry_on").orEmpty()) + (e.str("note")?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""), fontSize = 12.sp, color = Palette.Muted, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text((if (e.num("amount") > 0) "+" else "") + money(e.num("amount"), cur), fontSize = 13.sp, color = if (e.num("amount") > 0) Palette.Green else Palette.Red)
-                        Text("  ✕", fontSize = 14.sp, color = Palette.Muted, modifier = Modifier.clip(RoundedCornerShape(8.dp)).padding(6.dp).let { m -> m.then(Modifier.androidClick { vm.act(op("deleteSavingsEntry", "id" to e.id()), "Mouvement supprimé.") }) })
+                        var delE by remember { mutableStateOf(false) }
+                        MoreMenu(MenuAction("Supprimer ce mouvement", true) { delE = true })
+                        if (delE) ConfirmDialog("Supprimer ce mouvement ?", money(e.num("amount"), cur), "Supprimer", { delE = false }) { delE = false; vm.act(op("deleteSavingsEntry", "id" to e.id()), "Mouvement supprimé.") }
                     }
                 }
             }

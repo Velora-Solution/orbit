@@ -28,6 +28,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenu
@@ -337,4 +338,22 @@ fun ConfirmDialog(title: String, text: String, confirm: String, onDismiss: () ->
         confirmButton = { TextButton(onConfirm) { Text(confirm, color = Palette.Red) } },
         dismissButton = { TextButton(onDismiss) { Text("Annuler") } },
     )
+}
+
+data class MenuAction(val label: String, val danger: Boolean = false, val onClick: () -> Unit)
+
+/** Bouton « ⋯ » : les actions rares ou destructrices (Supprimer, Annuler…) vivent ici, jamais en bouton direct. */
+@Composable
+fun MoreMenu(vararg actions: MenuAction, modifier: Modifier = Modifier) {
+    var open by remember { mutableStateOf(false) }
+    Box(modifier) {
+        Box(Modifier.size(44.dp).clip(CircleShape).background(Palette.Soft2).clickable(onClickLabel = "Plus d'options") { open = true }, contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.MoreHoriz, "Plus d'options", tint = Palette.Ink, modifier = Modifier.size(22.dp))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = Palette.Card) {
+            actions.forEach { a ->
+                DropdownMenuItem(text = { Text(a.label, color = if (a.danger) Palette.Red else Palette.Ink, fontSize = 15.sp) }, onClick = { open = false; a.onClick() })
+            }
+        }
+    }
 }
