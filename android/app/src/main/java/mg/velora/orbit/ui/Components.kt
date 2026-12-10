@@ -4,6 +4,7 @@ import android.graphics.BitmapFactory
 import android.util.LruCache
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -203,3 +204,35 @@ fun Modifier.androidSystemPadding(): Modifier = this.then(Modifier.windowInsetsP
 /** Remonte le contenu quand le clavier est affiché. */
 @Composable
 fun Modifier.imeScrollPadding(): Modifier = this.then(Modifier.imePadding())
+
+// ───────── Éléments communs de la refonte « liste groupée » (Plus, Clients, Projets) ─────────
+
+@Composable
+fun SectionLabel(text: String) {
+    androidx.compose.material3.Text(text.uppercase(), fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp, color = Palette.Muted, modifier = Modifier.padding(start = 6.dp, top = 4.dp))
+}
+
+/** Carte arrondie qui regroupe des lignes séparées par un filet fin. */
+@Composable
+fun GroupCard(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Palette.Card), content = content)
+}
+
+@Composable
+fun GroupDivider(start: Dp = 72.dp) {
+    Box(Modifier.padding(start = start).fillMaxWidth().height(1.dp).background(Palette.Line))
+}
+
+/** Champ de recherche en pastille, avec loupe. */
+@Composable
+fun SearchPill(value: String, onChange: (String) -> Unit, hint: String) {
+    Row(Modifier.fillMaxWidth().height(50.dp).clip(RoundedCornerShape(50)).background(Palette.Card).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Search, null, tint = Palette.Muted, modifier = Modifier.size(20.dp))
+        androidx.compose.foundation.text.BasicTextField(
+            value = value, onValueChange = onChange, singleLine = true,
+            textStyle = androidx.compose.ui.text.TextStyle(fontSize = 16.sp, color = Palette.Ink), cursorBrush = androidx.compose.ui.graphics.SolidColor(Palette.Ink),
+            modifier = Modifier.weight(1f).padding(start = 10.dp),
+            decorationBox = { inner -> if (value.isEmpty()) androidx.compose.material3.Text(hint, color = Palette.Muted, fontSize = 15.sp); inner() },
+        )
+    }
+}

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -167,21 +168,43 @@ fun ClientsScreen(vm: AppViewModel, snap: Snapshot, nav: Nav) {
     var form by remember { mutableStateOf<FormReq?>(null) }
     val cur = vm.session!!.currency
     val list = snap.rows("clients").filter { q.isBlank() || it.str("name").orEmpty().contains(q, true) || it.str("company").orEmpty().contains(q, true) || it.str("email").orEmpty().contains(q, true) }
-    SubPage("Clients", nav, actions = { AddButton("Client") { form = FormReq("clients") } }) {
-        item { SearchBox(q, { q = it }, "Rechercher un client") }
-        if (list.isEmpty()) item { EmptyNote(if (q.isBlank()) "Aucun client pour le moment. Ajoutez le premier !" else "Aucun client ne correspond.") }
-        items(list, key = { it.id() }) { c ->
-            val inv = snap.invoices.filter { it.clientId == c.id() && it.status != "cancelled" }
-            val rest = inv.sumOf { snap.remaining(it) }
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Palette.Card).clickable { nav.go("client:" + c.id()) }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                Avatar(c.str("name").orEmpty(), size = 46.dp)
-                Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                    Text(c.str("name").orEmpty(), fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(listOfNotNull(c.str("company")?.takeIf { it.isNotBlank() }, snap.projects.count { it.clientId == c.id() }.let { n -> if (n > 1) "$n projets" else "$n projet" }).joinToString(" · "), fontSize = 13.sp, color = Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    fun restOf(c: JSONObject) = snap.invoices.filter { it.clientId == c.id() && it.status != "cancelled" }.sumOf { snap.remaining(it) }
+    val owing = list.filter { restOf(it) > 0.005 }.sortedByDescending { restOf(it) }
+    val others = list.filter { restOf(it) <= 0.005 }
+    val totalDue = owing.sumOf { restOf(it) }
+    @Composable fun rows(clients: List<JSONObject>) {
+        GroupCard {
+            clients.forEachIndexed { i, c ->
+                val rest = restOf(c)
+                val n = snap.projects.count { it.clientId == c.id() }
+                Row(Modifier.fillMaxWidth().clickable { nav.go("client:" + c.id()) }.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Avatar(c.str("name").orEmpty(), size = 46.dp)
+                    Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+                        Text(c.str("name").orEmpty(), fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(listOfNotNull(c.str("company")?.takeIf { it.isNotBlank() }, if (n == 0) "Aucun projet" else if (n > 1) "$n projets" else "1 projet").joinToString(" · "), fontSize = 13.sp, color = Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    if (rest > 0.005) Column(horizontalAlignment = Alignment.End, modifier = Modifier.padding(end = 4.dp)) {
+                        Text(money(rest, cur), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, maxLines = 1)
+                        Text("à payer", fontSize = 12.sp, color = Palette.Orange)
+                    }
+                    Icon(Icons.Rounded.ChevronRight, null, tint = Palette.Muted, modifier = Modifier.size(22.dp))
                 }
-                if (rest > 0.005) Column(horizontalAlignment = Alignment.End) { Text(money(rest, cur), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Palette.Ink); Text("à payer", fontSize = 12.sp, color = Palette.Muted) }
+                if (i < clients.lastIndex) GroupDivider(start = 74.dp)
             }
         }
+    }
+    SubPage("Clients", nav, actions = { AddButton("Client") { form = FormReq("clients") } }) {
+        item { SearchPill(q, { q = it }, "Rechercher un client") }
+        if (snap.rows("clients").isNotEmpty()) item {
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Palette.Card).padding(vertical = 14.dp)) {
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) { Text(snap.rows("clients").size.toString(), fontSize = 22.sp, fontWeight = FontWeight.Medium, color = Palette.Ink); Text("clients", fontSize = 12.sp, color = Palette.Muted) }
+                Box(Modifier.width(1.dp).height(36.dp).background(Palette.Line).align(Alignment.CenterVertically))
+                Column(Modifier.weight(2f), horizontalAlignment = Alignment.CenterHorizontally) { Text(money(snap.invoices.filter { it.status != "cancelled" }.sumOf { snap.remaining(it) }, cur), fontSize = 22.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, maxLines = 1); Text("restant à encaisser", fontSize = 12.sp, color = Palette.Muted) }
+            }
+        }
+        if (list.isEmpty()) item { EmptyNote(if (q.isBlank()) "Aucun client pour le moment. Ajoutez le premier !" else "Aucun client ne correspond.") }
+        if (owing.isNotEmpty()) { item { SectionLabel("À encaisser · " + owing.size) }; item { rows(owing) } }
+        if (others.isNotEmpty()) { item { SectionLabel(if (owing.isEmpty()) "Tous les clients · " + others.size else "Autres clients · " + others.size) }; item { rows(others) } }
     }
     FormHost(vm, snap, form) { form = null }
 }

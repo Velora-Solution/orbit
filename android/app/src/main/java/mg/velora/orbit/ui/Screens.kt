@@ -453,31 +453,55 @@ fun ProjectsScreen(vm: AppViewModel, snap: Snapshot, nav: Nav, onNew: () -> Unit
             okFilter && (query.isBlank() || p.name.contains(query, ignoreCase = true) || snap.clientName(p.clientId).contains(query, ignoreCase = true))
         }
     }
+    val running = list.filter { snap.isActive(it) }
+    val done = list.filter { !snap.isActive(it) }
+    val today = LocalDate.now()
+    @Composable fun rows(ps: List<Project>) {
+        GroupCard {
+            ps.forEachIndexed { i, p ->
+                val tasks = snap.tasksOf(p)
+                val left = tasks.count { it.status != "done" }
+                val progress = snap.progress(p)
+                val late = snap.isActive(p) && p.deadline?.isBefore(today) == true
+                val client = snap.clientName(p.clientId).takeIf { it != "—" }
+                val status = if (tasks.isEmpty()) "Aucune tâche" else if (left == 0) "Terminé" else "$left restante${if (left > 1) "s" else ""}"
+                Row(Modifier.fillMaxWidth().clickable(onClickLabel = "Ouvrir " + p.name) { nav.go("project:" + p.id) }.padding(horizontal = 14.dp, vertical = 14.dp), verticalAlignment = Alignment.Top) {
+                    Box(Modifier.size(46.dp).clip(RoundedCornerShape(14.dp)).background(TileBrushes[snap.projects.indexOf(p).coerceAtLeast(0) % TileBrushes.size]), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Rounded.FolderOpen, null, tint = Color.White, modifier = Modifier.size(24.dp))
+                    }
+                    Column(Modifier.weight(1f).padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(p.name, fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(listOfNotNull(client, status).joinToString(" · "), fontSize = 13.sp, color = Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        p.deadline?.let { Text((if (late) "En retard · " else "Échéance ") + it.shortLabel(), fontSize = 12.sp, color = if (late) Palette.Red else Palette.Muted) }
+                        Box(Modifier.padding(top = 5.dp).fillMaxWidth().height(5.dp).clip(RoundedCornerShape(50)).background(Palette.Soft2)) {
+                            Box(Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).fillMaxHeight().clip(RoundedCornerShape(50)).background(if (left == 0 && tasks.isNotEmpty()) Palette.Green else Palette.Blue))
+                        }
+                    }
+                    Column(horizontalAlignment = Alignment.End, modifier = Modifier.padding(top = 2.dp).width(46.dp)) {
+                        Icon(Icons.Rounded.ChevronRight, null, tint = Palette.Muted, modifier = Modifier.size(22.dp))
+                        Text("${(progress * 100).toInt()} %", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = Palette.Muted, modifier = Modifier.padding(top = 8.dp))
+                    }
+                }
+                if (i < ps.lastIndex) GroupDivider(start = 74.dp)
+            }
+        }
+    }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 130.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { header() }
-        item { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { AddButton("Nouveau projet", onNew) } }
         item {
-            Row(Modifier.fillMaxWidth().height(50.dp).clip(RoundedCornerShape(50)).background(Palette.Card).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Rounded.Search, null, tint = Palette.Muted, modifier = Modifier.size(20.dp))
-                BasicTextField(
-                    value = query, onValueChange = { query = it }, singleLine = true,
-                    textStyle = TextStyle(fontSize = 16.sp, color = Palette.Ink), cursorBrush = SolidColor(Palette.Ink),
-                    modifier = Modifier.weight(1f).padding(start = 10.dp),
-                    decorationBox = { inner -> if (query.isEmpty()) Text("Rechercher un projet ou un client", color = Palette.Muted, fontSize = 15.sp); inner() },
-                )
-            }
-        }
-        item {
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                filters.forEachIndexed { i, l ->
-                    Text(l, fontSize = 14.sp, color = if (filter == i) Palette.OnInk else Palette.Muted, modifier = Modifier.clip(RoundedCornerShape(50)).background(if (filter == i) Palette.Ink else Palette.Card).clickable { filter = i }.padding(horizontal = 18.dp, vertical = 10.dp))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Projets", fontSize = 24.sp, fontWeight = FontWeight.Medium, color = Palette.Ink)
+                    Text("${snap.projects.count { snap.isActive(it) }} en cours · ${snap.projects.count { !snap.isActive(it) }} terminé${if (snap.projects.count { !snap.isActive(it) } > 1) "s" else ""}", fontSize = 13.sp, color = Palette.Muted)
                 }
+                AddButton("Projet", onNew)
             }
         }
+        item { SearchPill(query, { query = it }, "Rechercher un projet ou un client") }
+        item { TabRow(filters.mapIndexed { i, l -> i.toString() to l }, filter.toString()) { filter = it.toInt() } }
         if (list.isEmpty()) item { EmptyNote(if (snap.projects.isEmpty()) "Aucun projet pour le moment. Créez-en un depuis le site Orbit." else "Aucun projet ne correspond.") }
-        itemsIndexed(list, key = { _, p -> p.id }) { i, p ->
-            WhiteCard(radius = 30.dp) { Box(Modifier.padding(8.dp)) { ProjectCard(snap, p, i) { nav.go("project:" + p.id) } } }
-        }
+        if (running.isNotEmpty()) { item { SectionLabel("En cours · " + running.size) }; item { rows(running) } }
+        if (done.isNotEmpty()) { item { SectionLabel("Terminés · " + done.size) }; item { rows(done) } }
     }
 }
 
