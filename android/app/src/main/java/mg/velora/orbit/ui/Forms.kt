@@ -112,7 +112,13 @@ fun SoftButton(text: String, modifier: Modifier = Modifier, danger: Boolean = fa
 
 @Composable
 fun Tag(text: String, color: Color = Palette.Muted) {
-    Text(text, fontSize = 12.sp, color = color, fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(RoundedCornerShape(50)).background(color.copy(alpha = 0.12f)).padding(horizontal = 10.dp, vertical = 4.dp))
+    Row(
+        Modifier.clip(RoundedCornerShape(50)).background(color.copy(alpha = 0.12f)).padding(horizontal = 10.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Box(Modifier.size(6.dp).clip(CircleShape).background(color))
+        Text(text, fontSize = 12.sp, color = color, fontWeight = FontWeight.SemiBold, maxLines = 1)
+    }
 }
 
 fun statusColor(s: String?): Color = when (s) {
