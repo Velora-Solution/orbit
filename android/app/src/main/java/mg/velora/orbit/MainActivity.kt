@@ -69,6 +69,7 @@ import mg.velora.orbit.data.money
 import mg.velora.orbit.ui.AccountScreen
 import mg.velora.orbit.ui.AvatarSheet
 import mg.velora.orbit.ui.NotificationsScreen
+import mg.velora.orbit.ui.SavingDetail
 import mg.velora.orbit.ui.Avatar
 import mg.velora.orbit.ui.BillingScreen
 import mg.velora.orbit.ui.BottomBar
@@ -221,6 +222,7 @@ private fun Root(vm: AppViewModel, incoming: String?, consumed: () -> Unit) {
                         "billing" -> BillingScreen(vm, snap, arg.ifBlank { "overview" }, nav)
                         "finances" -> FinancesScreen(vm, snap, arg.ifBlank { "invoices" }, nav)
                         "savings" -> SavingsScreen(vm, snap, nav)
+                        "saving" -> SavingDetail(vm, snap, arg, nav)
                         "search" -> SearchScreen(vm, snap, nav)
                         "account" -> AccountScreen(vm, nav)
                         "settings" -> SettingsScreen(vm, nav)
@@ -241,7 +243,7 @@ private fun Root(vm: AppViewModel, incoming: String?, consumed: () -> Unit) {
     if (snap != null && newForm != null) EntityFormDialog(vm, snap, newForm!!, null, emptyMap(), onClose = { newForm = null })
 
     if (showMenu) AvatarSheet(
-        s, vm.meta?.let { m -> m.optString("business_name", "") }.orEmpty(), alertCount, "1.4.2",
+        s, vm.meta?.let { m -> m.optString("business_name", "") }.orEmpty(), alertCount, "1.4.3",
         onGo = { showMenu = false; go(it) },
         onWeb = { showMenu = false; openWeb(ctx, "/") },
         onLogout = { showMenu = false; Alerts.cancel(ctx); vm.logout() },

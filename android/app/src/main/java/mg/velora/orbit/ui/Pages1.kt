@@ -197,11 +197,7 @@ fun ClientsScreen(vm: AppViewModel, snap: Snapshot, nav: Nav) {
     SubPage("Clients", nav, actions = { AddButton("Client") { form = FormReq("clients") } }) {
         item { SearchPill(q, { q = it }, "Rechercher un client") }
         if (snap.rows("clients").isNotEmpty()) item {
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Palette.Card).padding(vertical = 14.dp)) {
-                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) { Text(snap.rows("clients").size.toString(), fontSize = 22.sp, fontWeight = FontWeight.Medium, color = Palette.Ink); Text("clients", fontSize = 12.sp, color = Palette.Muted) }
-                Box(Modifier.width(1.dp).height(36.dp).background(Palette.Line).align(Alignment.CenterVertically))
-                Column(Modifier.weight(2f), horizontalAlignment = Alignment.CenterHorizontally) { Text(money(snap.invoices.filter { it.status != "cancelled" }.sumOf { snap.remaining(it) }, cur), fontSize = 22.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, maxLines = 1); Text("restant à encaisser", fontSize = 12.sp, color = Palette.Muted) }
-            }
+            HeroCard("Restant à encaisser", money(snap.invoices.filter { it.status != "cancelled" }.sumOf { snap.remaining(it) }, cur), listOf(Metric("Clients", snap.rows("clients").size.toString()), Metric("À relancer", owing.size.toString(), if (owing.isNotEmpty()) Palette.Orange else null)))
         }
         if (list.isEmpty()) item { EmptyNote(if (q.isBlank()) "Aucun client pour le moment. Ajoutez le premier !" else "Aucun client ne correspond.") }
         if (owing.isNotEmpty()) { item { SectionLabel("À encaisser · " + owing.size) }; item { rows(owing) } }

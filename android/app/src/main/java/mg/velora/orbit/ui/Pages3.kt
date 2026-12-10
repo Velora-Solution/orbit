@@ -5,6 +5,8 @@ package mg.velora.orbit.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.height
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
@@ -198,43 +200,25 @@ fun SavingsScreen(vm: AppViewModel, snap: Snapshot, nav: Nav) {
     SubPage("Épargne", nav, actions = { AddButton("Objectif") { form = FormReq("savings_goals") } }) {
         item { HeroCard("Total épargné", money(totalSaved, cur), listOf(Metric("Objectifs", "${goals.size}"), Metric("Objectif cumulé", money(goals.sumOf { it.num("target_amount") }, cur)))) }
         if (goals.isEmpty()) item { EmptyNote("Aucun objectif. Créez-en un (voiture, fonds d'urgence, terrain, vacances…) puis déposez-y de l'argent au fil des mois.") }
+        if (goals.isNotEmpty()) item { SectionLabel("MES OBJECTIFS · ${goals.size}") }
         items(goals, key = { it.id() }) { g ->
-            var del by remember { mutableStateOf(false) }
             val s = saved(g); val target = g.num("target_amount"); val reached = target > 0 && s >= target - 0.005
-            val date = g.str("target_date")?.take(10)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
-            val months = date?.let { if (it.isBefore(today)) null else maxOf(1L, ChronoUnit.MONTHS.between(today, it) + 1) }
-            val perMonth = if (target > 0 && !reached && months != null) Math.ceil((target - s) / months) else null
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Palette.Card).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Palette.Card).clickable { nav.go("saving:" + g.id()) }.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Box(Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)).background(Palette.Sun), contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Savings, null, tint = Palette.TodayInk, modifier = Modifier.size(26.dp)) }
-                    Column(Modifier.weight(1f)) { Text(g.str("name").orEmpty(), fontSize = 18.sp, fontWeight = FontWeight.Medium, color = Palette.Ink); Text(if (date != null) "Avant le ${frDate(date.toString())}" else if (target > 0) "Sans date limite" else "Épargne libre", fontSize = 12.sp, color = if (date != null && date.isBefore(today) && !reached) Palette.Red else Palette.Muted) }
+                    Column(Modifier.weight(1f)) {
+                        Text(g.str("name").orEmpty(), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(money(s, cur), fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = Palette.Ink, maxLines = 1)
+                    }
                     if (reached) Tag("Atteint ✓", Palette.Green)
                     RoundAction(Icons.Rounded.Add, "Déposer") { entryFor = g to true }
                     if (s > 0.005) RoundAction(Icons.Rounded.Remove, "Retirer") { entryFor = g to false }
                 }
-                Text(money(s, cur) + if (target > 0) "  /  " + money(target, cur) else "", fontSize = 20.sp, fontWeight = FontWeight.Medium, color = Palette.Ink)
                 if (target > 0) Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(50)).background(Palette.Soft2)) { Box(Modifier.fillMaxWidth((s / target).toFloat().coerceIn(0f, 1f)).fillMaxHeight().clip(RoundedCornerShape(50)).background(Palette.Green)) }
-                    Text("${(s / target * 100).toInt().coerceAtMost(100)} %", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = Palette.Muted, modifier = Modifier.padding(start = 10.dp))
-                }
-                if (perMonth != null) Text("À épargner : ${money(perMonth, cur)} / mois pour tenir la date", fontSize = 13.sp, color = Palette.Muted)
-                g.str("note")?.takeIf { it.isNotBlank() }?.let { Text(it, fontSize = 13.sp, color = Palette.Muted) }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SoftButton("Modifier") { form = FormReq("savings_goals", g) }
-                    MoreMenu(MenuAction("Supprimer l'objectif", true) { del = true })
-                }
-                val mine = entries.filter { it.str("goal_id") == g.id() }.sortedByDescending { it.str("entry_on") }.take(4)
-                mine.forEach { e ->
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(frDate(e.str("entry_on").orEmpty()) + (e.str("note")?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""), fontSize = 12.sp, color = Palette.Muted, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text((if (e.num("amount") > 0) "+" else "") + money(e.num("amount"), cur), fontSize = 13.sp, color = if (e.num("amount") > 0) Palette.Green else Palette.Red, modifier = Modifier.padding(end = 8.dp))
-                        var delE by remember { mutableStateOf(false) }
-                        MoreMenu(MenuAction("Supprimer ce mouvement", true) { delE = true })
-                        if (delE) ConfirmDialog("Supprimer ce mouvement ?", money(e.num("amount"), cur), "Supprimer", { delE = false }) { delE = false; vm.act(op("deleteSavingsEntry", "id" to e.id()), "Mouvement supprimé.") }
-                    }
+                    Text("${(s / target * 100).toInt().coerceAtMost(100)} %  ·  ${money(target, cur)}", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = Palette.Muted, modifier = Modifier.padding(start = 10.dp), maxLines = 1)
                 }
             }
-            if (del) ConfirmDialog("Supprimer cet objectif ?", "« ${g.str("name")} » et ses dépôts seront supprimés.", "Supprimer", { del = false }) { del = false; vm.act(op("delete", "entity" to "savings_goals", "id" to g.id()), "Objectif supprimé.") }
         }
     }
     FormHost(vm, snap, form) { form = null }
@@ -260,4 +244,73 @@ fun SavingsEntryDialog(vm: AppViewModel, goal: JSONObject, deposit: Boolean, onC
         DateField("Date", date, { date = it })
         OField("Note (facultatif)", note, { note = it })
     }
+}
+
+
+/** Détail d'un objectif d'épargne : grande illustration, montant, actions rondes et historique (comme « Car Saving »). */
+@Composable
+fun SavingDetail(vm: AppViewModel, snap: Snapshot, id: String, nav: Nav) {
+    val g = snap.row("savings_goals", id)
+    if (g == null) { SubPage("Épargne", nav) { item { EmptyNote("Objectif introuvable.") } }; return }
+    var form by remember { mutableStateOf<FormReq?>(null) }
+    var entryFor by remember { mutableStateOf<Boolean?>(null) }
+    var del by remember { mutableStateOf(false) }
+    val cur = vm.session!!.currency
+    val today = LocalDate.now()
+    val mine = snap.rows("savings_entries").filter { it.str("goal_id") == id }.sortedByDescending { it.str("entry_on") }
+    val s = mine.sumOf { it.num("amount") }
+    val target = g.num("target_amount")
+    val reached = target > 0 && s >= target - 0.005
+    val date = g.str("target_date")?.take(10)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+    val months = date?.let { if (it.isBefore(today)) null else maxOf(1L, ChronoUnit.MONTHS.between(today, it) + 1) }
+    val perMonth = if (target > 0 && !reached && months != null) Math.ceil((target - s) / months) else null
+    SubPage(g.str("name").orEmpty(), nav, actions = { MoreMenu(MenuAction("Supprimer l'objectif", true) { del = true }) }) {
+        item {
+            Column(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(Modifier.size(150.dp), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(150.dp).clip(CircleShape).background(Palette.Sun))
+                    Box(Modifier.size(104.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.55f)))
+                    Icon(Icons.Rounded.Savings, null, tint = Palette.TodayInk, modifier = Modifier.size(64.dp))
+                }
+                Text(g.str("name").orEmpty(), fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = Palette.Ink, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                Text(money(s, cur), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Palette.Ink, modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(Palette.Peach).padding(horizontal = 20.dp, vertical = 10.dp))
+                if (target > 0) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f).height(10.dp).clip(RoundedCornerShape(50)).background(Palette.Soft2)) { Box(Modifier.fillMaxWidth((s / target).toFloat().coerceIn(0f, 1f)).fillMaxHeight().clip(RoundedCornerShape(50)).background(Palette.Green)) }
+                    Text("${(s / target * 100).toInt().coerceAtMost(100)} %", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Palette.Muted, modifier = Modifier.padding(start = 10.dp))
+                }
+                Text(listOfNotNull(if (target > 0) "Objectif " + money(target, cur) else "Épargne libre", date?.let { "avant le " + frDate(it.toString()) }).joinToString(" · "), fontSize = 13.sp, color = if (date != null && date.isBefore(today) && !reached) Palette.Red else Palette.Muted)
+            }
+        }
+        item {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                listOf(Triple(Icons.Rounded.Add, "Déposer", 0), Triple(Icons.Rounded.Remove, "Retirer", 1), Triple(Icons.Rounded.Edit, "Modifier", 2)).forEach { (ic, label, k) ->
+                    Column(Modifier.clip(RoundedCornerShape(18.dp)).clickable { when (k) { 0 -> entryFor = true; 1 -> if (s > 0.005) entryFor = false; else -> form = FormReq("savings_goals", g) } }.padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Box(Modifier.size(58.dp).clip(RoundedCornerShape(20.dp)).background(Palette.Card), contentAlignment = Alignment.Center) { Icon(ic, label, tint = Palette.Ink, modifier = Modifier.size(24.dp)) }
+                        Text(label, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = Palette.Ink)
+                    }
+                }
+            }
+        }
+        if (perMonth != null) item { Text("À épargner : ${money(perMonth, cur)} / mois pour tenir la date", fontSize = 13.sp, color = Palette.Muted, modifier = Modifier.padding(horizontal = 6.dp)) }
+        g.str("note")?.takeIf { it.isNotBlank() }?.let { n -> item { Text(n, fontSize = 13.sp, color = Palette.Muted, modifier = Modifier.padding(horizontal = 6.dp)) } }
+        item { SectionLabel("HISTORIQUE · ${mine.size}") }
+        if (mine.isEmpty()) item { EmptyNote("Aucun mouvement. Déposez un premier montant.") }
+        items(mine, key = { it.id() }) { e ->
+            var delE by remember { mutableStateOf(false) }
+            val pos = e.num("amount") > 0
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Palette.Card).padding(start = 12.dp, end = 6.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(if (pos) Palette.Mint else Palette.Peach), contentAlignment = Alignment.Center) { Icon(if (pos) Icons.Rounded.ArrowDownward else Icons.Rounded.ArrowUpward, null, tint = if (pos) Palette.FinanceInk else Palette.Red, modifier = Modifier.size(22.dp)) }
+                Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                    Text(if (pos) "Dépôt" else "Retrait", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink)
+                    Text(listOfNotNull(e.str("entry_on")?.let { frDate(it) }, e.str("note")?.takeIf { it.isNotBlank() }).joinToString(" · "), fontSize = 12.sp, color = Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Text((if (pos) "+" else "") + money(e.num("amount"), cur), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = if (pos) Palette.Green else Palette.Red, maxLines = 1, modifier = Modifier.padding(end = 6.dp))
+                MoreMenu(MenuAction("Supprimer ce mouvement", true) { delE = true })
+            }
+            if (delE) ConfirmDialog("Supprimer ce mouvement ?", money(e.num("amount"), cur), "Supprimer", { delE = false }) { delE = false; vm.act(op("deleteSavingsEntry", "id" to e.id()), "Mouvement supprimé.") }
+        }
+    }
+    FormHost(vm, snap, form) { form = null }
+    entryFor?.let { dep -> SavingsEntryDialog(vm, g, dep) { entryFor = null } }
+    if (del) ConfirmDialog("Supprimer cet objectif ?", "« ${g.str("name")} » et ses dépôts seront supprimés.", "Supprimer", { del = false }) { del = false; vm.act(op("delete", "entity" to "savings_goals", "id" to g.id()), "Objectif supprimé.") { nav.back() } }
 }

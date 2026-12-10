@@ -112,7 +112,7 @@ fun AvatarStack(names: List<String>, max: Int = 3, size: Dp = 30.dp) {
 @Composable
 fun CircleButton(icon: ImageVector, description: String, onClick: () -> Unit, badge: Boolean = false, modifier: Modifier = Modifier) {
     Box(
-        modifier.size(48.dp).shadow(2.dp, CircleShape, clip = false).clip(CircleShape).background(Palette.Card)
+        modifier.size(48.dp).clip(RoundedCornerShape(16.dp)).background(Palette.Card)
             .clickable(role = Role.Button, onClickLabel = description, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -310,7 +310,7 @@ fun HeroCard(label: String, value: String, metrics: List<Metric> = emptyList(), 
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             androidx.compose.material3.Text(label, fontSize = 14.sp, color = Palette.TodayInk.copy(alpha = 0.75f))
             var size by androidx.compose.runtime.remember(value) { androidx.compose.runtime.mutableStateOf(38f) }
-            androidx.compose.material3.Text(value, fontSize = size.sp, fontWeight = FontWeight.Medium, color = Palette.TodayInk, maxLines = 1, softWrap = false,
+            androidx.compose.material3.Text(value, fontSize = size.sp, fontWeight = FontWeight.ExtraBold, color = Palette.TodayInk, maxLines = 1, softWrap = false,
                 onTextLayout = { if (it.hasVisualOverflow && size > 20f) size -= 2f })
             if (metrics.isNotEmpty()) Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Palette.WidgetInner).padding(horizontal = 14.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 metrics.forEach { m ->

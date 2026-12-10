@@ -506,7 +506,7 @@ fun ProjectsScreen(vm: AppViewModel, snap: Snapshot, nav: Nav, onNew: () -> Unit
                         Text(listOfNotNull(client, status).joinToString(" · "), fontSize = 13.sp, color = Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         p.deadline?.let { Text((if (late) "En retard · " else "Échéance ") + it.shortLabel(), fontSize = 12.sp, color = if (late) Palette.Red else Palette.Muted) }
                         Box(Modifier.padding(top = 5.dp).fillMaxWidth().height(5.dp).clip(RoundedCornerShape(50)).background(Palette.Soft2)) {
-                            Box(Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).fillMaxHeight().clip(RoundedCornerShape(50)).background(if (left == 0 && tasks.isNotEmpty()) Palette.Green else Palette.Blue))
+                            Box(Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).fillMaxHeight().clip(RoundedCornerShape(50)).background(if (left == 0 && tasks.isNotEmpty()) Palette.Green else Palette.Orange))
                         }
                     }
                     Column(horizontalAlignment = Alignment.End, modifier = Modifier.padding(top = 2.dp).width(46.dp)) {
