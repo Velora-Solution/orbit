@@ -196,16 +196,16 @@ fun DocumentsScreen(vm: AppViewModel, snap: Snapshot, tab: String, nav: Nav) {
                 var del by remember { mutableStateOf(false) }
                 var payFor by remember { mutableStateOf<JSONObject?>(null) }
                 val receivedAll = tr.indices.sumOf { i -> trancheInvoice(snap, k.id(), i)?.let { paidOf(snap, it.id()) } ?: 0.0 }
-                WhiteCard(radius = 26.dp) { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                WhiteCard(radius = 30.dp) { Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(verticalAlignment = Alignment.Top) {
                         Column(Modifier.weight(1f)) {
-                            Text(k.str("title").orEmpty(), fontSize = 18.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text(k.str("title").orEmpty(), fontSize = 18.sp, lineHeight = 22.sp, fontWeight = FontWeight.ExtraBold, color = Palette.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             Text(listOfNotNull(snap.clientName(k.str("client_id")).takeIf { it != "—" }, k.str("reference")).joinToString(" · "), fontSize = 13.sp, color = Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         Tag(tr(k.str("status")), statusColor(k.str("status")))
                     }
                     k.str("description")?.takeIf { it.isNotBlank() }?.let { Text(it, fontSize = 13.sp, color = Palette.Muted, maxLines = 3, overflow = TextOverflow.Ellipsis) }
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.Soft).padding(vertical = 12.dp, horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Palette.Mint).padding(vertical = 14.dp, horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         listOf(Triple("Total", money(k.num("total_amount"), cur), Palette.Ink), Triple("Reçu", money(receivedAll, cur), Palette.Green), Triple("Livraison", k.str("delivery_date")?.let { frDate(it) } ?: "—", Palette.Ink)).forEach { (l, v, c) ->
                             Column(Modifier.weight(1f)) {
                                 Text(l, fontSize = 12.sp, color = Palette.Muted)
@@ -253,18 +253,18 @@ fun DocumentsScreen(vm: AppViewModel, snap: Snapshot, tab: String, nav: Nav) {
                 var sub = 0.0
                 if (items != null) for (i in 0 until items.length()) items.optJSONObject(i)?.let { sub += it.num("qty") * it.num("price") }
                 val total = sub * (1 + q.num("tax_rate") / 100)
-                WhiteCard(radius = 26.dp) { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                WhiteCard(radius = 30.dp) { Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(verticalAlignment = Alignment.Top) {
                         Column(Modifier.weight(1f)) {
-                            Text(q.str("number").orEmpty(), fontSize = 18.sp, fontWeight = FontWeight.Medium, color = Palette.Ink)
+                            Text(q.str("number").orEmpty(), fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = Palette.Ink)
                             Text(snap.clientName(q.str("client_id")), fontSize = 13.sp, color = Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         Tag(tr(q.str("status")), statusColor(q.str("status")))
                     }
                     q.str("description")?.takeIf { it.isNotBlank() }?.let { Text(it, fontSize = 13.sp, color = Palette.Muted, maxLines = 3, overflow = TextOverflow.Ellipsis) }
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.Soft).padding(vertical = 12.dp, horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Palette.Sun).padding(vertical = 14.dp, horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) { Text("Valable jusqu'au", fontSize = 12.sp, color = Palette.Muted); Text(q.str("valid_until")?.let { frDate(it) } ?: "—", fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Palette.Ink) }
-                        Column(horizontalAlignment = Alignment.End) { Text("Total", fontSize = 12.sp, color = Palette.Muted); Text(money(total, cur), fontSize = 18.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, maxLines = 1) }
+                        Column(horizontalAlignment = Alignment.End) { Text("Total", fontSize = 12.sp, color = Palette.Muted); Text(money(total, cur), fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = Palette.Ink, maxLines = 1) }
                     }
                     PrimaryButton("Transformer en facture") { vm.act(op("quoteToInvoice", "quoteId" to q.id()), "Facture créée à partir du devis.") { nav.go("billing:invoices") } }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
