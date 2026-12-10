@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
@@ -151,19 +153,20 @@ fun InvoiceCard(vm: AppViewModel, snap: Snapshot, inv: JSONObject, onForm: (Form
             if (late) Tag("En retard", Palette.Red) else Tag(tr(st), statusColor(st))
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-            Text("Échéance " + (inv.str("due_date")?.let { frDate(it) } ?: "—"), fontSize = 13.sp, color = if (late) Palette.Red else Palette.Muted, modifier = Modifier.weight(1f))
+            Text("Échéance " + (inv.str("due_date")?.let { frDate(it) } ?: "—"), fontSize = 13.sp, color = if (late) Palette.Red else Palette.Muted, maxLines = 1, softWrap = false, modifier = Modifier.padding(end = 8.dp))
+            Spacer(Modifier.weight(1f))
             Column(horizontalAlignment = Alignment.End) {
                 Text(money(inv.num("amount"), cur), fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = Palette.Ink)
-                if (got > 0.005) Text("payé ${money(got, cur)}" + if (rest > 0.005) " · reste ${money(rest, cur)}" else "", fontSize = 12.sp, color = Palette.Muted)
+                if (got > 0.005) Text(if (rest > 0.005) "reste ${money(rest, cur)}" else "payé ${money(got, cur)}", fontSize = 12.sp, color = Palette.Muted)
             }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (isOpenInv(inv)) SoftButton("Payer") { dialog = "pay" }
-            if (got > 0.005 && st != "cancelled") SoftButton("Rembourser") { dialog = "refund" }
+            if (isOpenInv(inv)) Box(Modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(50)).background(Palette.Ink).clickable { dialog = "pay" }.padding(horizontal = 20.dp, vertical = 9.dp), contentAlignment = Alignment.Center) { Text("Payer", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Palette.OnInk) }
             SoftButton("PDF") { PdfMaker.share(ctx, vm, snap, "invoices", inv) }
             SoftButton("Modifier") { onForm(FormReq("invoices", inv)) }
             if (st == "cancelled") SoftButton("Réactiver") { vm.act(op("restoreInvoice", "invoiceId" to inv.id()), "Facture réactivée.") }
             MoreMenu(*listOfNotNull(
+                if (got > 0.005 && st != "cancelled") MenuAction("Rembourser", false) { dialog = "refund" } else null,
                 if (st != "cancelled") MenuAction("Annuler la facture", true) { dialog = "cancel" } else null,
                 MenuAction("Supprimer la facture", true) { dialog = "delete" },
             ).toTypedArray())
