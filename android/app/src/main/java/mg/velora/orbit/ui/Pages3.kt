@@ -116,7 +116,7 @@ fun FinancesScreen(vm: AppViewModel, snap: Snapshot, tab: String, nav: Nav) {
                             Column(Modifier.weight(1f)) { Text(r.str("description").orEmpty(), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink); Text(listOfNotNull(r.str("category"), r.str("vendor")?.takeIf { it.isNotBlank() }).joinToString(" · "), fontSize = 12.sp, color = Palette.Muted) }
                             r.str("frequency")?.takeIf { it.isNotBlank() }?.let { Tag(tr(it), Palette.Blue) }
                         }
-                        Text(money(r.num("amount"), cur), fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = if (active) Palette.Ink else Palette.Muted)
+                        Text(money(r.num("amount"), cur), fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = if (active) Palette.Ink else Palette.Muted)
                         Text(if (!active) "En pause" else "Depuis le " + (r.str("start_date")?.let { frDate(it) } ?: "—") + (r.str("end_date")?.takeIf { it.isNotBlank() }?.let { " · jusqu'au " + frDate(it) } ?: ""), fontSize = 12.sp, color = Palette.Muted)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             SoftButton(if (active) "Mettre en pause" else "Réactiver") { vm.act(op("save", "entity" to "recurring_charges", "id" to r.id(), "values" to JSONObject().put("active", !active)), if (active) "Charge mise en pause." else "Charge réactivée.") }
