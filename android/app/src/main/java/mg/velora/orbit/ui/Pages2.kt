@@ -257,10 +257,18 @@ fun DocumentsScreen(vm: AppViewModel, snap: Snapshot, tab: String, nav: Nav) {
 
 @Composable
 fun TabRow(tabs: List<Pair<String, String>>, current: String, onPick: (String) -> Unit) {
-    Row(Modifier.horizontalScroll(rememberScrollState()).clip(RoundedCornerShape(50)).background(Palette.Soft2).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    // Peu d'onglets : ils se partagent la largeur (rien n'est coupé). Beaucoup : défilement, centré sur l'onglet actif.
+    val fit = tabs.size <= 4
+    val scroll = rememberScrollState()
+    Row(
+        (if (fit) Modifier.fillMaxWidth() else Modifier.horizontalScroll(scroll)).clip(RoundedCornerShape(50)).background(Palette.Soft2).padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
         tabs.forEach { (k, l) ->
-            Text(l, fontSize = 14.sp, fontWeight = if (k == current) FontWeight.Medium else FontWeight.Normal, color = if (k == current) Palette.Ink else Palette.Muted, maxLines = 1,
-                modifier = Modifier.clip(RoundedCornerShape(50)).background(if (k == current) Palette.Card else Color.Transparent).clickable { onPick(k) }.padding(horizontal = 14.dp, vertical = 9.dp))
+            val sel = k == current
+            Text(l, fontSize = if (fit) 13.sp else 14.sp, fontWeight = if (sel) FontWeight.Medium else FontWeight.Normal, color = if (sel) Palette.Ink else Palette.Muted, maxLines = 1, softWrap = false,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = (if (fit) Modifier.weight(1f) else Modifier).clip(RoundedCornerShape(50)).background(if (sel) Palette.Card else Color.Transparent).clickable { onPick(k) }.padding(horizontal = if (fit) 4.dp else 14.dp, vertical = 11.dp))
         }
     }
 }
@@ -321,7 +329,7 @@ fun BillingScreen(vm: AppViewModel, snap: Snapshot, tab: String, nav: Nav) {
                     val inv = snap.row("invoices", p.str("invoice_id"))
                     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.Card).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text((inv?.str("number") ?: "—") + " · " + snap.clientName(inv?.str("client_id")), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text((inv?.str("number") ?: "—") + " · " + snap.clientName(inv?.str("client_id")), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             Text(frDate(p.str("paid_on").orEmpty()) + " · " + (PAYMENT_METHODS.firstOrNull { it.first == p.str("method") }?.second ?: p.str("method").orEmpty()) + (p.str("note")?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""), fontSize = 12.sp, color = Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         Text(money(p.num("amount"), cur), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = if (p.num("amount") < 0) Palette.Red else Palette.Green)
@@ -374,7 +382,7 @@ fun BillingScreen(vm: AppViewModel, snap: Snapshot, tab: String, nav: Nav) {
                     var pay by remember { mutableStateOf(false) }
                     val isLate = i in late
                     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.Card).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) { Text(i.str("number").orEmpty(), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Palette.Ink); Text(snap.clientName(i.str("client_id")) + " · " + (i.str("due_date")?.let { frDate(it) } ?: "sans échéance"), fontSize = 12.sp, color = if (isLate) Palette.Red else Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                        Column(Modifier.weight(1f)) { Text(i.str("number").orEmpty(), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Palette.Ink); Text(snap.clientName(i.str("client_id")) + " · " + (i.str("due_date")?.let { frDate(it) } ?: "sans échéance"), fontSize = 12.sp, color = if (isLate) Palette.Red else Palette.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis) }
                         Text(money(remainingOf(snap, i), cur), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = if (isLate) Palette.Red else Palette.Ink, modifier = Modifier.padding(end = 8.dp))
                         SoftButton("Payer") { pay = true }
                     }

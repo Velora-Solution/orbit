@@ -122,6 +122,13 @@ class ShotTest {
     @Test fun account() = shoot("account") { v, _ -> AccountScreen(v, nav) }
     @Test fun notifications() = shoot("notifications") { v, s -> NotificationsScreen(v, s, nav) }
     @Test fun search() = shoot("search") { v, s -> SearchScreen(v, s, nav) }
+    @Test fun billingPayments() = shoot("billing_payments") { v, s -> BillingScreen(v, s, "payments", nav) }
+    @Test fun billingRelances() = shoot("billing_relances") { v, s -> BillingScreen(v, s, "relances", nav) }
+    @Test fun quotes() = shoot("quotes") { v, s -> DocumentsScreen(v, s, "quotes", nav) }
+    @Test fun financesRecurring() = shoot("finances_recurring") { v, s -> FinancesScreen(v, s, "recurring", nav) }
+    @Test fun financesCategories() = shoot("finances_categories") { v, s -> FinancesScreen(v, s, "categories", nav) }
+    @Test fun settings() = shoot("settings") { v, _ -> SettingsScreen(v, nav) }
+    @Test fun avatar() = shoot("avatar") { v, _ -> AvatarSheet(v.session!!, "Vanille & Co", 3, "1.3.1", {}, {}, {}, {}) }
     @Test fun login() {
         val app = ApplicationProvider.getApplicationContext<Application>()
         SessionStore(app).let { runCatching { it.clear() } }
