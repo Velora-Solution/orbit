@@ -368,7 +368,7 @@ fun BillingScreen(vm: AppViewModel, snap: Snapshot, tab: String, nav: Nav) {
                     Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text((inv?.str("number") ?: "—") + " · " + snap.clientName(inv?.str("client_id")), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            Text(frDate(p.str("paid_on").orEmpty()) + " · " + (PAYMENT_METHODS.firstOrNull { it.first == p.str("method") }?.second ?: p.str("method").orEmpty()) + (p.str("note")?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""), fontSize = 12.sp, color = Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(frDate(p.str("paid_on").orEmpty()) + " · " + (PAYMENT_METHODS.firstOrNull { it.first == p.str("method") }?.second ?: when (p.str("method")) { "cash" -> "Espèces"; "mobile_money" -> "Mobile money"; "bank", "transfer" -> "Virement bancaire"; "check" -> "Chèque"; else -> p.str("method").orEmpty().replaceFirstChar { c -> c.uppercase() } }) + (p.str("note")?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""), fontSize = 12.sp, color = Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         Text(money(p.num("amount"), cur), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = if (p.num("amount") < 0) Palette.Red else Palette.Green, maxLines = 1, modifier = Modifier.padding(horizontal = 8.dp))
                         MoreMenu(MenuAction("Supprimer le paiement", true) { del = true })

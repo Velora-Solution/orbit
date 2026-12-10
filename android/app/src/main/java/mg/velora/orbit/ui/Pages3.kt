@@ -75,7 +75,7 @@ fun FinancesScreen(vm: AppViewModel, snap: Snapshot, tab: String, nav: Nav) {
     val outstanding = snap.invoices.sumOf { snap.remaining(it) }
     SubPage("Finances", nav, actions = {
         when (tab) {
-            "expenses" -> AddButton("Dépenses") { batch = true }
+            "expenses", "categories" -> AddButton("Dépenses") { batch = true }
             "recurring" -> AddButton("Charge") { form = FormReq("recurring_charges") }
             else -> AddButton("Facture") { form = FormReq("invoices") }
         }
@@ -119,6 +119,9 @@ fun FinancesScreen(vm: AppViewModel, snap: Snapshot, tab: String, nav: Nav) {
             }
             "recurring" -> {
                 val list = snap.rows("recurring_charges")
+                val activeList = list.filter { it.optBoolean("active", true) }
+                val monthly = activeList.sumOf { r -> val a = r.num("amount"); when (r.str("frequency")) { "weekly" -> a * 4.345; "quarterly" -> a / 3; "yearly", "annual" -> a / 12; else -> a } }
+                if (list.isNotEmpty()) item { HeroCard("Charges mensuelles", money(monthly, cur), listOf(Metric("Actives", activeList.size.toString()), Metric("Par an", money(monthly * 12, cur)))) }
                 if (list.isEmpty()) item { EmptyNote("Aucune charge récurrente. Ajoutez vos abonnements, loyers, salaires ou licences : une dépense est créée à chaque échéance.") }
                 items(list, key = { it.id() }) { r ->
                     var del by remember { mutableStateOf(false) }
