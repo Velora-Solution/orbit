@@ -520,10 +520,23 @@ fun ChatScreen(vm: AppViewModel, nav: Nav, header: @Composable () -> Unit) {
             item {
                 Bubble(false, "Bonjour${if (name.isNotBlank()) " $name" else ""} 👋 Je suis l'assistant d'Orbit. Je connais vos projets, clients, factures et dépenses. Posez-moi une question, ou demandez-moi de créer ou d'enregistrer quelque chose.", nav)
             }
+            if (vm.chat.isEmpty() && vm.suggestions.isNotEmpty()) {
+                item { SectionLabel("Essayez par exemple") }
+                item {
+                    GroupCard { vm.suggestions.forEachIndexed { i, sug ->
+                        Row(Modifier.fillMaxWidth().clickable { vm.ask(sug) }.padding(horizontal = 14.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(Palette.Pink.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) { Icon(Icons.Rounded.AutoAwesome, null, tint = Palette.Pink, modifier = Modifier.size(20.dp)) }
+                            Text(sug, fontSize = 15.sp, color = Palette.Ink, modifier = Modifier.weight(1f).padding(horizontal = 12.dp))
+                            Icon(Icons.Rounded.ChevronRight, null, tint = Palette.Muted, modifier = Modifier.size(22.dp))
+                        }
+                        if (i < vm.suggestions.lastIndex) GroupDivider(start = 62.dp)
+                    } }
+                }
+            }
             items(vm.chat.size) { i -> Bubble(vm.chat[i].fromUser, vm.chat[i].text, nav) }
             if (vm.thinking) item { Bubble(false, "…", nav) }
         }
-        if (vm.suggestions.isNotEmpty() && !vm.thinking) {
+        if (vm.suggestions.isNotEmpty() && !vm.thinking && vm.chat.isNotEmpty()) {
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 vm.suggestions.forEach { s ->
                     Text(s, fontSize = 14.sp, color = Palette.Ink, maxLines = 1, modifier = Modifier.clip(RoundedCornerShape(50)).background(Palette.Card).clickable { vm.ask(s) }.padding(horizontal = 16.dp, vertical = 10.dp))

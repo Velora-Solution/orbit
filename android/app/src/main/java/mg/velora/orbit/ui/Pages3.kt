@@ -4,6 +4,8 @@ package mg.velora.orbit.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.Icons
@@ -179,7 +181,7 @@ fun SavingsScreen(vm: AppViewModel, snap: Snapshot, nav: Nav) {
     fun saved(g: JSONObject) = entries.filter { it.str("goal_id") == g.id() }.sumOf { it.num("amount") }
     val totalSaved = goals.sumOf { saved(it) }
     SubPage("Épargne", nav, actions = { AddButton("Objectif") { form = FormReq("savings_goals") } }) {
-        item { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) { Stat("Total épargné", money(totalSaved, cur), Palette.Green, Modifier.weight(1f)); Stat("Objectifs", "${goals.size}", modifier = Modifier.weight(1f)) } }
+        item { SummaryCard("Total épargné", money(totalSaved, cur), Palette.Green, listOf(Metric("Objectifs", "${goals.size}"), Metric("Objectif cumulé", money(goals.sumOf { it.num("target_amount") }, cur)))) }
         if (goals.isEmpty()) item { EmptyNote("Aucun objectif. Créez-en un (voiture, fonds d'urgence, terrain, vacances…) puis déposez-y de l'argent au fil des mois.") }
         items(goals, key = { it.id() }) { g ->
             var del by remember { mutableStateOf(false) }
@@ -193,7 +195,10 @@ fun SavingsScreen(vm: AppViewModel, snap: Snapshot, nav: Nav) {
                     if (reached) Tag("Atteint ✓", Palette.Green)
                 }
                 Text(money(s, cur) + if (target > 0) "  /  " + money(target, cur) else "", fontSize = 20.sp, fontWeight = FontWeight.Medium, color = Palette.Ink)
-                if (target > 0) SegmentedProgress((s / target).toFloat().coerceIn(0f, 1f), "${(s / target * 100).toInt().coerceAtMost(100)} %")
+                if (target > 0) Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(50)).background(Palette.Soft2)) { Box(Modifier.fillMaxWidth((s / target).toFloat().coerceIn(0f, 1f)).fillMaxHeight().clip(RoundedCornerShape(50)).background(if (reached) Palette.Green else Palette.Blue)) }
+                    Text("${(s / target * 100).toInt().coerceAtMost(100)} %", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = Palette.Muted, modifier = Modifier.padding(start = 10.dp))
+                }
                 if (perMonth != null) Text("À épargner : ${money(perMonth, cur)} / mois pour tenir la date", fontSize = 13.sp, color = Palette.Muted)
                 g.str("note")?.takeIf { it.isNotBlank() }?.let { Text(it, fontSize = 13.sp, color = Palette.Muted) }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
