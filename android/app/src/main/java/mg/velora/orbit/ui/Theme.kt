@@ -35,7 +35,7 @@ object Palette {
     val Card get() = c(0xFFFFFFFF, 0xFF161512)
     val Soft get() = c(0xFFF7F4EB, 0xFF1F1E1A)
     val Soft2 get() = c(0xFFEEEADD, 0xFF2B2924)
-    val Ink get() = c(0xFF1B1A16, 0xFFF6F4EE)
+    val Ink get() = c(0xFF1B1A16, 0xFFE4E1D8)
     val OnInk get() = c(0xFFFFFFFF, 0xFF14130F)
     val Muted get() = c(0xFF6E6A5E, 0xFFA09C90)
     /** Fin contour des cartes : indispensable en sombre où les ombres ne se voient pas. */

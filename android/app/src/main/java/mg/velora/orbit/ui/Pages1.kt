@@ -54,6 +54,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import mg.velora.orbit.AppViewModel
+import androidx.compose.material.icons.rounded.SystemUpdate
+import kotlinx.coroutines.launch
 import mg.velora.orbit.data.Snapshot
 import mg.velora.orbit.data.hhmm
 import mg.velora.orbit.data.minutes
@@ -160,6 +162,7 @@ fun PlusScreen(vm: AppViewModel, nav: Nav) {
         item { group("Gestion", gestion) }
         item { group("Argent", argent) }
         item { group("Outils et réglages", outils) }
+        item { UpdateRow() }
     }
 }
 
@@ -543,5 +546,40 @@ fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(label, fontSize = 15.sp, color = Palette.Ink, modifier = Modifier.weight(1f).padding(end = 12.dp))
         androidx.compose.material3.Switch(checked, onChange)
+    }
+}
+
+/** Ligne « Mise à jour » : vérifie la dernière version publiée, la télécharge et lance l'installation. */
+@Composable
+private fun UpdateRow() {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var busy by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    var status by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("Version ${mg.velora.orbit.BuildConfig.VERSION_NAME} · toucher pour vérifier") }
+    fun run() {
+        if (busy) return
+        busy = true; status = "Recherche d'une nouvelle version…"
+        scope.launch {
+            val i = mg.velora.orbit.Updater.latest()
+            if (i == null) { status = "Impossible de vérifier. Réessayez plus tard."; busy = false; return@launch }
+            if (!mg.velora.orbit.Updater.isNewer(i)) { status = "Vous avez la dernière version (${mg.velora.orbit.BuildConfig.VERSION_NAME})."; busy = false; return@launch }
+            if (!mg.velora.orbit.Updater.canInstall(ctx)) { status = "Autorisez Orbit à installer des applications, puis touchez à nouveau."; mg.velora.orbit.Updater.openInstallSettings(ctx); busy = false; return@launch }
+            status = "Téléchargement de la version ${i.versionName}… 0 %"
+            val f = mg.velora.orbit.Updater.download(ctx, i) { status = "Téléchargement de la version ${i.versionName}… $it %" }
+            if (f == null) status = "Téléchargement impossible. Réessayez." else { status = "Installation de la version ${i.versionName}…"; mg.velora.orbit.Updater.install(ctx, f) }
+            busy = false
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SectionLabel("APPLICATION")
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Palette.Card).clickable(enabled = !busy) { run() }.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)).background(Palette.Mint), contentAlignment = Alignment.Center) {
+                if (busy) androidx.compose.material3.CircularProgressIndicator(Modifier.size(22.dp), color = Palette.Ink, strokeWidth = 2.5.dp) else Icon(Icons.Rounded.SystemUpdate, null, tint = Palette.Ink, modifier = Modifier.size(24.dp))
+            }
+            Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+                Text("Mise à jour", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Palette.Ink)
+                Text(status, fontSize = 13.sp, color = Palette.Muted)
+            }
+        }
     }
 }

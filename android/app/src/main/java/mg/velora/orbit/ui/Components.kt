@@ -89,8 +89,8 @@ fun Avatar(name: String, url: String = "", size: Dp = 40.dp, ring: Boolean = fal
     if (img != null) {
         Image(img, contentDescription = name, contentScale = ContentScale.Crop, modifier = base)
     } else {
-        Box(base.background(AvatarColors[(name.hashCode().and(0x7fffffff)) % AvatarColors.size]), contentAlignment = Alignment.Center) {
-            Text(initialsOf(name), fontSize = (size.value * 0.36f).sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF0A0A0B))
+        Box(base.background(AvatarColors[(name.hashCode().and(0x7fffffff)) % AvatarColors.size].let { if (Palette.dark) androidx.compose.ui.graphics.lerp(it, Color(0xFF0C0B09), 0.55f) else it }), contentAlignment = Alignment.Center) {
+            Text(initialsOf(name), fontSize = (size.value * 0.36f).sp, fontWeight = FontWeight.SemiBold, color = if (Palette.dark) Palette.Ink else Color(0xFF0A0A0B))
         }
     }
 }

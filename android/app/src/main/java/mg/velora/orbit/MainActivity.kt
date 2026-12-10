@@ -166,7 +166,11 @@ private fun Root(vm: AppViewModel, incoming: String?, consumed: () -> Unit) {
 
     fun go(r: String) {
         if (r == route) return
-        if (r in TAB_ROUTES || r == "plus") { stack.clear(); stack += "home"; if (r != "home") stack += r } else stack += r
+        if (r in TAB_ROUTES || r == "plus") { stack.clear(); stack += "home"; if (r != "home") stack += r } else {
+            // Page déjà ouverte plus bas dans la pile : on y revient en fermant tout ce qui est au-dessus, sans empiler de doublon.
+            val at = stack.lastIndexOf(r)
+            if (at >= 0) { while (stack.size > at + 1) stack.removeAt(stack.lastIndex) } else stack += r
+        }
     }
     val nav = Nav(go = ::go, back = { if (stack.size > 1) stack.removeAt(stack.lastIndex) }, web = { openWeb(ctx, it) })
     BackHandler(enabled = stack.size > 1) { nav.back() }
@@ -259,7 +263,7 @@ private fun Root(vm: AppViewModel, incoming: String?, consumed: () -> Unit) {
     if (snap != null && newForm != null) EntityFormDialog(vm, snap, newForm!!, null, emptyMap(), onClose = { newForm = null })
 
     if (showMenu) AvatarSheet(
-        s, vm.meta?.let { m -> m.optString("business_name", "") }.orEmpty(), alertCount, "1.7.3",
+        s, vm.meta?.let { m -> m.optString("business_name", "") }.orEmpty(), alertCount, "1.7.5",
         onGo = { showMenu = false; go(it) },
         onWeb = { showMenu = false; openWeb(ctx, "/") },
         onLogout = { showMenu = false; Alerts.cancel(ctx); vm.logout() },

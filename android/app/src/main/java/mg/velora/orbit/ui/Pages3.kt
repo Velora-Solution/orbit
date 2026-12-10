@@ -288,8 +288,8 @@ fun SavingDetail(vm: AppViewModel, snap: Snapshot, id: String, nav: Nav) {
                     val isCar = Regex("voiture|auto|car\\b|véhicule|vehicule|4x4|pick-?up|taxi", RegexOption.IGNORE_CASE).containsMatchIn(g.str("name").orEmpty())
                     androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
                         val r = size.height * 0.46f; val c = Offset(size.width / 2, size.height * 0.5f)
-                        drawCircle(Brush.verticalGradient(listOf(Color(0xFFFFC95E), Color(0xFFFF9A52)), startY = c.y - r, endY = c.y + r), r, c)
-                        for (k in 0 until 5) { val y = c.y + r * (0.05f + k * 0.2f); drawRect(Color(0xFFF6F3EA), Offset(c.x - r, y), androidx.compose.ui.geometry.Size(r * 2, 3.dp.toPx() + k * 1.5.dp.toPx())) }
+                        drawCircle(Brush.verticalGradient(listOf(Color(0xFFFFC95E).copy(alpha = if (Palette.dark) 0.7f else 1f), Color(0xFFFF9A52).copy(alpha = if (Palette.dark) 0.7f else 1f)), startY = c.y - r, endY = c.y + r), r, c)
+                        for (k in 0 until 5) { val y = c.y + r * (0.05f + k * 0.2f); drawRect(Palette.Bg, Offset(c.x - r, y), androidx.compose.ui.geometry.Size(r * 2, 3.dp.toPx() + k * 1.5.dp.toPx())) }
                         if (isCar) {
                             val orange = Color(0xFFE5531D); val ink = Color(0xFF1C1A16); val glass = Color(0xFFFFE9C7)
                             val w = r * 2.3f; val x0 = c.x - w / 2; val base = c.y + r * 0.42f
