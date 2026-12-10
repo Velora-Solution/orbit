@@ -161,10 +161,13 @@ fun Ring(progress: Float, modifier: Modifier = Modifier, content: @Composable ()
 private fun Modifier.matchParentSizeCompat(): Modifier = this.fillMaxWidth().fillMaxHeight()
 
 @Composable
-fun SectionHeader(title: String, action: String? = null, onAction: () -> Unit = {}) {
+fun SectionHeader(title: String, action: String? = null, big: Boolean = false, onAction: () -> Unit = {}) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, fontSize = 20.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, modifier = Modifier.weight(1f))
-        if (action != null) {
+        if (big) Text(title, fontSize = 20.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, modifier = Modifier.weight(1f))
+        else Text(title.uppercase(), fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp, color = Palette.Muted, modifier = Modifier.weight(1f))
+        if (action != null && !big) {
+            Text(action, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Palette.Blue, modifier = Modifier.clip(RoundedCornerShape(50)).clickable(onClick = onAction).padding(horizontal = 12.dp, vertical = 8.dp))
+        } else if (action != null) {
             Row(
                 Modifier.clip(RoundedCornerShape(50)).background(Palette.Soft).clickable(onClick = onAction).padding(horizontal = 14.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,

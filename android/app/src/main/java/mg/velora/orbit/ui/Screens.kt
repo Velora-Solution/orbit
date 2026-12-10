@@ -206,7 +206,7 @@ fun HomeScreen(vm: AppViewModel, snap: Snapshot, nav: Nav, header: @Composable (
         item {
             WhiteCard(radius = 34.dp) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    SectionHeader("Projets actifs", "Tout voir ›") { nav.go("projects") }
+                    SectionHeader("Projets actifs", "Tout voir ›", big = true) { nav.go("projects") }
                     val active = snap.activeProjects
                     if (active.isEmpty()) EmptyNote("Aucun projet en cours. Créez-en un depuis le site Orbit.")
                     active.take(3).forEachIndexed { i, p -> ProjectCard(snap, p, i) { nav.go("project:" + p.id) } }
@@ -217,7 +217,7 @@ fun HomeScreen(vm: AppViewModel, snap: Snapshot, nav: Nav, header: @Composable (
         if (open.isNotEmpty()) item {
             WhiteCard(radius = 34.dp) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SectionHeader("À encaisser", "Tout voir ›") { nav.go("billing:invoices") }
+                    SectionHeader("À encaisser", "Tout voir ›", big = true) { nav.go("billing:invoices") }
                     open.take(4).forEach { inv ->
                         val late = inv.due != null && inv.due.isBefore(today)
                         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.Soft).clickable { nav.go("billing:invoices") }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {

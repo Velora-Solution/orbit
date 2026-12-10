@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -220,15 +221,31 @@ fun ClientDetail(vm: AppViewModel, snap: Snapshot, id: String, nav: Nav) {
     val live = invs.filter { it.str("status") != "cancelled" }
     val billed = live.sumOf { it.num("amount") }
     val rest = snap.invoices.filter { it.clientId == id }.sumOf { snap.remaining(it) }
-    SubPage(c.str("name").orEmpty(), nav, actions = { CircleButton(Icons.Rounded.Edit, "Modifier", { form = FormReq("clients", c) }) }) {
+    val ps = snap.projects.filter { it.clientId == id }
+    val ks = snap.rows("contracts").filter { it.str("client_id") == id }
+    SubPage("Client", nav, actions = { CircleButton(Icons.Rounded.Edit, "Modifier", { form = FormReq("clients", c) }) }) {
         item {
-            WhiteCard { Column(Modifier.padding(16.dp)) {
-                InfoRow("Société", c.str("company"))
-                InfoRow("E-mail", c.str("email")) { mailTo(ctx, c.str("email").orEmpty()) }
-                InfoRow("Téléphone", c.str("phone")) { dial(ctx, c.str("phone").orEmpty()) }
-                InfoRow("Adresse", c.str("address"))
-                InfoRow("Notes", c.str("notes"))
-                if (!c.str("phone").isNullOrBlank()) SoftButton("WhatsApp", Modifier.padding(top = 8.dp)) { whatsapp(ctx, waNumber(c.str("phone")), "Bonjour ${c.str("name")},") }
+            WhiteCard { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Avatar(c.str("name").orEmpty(), size = 64.dp)
+                    Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                        Text(c.str("name").orEmpty(), fontSize = 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        c.str("company")?.takeIf { it.isNotBlank() }?.let { Text(it, fontSize = 14.sp, color = Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    }
+                }
+                val phone = c.str("phone")?.takeIf { it.isNotBlank() }
+                val mail = c.str("email")?.takeIf { it.isNotBlank() }
+                if (phone != null || mail != null) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (phone != null) SoftButton("Appeler") { dial(ctx, phone) }
+                    if (phone != null) SoftButton("WhatsApp") { whatsapp(ctx, waNumber(phone), "Bonjour ${c.str("name")},") }
+                    if (mail != null) SoftButton("E-mail") { mailTo(ctx, mail) }
+                }
+                Column {
+                    InfoRow("E-mail", c.str("email")) { mailTo(ctx, c.str("email").orEmpty()) }
+                    InfoRow("Téléphone", c.str("phone")) { dial(ctx, c.str("phone").orEmpty()) }
+                    InfoRow("Adresse", c.str("address"))
+                    InfoRow("Notes", c.str("notes"))
+                }
             } }
         }
         item {
@@ -238,28 +255,49 @@ fun ClientDetail(vm: AppViewModel, snap: Snapshot, id: String, nav: Nav) {
                 Stat("Reste", money(rest, cur), if (rest > 0.005) Palette.Red else Palette.Ink, Modifier.weight(1f))
             }
         }
-        item { SectionHeader("Projets", "＋ Projet") { form = FormReq("projects", null, mapOf("client_id" to id)) } }
-        val ps = snap.projects.filter { it.clientId == id }
-        if (ps.isEmpty()) item { EmptyNote("Aucun projet pour ce client.") }
-        items(ps, key = { it.id }) { p ->
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.Card).clickable { nav.go("project:" + p.id) }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(p.name, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("${(snap.progress(p) * 100).toInt()} %", fontSize = 14.sp, color = Palette.Muted)
+        item {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { SectionLabel("Projets · " + ps.size) }
+                Text("＋ Projet", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Palette.Blue, modifier = Modifier.clip(RoundedCornerShape(50)).clickable { form = FormReq("projects", null, mapOf("client_id" to id)) }.padding(horizontal = 12.dp, vertical = 8.dp))
             }
         }
-        item { SectionHeader("Factures") }
-        if (invs.isEmpty()) item { EmptyNote("Aucune facture.") }
-        items(invs.sortedByDescending { it.str("created_at") }, key = { it.id() }) { i ->
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.Card).clickable { nav.go("billing:invoices") }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) { Text(i.str("number").orEmpty(), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Palette.Ink); Text("Échéance " + (i.str("due_date")?.let { frDate(it) } ?: "—"), fontSize = 12.sp, color = Palette.Muted) }
-                Column(horizontalAlignment = Alignment.End) { Text(money(i.num("amount"), cur), fontSize = 14.sp, color = Palette.Ink); Tag(tr(i.str("status")), statusColor(i.str("status"))) }
-            }
+        if (ps.isEmpty()) item { EmptyNote("Aucun projet pour ce client.") } else item {
+            GroupCard { ps.forEachIndexed { i, pr ->
+                val prog = snap.progress(pr)
+                Row(Modifier.fillMaxWidth().clickable { nav.go("project:" + pr.id) }.padding(horizontal = 14.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(pr.name, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Box(Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(50)).background(Palette.Soft2)) { Box(Modifier.fillMaxWidth(prog.coerceIn(0f, 1f)).fillMaxHeight().clip(RoundedCornerShape(50)).background(Palette.Blue)) }
+                    }
+                    Text("${(prog * 100).toInt()} %", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = Palette.Muted, modifier = Modifier.padding(horizontal = 10.dp))
+                    Icon(Icons.Rounded.ChevronRight, null, tint = Palette.Muted, modifier = Modifier.size(22.dp))
+                }
+                if (i < ps.lastIndex) GroupDivider(start = 14.dp)
+            } }
         }
-        val ks = snap.rows("contracts").filter { it.str("client_id") == id }
-        if (ks.isNotEmpty()) { item { SectionHeader("Contrats") }; items(ks, key = { it.id() }) { k ->
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.Card).clickable { nav.go("documents:contracts") }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(k.str("title").orEmpty(), fontSize = 15.sp, color = Palette.Ink, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis); Tag(tr(k.str("status")), statusColor(k.str("status")))
+        item { SectionLabel("Factures · " + invs.size) }
+        if (invs.isEmpty()) item { EmptyNote("Aucune facture.") } else item {
+            val sorted = invs.sortedByDescending { it.str("created_at") }
+            GroupCard { sorted.forEachIndexed { i, inv ->
+                Row(Modifier.fillMaxWidth().clickable { nav.go("billing:invoices") }.padding(horizontal = 14.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(inv.str("number").orEmpty(), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Palette.Ink)
+                        Text("Échéance " + (inv.str("due_date")?.let { frDate(it) } ?: "—"), fontSize = 12.sp, color = Palette.Muted)
+                    }
+                    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) { Text(money(inv.num("amount"), cur), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, maxLines = 1); Tag(tr(inv.str("status")), statusColor(inv.str("status"))) }
+                }
+                if (i < sorted.lastIndex) GroupDivider(start = 14.dp)
+            } }
+        }
+        if (ks.isNotEmpty()) {
+            item { SectionLabel("Contrats · " + ks.size) }
+            item { GroupCard { ks.forEachIndexed { i, k ->
+                Row(Modifier.fillMaxWidth().clickable { nav.go("documents:contracts") }.padding(horizontal = 14.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(k.str("title").orEmpty(), fontSize = 15.sp, color = Palette.Ink, modifier = Modifier.weight(1f).padding(end = 8.dp), maxLines = 2, overflow = TextOverflow.Ellipsis); Tag(tr(k.str("status")), statusColor(k.str("status")))
+                }
+                if (i < ks.lastIndex) GroupDivider(start = 14.dp)
             } } }
+        }
         item { DeleteRow("Supprimer ce client", "« ${c.str("name")} » sera supprimé. Ses projets et factures resteront, sans client associé.") {
             vm.act(op("delete", "entity" to "clients", "id" to id), "Client supprimé.") { nav.back() } } }
     }
@@ -350,16 +388,23 @@ fun SearchScreen(vm: AppViewModel, snap: Snapshot, nav: Nav) {
     val expenses = snap.rows("expenses").filter { hit(it.str("description"), it.str("vendor"), it.str("category")) }
     fun LazyListScope.group(title: String, rows: List<JSONObject>, label: (JSONObject) -> String, sub: (JSONObject) -> String, route: (JSONObject) -> String) {
         if (rows.isEmpty()) return
-        item { SectionHeader(title) }
-        items(rows.take(8), key = { title + it.id() }) { r ->
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.Card).clickable { nav.go(route(r)) }.padding(14.dp)) {
-                Text(label(r), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(sub(r), fontSize = 12.sp, color = Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
+        item { SectionLabel(title + " · " + rows.size) }
+        item {
+            val shown = rows.take(8)
+            GroupCard { shown.forEachIndexed { i, r ->
+                Row(Modifier.fillMaxWidth().clickable { nav.go(route(r)) }.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(label(r), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(sub(r), fontSize = 12.sp, color = Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    Icon(Icons.Rounded.ChevronRight, null, tint = Palette.Muted, modifier = Modifier.size(22.dp))
+                }
+                if (i < shown.lastIndex) GroupDivider(start = 14.dp)
+            } }
         }
     }
     SubPage("Recherche", nav) {
-        item { SearchBox(q, { q = it }, "Client, projet, facture, tâche…") }
+        item { SearchPill(q, { q = it }, "Client, projet, facture, tâche…") }
         if (q.length < 2) item { EmptyNote("Tapez au moins 2 lettres.") }
         else if (listOf(clients, projects, tasks, invoices, contracts, quotes, expenses).all { it.isEmpty() }) item { EmptyNote("Aucun résultat pour « $q ».") }
         group("Clients", clients, { it.str("name").orEmpty() }, { it.str("company").orEmpty().ifBlank { it.str("email").orEmpty() } }, { "client:" + it.id() })
