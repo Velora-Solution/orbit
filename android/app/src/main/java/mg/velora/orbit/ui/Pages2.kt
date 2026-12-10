@@ -227,7 +227,7 @@ fun DocumentsScreen(vm: AppViewModel, snap: Snapshot, tab: String, nav: Nav) {
                                 val label = when { inv == null -> "À facturer"; rest <= 0.005 -> "Payée"; got > 0.005 -> "Partielle"; else -> "Facturée" }
                                 val col = when (label) { "Payée" -> Palette.Green; "À facturer" -> Palette.Muted; "Partielle" -> Palette.Blue; else -> Palette.Orange }
                                 Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Column(Modifier.weight(1f)) { Text(t.label, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis); Text(money(t.amount, cur) + (t.due?.let { " · " + frDate(it) } ?: ""), fontSize = 12.sp, color = Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                                    Column(Modifier.weight(1f)) { Text(t.label, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis); Text(money(t.amount, cur) + (t.due?.let { " · " + frDate(it) } ?: ""), fontSize = 12.sp, color = Palette.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis) }
                                     Tag(label, col)
                                     Box(Modifier.padding(start = 8.dp)) {
                                         if (inv == null) SoftButton("Facturer") { vm.act(op("tranche", "contractId" to k.id(), "index" to i), "Facture créée.") }
@@ -292,8 +292,8 @@ fun TabRow(tabs: List<Pair<String, String>>, current: String, onPick: (String) -
         tabs.forEachIndexed { i, (k, l) ->
             val sel = k == current
             val c = pastel[i % pastel.size]
-            Text(l, fontSize = 13.sp, fontWeight = if (sel) FontWeight.Bold else FontWeight.SemiBold, color = if (sel) Palette.Ink else Palette.Ink.copy(alpha = 0.7f), maxLines = 1, softWrap = false,
-                modifier = Modifier.clip(RoundedCornerShape(50)).background(if (sel) c else c.copy(alpha = 0.45f)).clickable { onPick(k) }.padding(horizontal = 14.dp, vertical = 11.dp))
+            Text(l, fontSize = 13.sp, fontWeight = if (sel) FontWeight.Bold else FontWeight.SemiBold, color = if (sel) Palette.Ink else Palette.Ink.copy(alpha = 0.82f), maxLines = 1, softWrap = false,
+                modifier = Modifier.clip(RoundedCornerShape(50)).background(if (sel) c else c.copy(alpha = 0.55f)).clickable { onPick(k) }.padding(horizontal = 14.dp, vertical = 11.dp))
         }
     }
 }
