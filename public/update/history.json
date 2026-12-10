@@ -1,5 +1,13 @@
 [
   {
+    "versionCode": 50,
+    "versionName": "1.10.3",
+    "date": "2026-12-10",
+    "notes": [
+      "Notifications : filtre déroulant par type (factures, tâches, livraisons, dépenses) avec compteurs"
+    ]
+  },
+  {
     "versionCode": 49,
     "versionName": "1.10.2",
     "date": "2026-12-10",

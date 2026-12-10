@@ -47,7 +47,9 @@ private val GROUPS = listOf("En retard", "Aujourd'hui", "Cette semaine", "À ven
 fun NotificationsScreen(vm: AppViewModel, snap: Snapshot, nav: Nav) {
     val ctx = LocalContext.current
     val cur = vm.session?.currency ?: "MGA"
-    val items = remember(snap) { Alerts.items(snap, cur) }
+    val all = remember(snap) { Alerts.items(snap, cur) }
+    var kind by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("all") }
+    val items = all.filter { kind == "all" || it.kind == kind }
     var on by remember { mutableStateOf(Alerts.enabled(ctx)) }
     var allowed by remember { mutableStateOf(Alerts.canNotify(ctx)) }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed = Alerts.canNotify(ctx); Alerts.schedule(ctx) }
@@ -74,7 +76,7 @@ fun NotificationsScreen(vm: AppViewModel, snap: Snapshot, nav: Nav) {
                 }
             } }
         }
-        if (items.isEmpty()) {
+        if (all.isEmpty()) {
             item { WhiteCard { Column(Modifier.fillMaxWidth().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Icon(Icons.Rounded.TaskAlt, null, tint = Palette.Green, modifier = Modifier.size(40.dp))
                 Text("Tout est à jour", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink)
@@ -87,6 +89,11 @@ fun NotificationsScreen(vm: AppViewModel, snap: Snapshot, nav: Nav) {
                     Stat2("En retard", "$late", late / tot, Palette.Red, Palette.Peach, Icons.Rounded.Description),
                     Stat2("À surveiller", "${items.size - late}", (items.size - late) / tot, Palette.Green, Palette.Mint, Icons.Rounded.TaskAlt))
             }
+            item {
+                val counts = mapOf("all" to all.size, "invoice" to all.count { it.kind == "invoice" }, "task" to all.count { it.kind == "task" }, "delivery" to all.count { it.kind == "delivery" }, "spending" to all.count { it.kind == "spending" })
+                FilterDropdown("Afficher", listOf("all" to "Toutes les alertes", "invoice" to "Factures", "task" to "Tâches", "delivery" to "Livraisons", "spending" to "Dépenses"), kind, counts) { kind = it }
+            }
+            if (items.isEmpty()) item { EmptyNote("Aucune alerte de ce type.") }
             GROUPS.forEachIndexed { g, label ->
                 val rows = items.filter { it.group == g }
                 if (rows.isNotEmpty()) {

@@ -1,6 +1,6 @@
 {
-  "versionCode": 49,
-  "versionName": "1.10.2",
+  "versionCode": 50,
+  "versionName": "1.10.3",
   "url": "/update/Orbit.apk",
-  "notes": "Finances : résumé des charges mensuelles et annuelles dans l'onglet Récurrentes · Paiements : libellé du moyen de paiement lisible (Espèces…) · Catégories : bouton d'ajout de dépenses"
+  "notes": "Notifications : filtre déroulant par type (factures, tâches, livraisons, dépenses) avec compteurs"
 }
