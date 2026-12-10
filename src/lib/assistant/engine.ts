@@ -10,6 +10,7 @@ import { loadAll, type Client, type Data, type Project } from "./data";
 import { amountAfter, findMatches, no, norm, parseAmounts, parseDate, parsePeriod, yes } from "./nlp";
 import { webSearch } from "./web";
 import { frame, smallTalk } from "./chat";
+import { coachReply, isCoach } from "./coach";
 import { addPayment, addRefund, cancelInvoice, createTrancheInvoice } from "../payments";
 import { methodLabel, tranchesOf, trancheState } from "../billing";
 
@@ -99,6 +100,11 @@ export async function answer(input: Input): Promise<Reply> {
 
   const data = await loadAll(supabase);
   const c: A.Ctx = { data, currency: input.currency, today: new Date(), name: input.name };
+
+  if (isCoach(input.message)) {
+    const coached = coachReply(input.message, c, input.context?.intent);
+    if (coached) return coached;
+  }
 
   const chat = smallTalk(input.message, t, input.name, c) ?? smallTalk(message, t, input.name, c);
   if (chat) return { ...chat, context: input.context };

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Description
@@ -99,10 +100,10 @@ fun NotificationsScreen(vm: AppViewModel, snap: Snapshot, nav: Nav) {
 
 @Composable
 private fun NotificationRow(a: mg.velora.orbit.AlertItem, onClick: () -> Unit) {
-    val (icon, tint) = when (a.kind) { "invoice" -> Icons.Rounded.Description to Palette.Blue; "delivery" -> Icons.Rounded.LocalShipping to Palette.Green; else -> Icons.Rounded.TaskAlt to Palette.Pink }
+    val (icon, tint) = when (a.kind) { "invoice" -> Icons.Rounded.Description to Palette.Blue; "delivery" -> Icons.Rounded.LocalShipping to Palette.Green; "spending" -> Icons.Rounded.AccountBalanceWallet to Palette.Orange; else -> Icons.Rounded.TaskAlt to Palette.Pink }
     val color = if (a.group == 0) Palette.Red else tint
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        val bg = if (a.group == 0) Palette.Peach else when (a.kind) { "invoice" -> Palette.Sun; "delivery" -> Palette.Mint; else -> Palette.Peach }
+        val bg = if (a.group == 0) Palette.Peach else when (a.kind) { "invoice" -> Palette.Sun; "delivery" -> Palette.Mint; "spending" -> Palette.Peach; else -> Palette.Peach }
         Box(Modifier.size(46.dp).clip(RoundedCornerShape(16.dp)).background(bg), contentAlignment = Alignment.Center) { Icon(icon, null, tint = Palette.Ink, modifier = Modifier.size(22.dp)) }
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
             Text(a.title, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Palette.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)

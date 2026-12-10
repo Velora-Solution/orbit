@@ -73,6 +73,21 @@ object Alerts {
         return (if (late.isNotEmpty() || lateTasks.isNotEmpty()) "À traiter en priorité" else "À surveiller aujourd'hui") to lines.joinToString("\n")
     }
 
+    /** Dépenses anormalement élevées ce mois-ci (titre, détail) ; null si tout est normal. */
+    fun spendingAlert(s: Snapshot, currency: String): Pair<String, String>? {
+        val today = LocalDate.now()
+        val spent = s.spentIn(today.year, today.monthValue)
+        if (spent <= 0.0) return null
+        val prev = (1..3).map { today.minusMonths(it.toLong()) }.map { s.spentIn(it.year, it.monthValue) }.filter { it > 0.0 }
+        val avg = if (prev.size >= 2) prev.average() else 0.0
+        val got = s.collectedIn(today.year, today.monthValue)
+        val lines = mutableListOf<String>()
+        if (avg > 0 && spent > avg * 1.25) lines += "Déjà ${money(spent, currency)} dépensés ce mois (+${((spent / avg - 1) * 100).toInt()} % par rapport à votre moyenne de ${money(avg, currency)})."
+        if (got > 0 && spent > got) lines += "Vos dépenses (${money(spent, currency)}) dépassent vos encaissements du mois (${money(got, currency)})."
+        if (lines.isEmpty()) return null
+        return "Dépenses élevées ce mois-ci" to lines.joinToString("\n") + "\nPensez à revoir vos plus grosses catégories."
+    }
+
     /** Liste détaillée pour le centre de notifications. group : 0 en retard, 1 aujourd'hui, 2 cette semaine, 3 à venir. */
     fun items(s: Snapshot, currency: String): List<AlertItem> {
         val today = LocalDate.now()
@@ -92,18 +107,19 @@ object Alerts {
             val d = it.delivery!!
             out += AlertItem(grp(d), if (d.isBefore(today)) "Livraison dépassée" else "Livraison prévue", "${it.title} · ${fmt(d)}", "documents:contracts", "delivery", d)
         }
+        spendingAlert(s, currency)?.let { out += AlertItem(1, it.first, it.second.lineSequence().first(), "finances:expenses", "spending", today) }
         return out.sortedWith(compareBy({ it.group }, { it.date }))
     }
 
     @android.annotation.SuppressLint("MissingPermission")
-    fun notify(ctx: Context, title: String, text: String, route: String) {
+    fun notify(ctx: Context, title: String, text: String, route: String, id: Int = 1001) {
         if (!canNotify(ctx)) return
         createChannel(ctx)
         val open = Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP).putExtra(EXTRA_ROUTE, route)
-        val pi = PendingIntent.getActivity(ctx, 1, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val pi = PendingIntent.getActivity(ctx, id, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val n = NotificationCompat.Builder(ctx, CHANNEL).setSmallIcon(R.drawable.ic_stat_orbit).setContentTitle(title)
             .setContentText(text.lineSequence().first()).setStyle(NotificationCompat.BigTextStyle().bigText(text)).setContentIntent(pi).setAutoCancel(true).build()
-        runCatching { NotificationManagerCompat.from(ctx).notify(1001, n) }
+        runCatching { NotificationManagerCompat.from(ctx).notify(id, n) }
     }
 }
 
@@ -115,13 +131,21 @@ class AlertWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx,
         return try {
             if (s.expiresAt - System.currentTimeMillis() / 1000 < 60) { s = Api.refresh(s); store.save(s) }
             val snap = Repository.load(s)
-            val sum = Alerts.summary(snap, s.currency) ?: return Result.success()
             // Une seule notification par jour et par contenu : pas de répétition toutes les 6 h.
             val prefs = applicationContext.getSharedPreferences("orbit_prefs", Context.MODE_PRIVATE)
-            val key = LocalDate.now().toString() + sum.second.hashCode()
-            if (prefs.getString("last_alert", "") != key) {
-                prefs.edit().putString("last_alert", key).apply()
-                Alerts.notify(applicationContext, sum.first, sum.second, "billing:invoices")
+            Alerts.summary(snap, s.currency)?.let { sum ->
+                val key = LocalDate.now().toString() + sum.second.hashCode()
+                if (prefs.getString("last_alert", "") != key) {
+                    prefs.edit().putString("last_alert", key).apply()
+                    Alerts.notify(applicationContext, sum.first, sum.second, "billing:invoices")
+                }
+            }
+            Alerts.spendingAlert(snap, s.currency)?.let { sp ->
+                val key = LocalDate.now().toString() + sp.second.hashCode()
+                if (prefs.getString("last_spend_alert", "") != key) {
+                    prefs.edit().putString("last_spend_alert", key).apply()
+                    Alerts.notify(applicationContext, sp.first, sp.second, "finances:expenses", 1002)
+                }
             }
             Result.success()
         } catch (e: Throwable) { Result.retry() }
