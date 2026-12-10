@@ -47,7 +47,7 @@ fun AppearanceSelector() {
         opts.forEach { (k, label) ->
             val on = Palette.mode == k
             Box(Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(12.dp)).background(if (on) Palette.Card else androidx.compose.ui.graphics.Color.Transparent).clickable { Palette.setMode(ctx, k) }, contentAlignment = Alignment.Center) {
-                Text(label, fontSize = 14.sp, fontWeight = if (on) FontWeight.Medium else FontWeight.Normal, color = if (on) Palette.Ink else Palette.Muted)
+                Text(label, fontSize = 14.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, color = if (on) Palette.Ink else Palette.Muted)
             }
         }
     }
@@ -70,7 +70,7 @@ fun AvatarSheetContent(s: Session, company: String, alertCount: Int, version: St
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Palette.Card).clickable { onGo("account") }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Avatar(s.name.ifBlank { s.email }, s.avatarUrl, size = 64.dp, ring = true)
             Column(Modifier.weight(1f).padding(start = 14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(s.name.ifBlank { "Mon compte" }, fontSize = 20.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(s.name.ifBlank { "Mon compte" }, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(s.email, fontSize = 13.sp, color = Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (company.isNotBlank()) Box(Modifier.padding(top = 4.dp)) { Tag(company, Palette.Blue) }
             }
@@ -84,12 +84,12 @@ fun AvatarSheetContent(s: Session, company: String, alertCount: Int, version: St
             SheetRow(Icons.Rounded.Language, Palette.Blue, "Ouvrir le site", "Version bureau dans le navigateur") { onWeb() }
         }
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Palette.Card).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Apparence", fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Palette.Ink)
+            Text("Apparence", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink)
             AppearanceSelector()
         }
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Palette.Red.copy(alpha = 0.1f)).clickable { askLogout = true }.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
             Icon(Icons.AutoMirrored.Rounded.Logout, null, tint = Palette.Red, modifier = Modifier.size(20.dp))
-            Text("Se déconnecter", fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Palette.Red, modifier = Modifier.padding(start = 10.dp))
+            Text("Se déconnecter", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Palette.Red, modifier = Modifier.padding(start = 10.dp))
         }
         Text("Orbit $version", fontSize = 12.sp, color = Palette.Muted, modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
@@ -101,10 +101,10 @@ private fun SheetRow(icon: ImageVector, tint: androidx.compose.ui.graphics.Color
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(tint.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) { Icon(icon, null, tint = tint, modifier = Modifier.size(22.dp)) }
         Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-            Text(title, fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Palette.Ink)
+            Text(title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink)
             Text(sub, fontSize = 13.sp, color = Palette.Muted)
         }
-        if (badge > 0) Box(Modifier.padding(end = 6.dp).clip(CircleShape).background(Palette.Red).padding(horizontal = 8.dp, vertical = 2.dp)) { Text("$badge", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = androidx.compose.ui.graphics.Color.White) }
+        if (badge > 0) Box(Modifier.padding(end = 6.dp).clip(CircleShape).background(Palette.Red).padding(horizontal = 8.dp, vertical = 2.dp)) { Text("$badge", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = androidx.compose.ui.graphics.Color.White) }
         Icon(Icons.Rounded.ChevronRight, null, tint = Palette.Muted, modifier = Modifier.size(22.dp))
     }
 }

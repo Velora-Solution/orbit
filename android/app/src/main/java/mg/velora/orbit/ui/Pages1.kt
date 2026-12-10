@@ -97,7 +97,7 @@ fun Stat(label: String, value: String, color: Color = Palette.Ink, modifier: Mod
     Column(modifier.clip(RoundedCornerShape(16.dp)).background(Palette.Soft).padding(12.dp)) {
         Text(label, fontSize = 12.sp, color = Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         var size by remember(value) { mutableStateOf(17f) }
-        Text(value, fontSize = size.sp, fontWeight = FontWeight.Medium, color = color, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+        Text(value, fontSize = size.sp, fontWeight = FontWeight.SemiBold, color = color, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
             onTextLayout = { if (it.hasVisualOverflow && size > 11f) size -= 1f })
     }
 }
@@ -181,11 +181,11 @@ fun ClientsScreen(vm: AppViewModel, snap: Snapshot, nav: Nav) {
                 Row(Modifier.fillMaxWidth().clickable { nav.go("client:" + c.id()) }.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Avatar(c.str("name").orEmpty(), size = 46.dp)
                     Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-                        Text(c.str("name").orEmpty(), fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(c.str("name").orEmpty(), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(listOfNotNull(c.str("company")?.takeIf { it.isNotBlank() }, if (n == 0) "Aucun projet" else if (n > 1) "$n projets" else "1 projet").joinToString(" · "), fontSize = 13.sp, color = Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     if (rest > 0.005) Column(horizontalAlignment = Alignment.End, modifier = Modifier.padding(end = 4.dp)) {
-                        Text(money(rest, cur), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, maxLines = 1)
+                        Text(money(rest, cur), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink, maxLines = 1)
                         Text("à payer", fontSize = 12.sp, color = Palette.Orange)
                     }
                     Icon(Icons.Rounded.ChevronRight, null, tint = Palette.Muted, modifier = Modifier.size(22.dp))
@@ -259,10 +259,10 @@ fun ClientDetail(vm: AppViewModel, snap: Snapshot, id: String, nav: Nav) {
                 val prog = snap.progress(pr)
                 Row(Modifier.fillMaxWidth().clickable { nav.go("project:" + pr.id) }.padding(horizontal = 14.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(pr.name, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(pr.name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Box(Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(50)).background(Palette.Soft2)) { Box(Modifier.fillMaxWidth(prog.coerceIn(0f, 1f)).fillMaxHeight().clip(RoundedCornerShape(50)).background(Palette.Blue)) }
                     }
-                    Text("${(prog * 100).toInt()} %", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = Palette.Muted, modifier = Modifier.padding(horizontal = 10.dp))
+                    Text("${(prog * 100).toInt()} %", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Palette.Muted, modifier = Modifier.padding(horizontal = 10.dp))
                     Icon(Icons.Rounded.ChevronRight, null, tint = Palette.Muted, modifier = Modifier.size(22.dp))
                 }
                 if (i < ps.lastIndex) GroupDivider(start = 14.dp)
@@ -274,10 +274,10 @@ fun ClientDetail(vm: AppViewModel, snap: Snapshot, id: String, nav: Nav) {
             GroupCard { sorted.forEachIndexed { i, inv ->
                 Row(Modifier.fillMaxWidth().clickable { nav.go("billing:invoices") }.padding(horizontal = 14.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(inv.str("number").orEmpty(), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Palette.Ink)
+                        Text(inv.str("number").orEmpty(), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink)
                         Text("Échéance " + (inv.str("due_date")?.let { frDate(it) } ?: "—"), fontSize = 12.sp, color = Palette.Muted)
                     }
-                    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) { Text(money(inv.num("amount"), cur), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, maxLines = 1); Tag(tr(inv.str("status")), statusColor(inv.str("status"))) }
+                    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) { Text(money(inv.num("amount"), cur), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink, maxLines = 1); Tag(tr(inv.str("status")), statusColor(inv.str("status"))) }
                 }
                 if (i < sorted.lastIndex) GroupDivider(start = 14.dp)
             } }
@@ -437,20 +437,20 @@ fun AccountScreen(vm: AppViewModel, nav: Nav) {
         } } }
         item { SectionLabel("Préférences") }
         item { WhiteCard { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Apparence", fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Palette.Ink)
+            Text("Apparence", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink)
             AppearanceSelector()
         } } }
         item {
             GroupCard {
                 Row(Modifier.fillMaxWidth().clickable { nav.go("notifications") }.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) { Text("Notifications", fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Palette.Ink); Text("Alertes sur le téléphone, test, liste des échéances", fontSize = 13.sp, color = Palette.Muted) }
+                    Column(Modifier.weight(1f)) { Text("Notifications", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink); Text("Alertes sur le téléphone, test, liste des échéances", fontSize = 13.sp, color = Palette.Muted) }
                     Icon(Icons.Rounded.ChevronRight, null, tint = Palette.Muted, modifier = Modifier.size(22.dp))
                 }
             }
         }
         item { SectionLabel("Sécurité") }
         item { WhiteCard { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Changer le mot de passe", fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Palette.Ink)
+            Text("Changer le mot de passe", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink)
             OField("Nouveau mot de passe (8 caractères minimum)", pwd, { pwd = it; pwdError = null })
             OField("Confirmer", pwd2, { pwd2 = it; pwdError = null })
             pwdError?.let { Text(it, color = Palette.Red, fontSize = 14.sp) }

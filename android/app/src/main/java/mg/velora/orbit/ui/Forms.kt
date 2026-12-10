@@ -81,14 +81,14 @@ fun FullDialog(title: String, onClose: () -> Unit, footer: @Composable () -> Uni
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Column(Modifier.fillMaxSize().background(Palette.Bg).windowInsetsPadding(WindowInsets.statusBars).imePadding()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(title, fontSize = 24.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(end = 12.dp))
+                Text(title, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = Palette.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(end = 12.dp))
                 CircleButton(Icons.Rounded.Close, "Fermer", onClose)
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Palette.Card).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) { content() }
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(Palette.Card).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) { content() }
                 VSpace(16.dp)
             }
-            Box(Modifier.fillMaxWidth().shadow(6.dp, RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).background(Palette.Card).padding(16.dp).windowInsetsPadding(WindowInsets.navigationBars)) { footer() }
+            Box(Modifier.fillMaxWidth().shadow(6.dp, RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)).clip(RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)).background(Palette.Card).padding(16.dp).windowInsetsPadding(WindowInsets.navigationBars)) { footer() }
         }
     }
 }
@@ -99,7 +99,7 @@ fun PrimaryButton(text: String, enabled: Boolean = true, danger: Boolean = false
     Box(
         modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(50)).background(if (enabled) bg else bg.copy(alpha = 0.35f)).clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { Text(text, color = Palette.OnInk, fontSize = 16.sp, fontWeight = FontWeight.Medium) }
+    ) { Text(text, color = Palette.OnInk, fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
 }
 
 @Composable
@@ -107,12 +107,12 @@ fun SoftButton(text: String, modifier: Modifier = Modifier, danger: Boolean = fa
     Box(
         modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(50)).background(if (danger) Palette.Red.copy(alpha = 0.1f) else Palette.Soft2).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 9.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(text, fontSize = 14.sp, color = if (danger) Palette.Red else Palette.Ink, fontWeight = FontWeight.Medium) }
+    ) { Text(text, fontSize = 14.sp, color = if (danger) Palette.Red else Palette.Ink, fontWeight = FontWeight.SemiBold) }
 }
 
 @Composable
 fun Tag(text: String, color: Color = Palette.Muted) {
-    Text(text, fontSize = 12.sp, color = color, fontWeight = FontWeight.Medium, modifier = Modifier.clip(RoundedCornerShape(50)).background(color.copy(alpha = 0.12f)).padding(horizontal = 10.dp, vertical = 4.dp))
+    Text(text, fontSize = 12.sp, color = color, fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(RoundedCornerShape(50)).background(color.copy(alpha = 0.12f)).padding(horizontal = 10.dp, vertical = 4.dp))
 }
 
 fun statusColor(s: String?): Color = when (s) {
@@ -127,7 +127,7 @@ fun statusColor(s: String?): Color = when (s) {
 fun OField(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, keyboard: KeyboardType = KeyboardType.Text, multiline: Boolean = false, hint: String? = null) {
     Column(modifier) {
         Text(label, fontSize = 12.sp, color = Palette.Muted, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
-        Box(Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(16.dp)).background(Palette.Soft).border(1.dp, Palette.Line, RoundedCornerShape(16.dp)).padding(horizontal = 16.dp, vertical = 14.dp), contentAlignment = Alignment.CenterStart) {
+        Box(Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(20.dp)).background(Palette.Soft).border(1.dp, Palette.Line, RoundedCornerShape(20.dp)).padding(horizontal = 16.dp, vertical = 14.dp), contentAlignment = Alignment.CenterStart) {
             BasicTextField(
                 value = value, onValueChange = onChange, singleLine = !multiline, minLines = if (multiline) 3 else 1,
                 textStyle = TextStyle(fontSize = 16.sp, color = Palette.Ink), cursorBrush = SolidColor(Palette.Ink),
@@ -145,7 +145,7 @@ fun Picker(label: String, display: String, options: List<Pair<String, String>>, 
     Column(modifier) {
         Text(label, fontSize = 12.sp, color = Palette.Muted, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
         Box {
-            Row(Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(16.dp)).background(Palette.Soft).border(1.dp, Palette.Line, RoundedCornerShape(16.dp)).clickable { open = true }.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(20.dp)).background(Palette.Soft).border(1.dp, Palette.Line, RoundedCornerShape(20.dp)).clickable { open = true }.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(display.ifBlank { "—" }, fontSize = 16.sp, color = if (display.isBlank()) Palette.Muted else Palette.Ink, modifier = Modifier.weight(1f), maxLines = 1)
                 Icon(Icons.Rounded.KeyboardArrowDown, null, tint = Palette.Muted, modifier = Modifier.size(22.dp))
             }
@@ -164,7 +164,7 @@ fun DateField(label: String, value: String, onChange: (String) -> Unit, modifier
     var open by remember { mutableStateOf(false) }
     Column(modifier) {
         Text(label, fontSize = 12.sp, color = Palette.Muted, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
-        Row(Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(16.dp)).background(Palette.Soft).border(1.dp, Palette.Line, RoundedCornerShape(16.dp)).clickable { open = true }.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(20.dp)).background(Palette.Soft).border(1.dp, Palette.Line, RoundedCornerShape(20.dp)).clickable { open = true }.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(if (value.isBlank()) "Choisir une date" else frDate(value), fontSize = 16.sp, color = if (value.isBlank()) Palette.Muted else Palette.Ink, modifier = Modifier.weight(1f))
             if (value.isNotBlank()) Icon(Icons.Rounded.Close, "Effacer la date", tint = Palette.Muted, modifier = Modifier.clip(CircleShape).clickable { onChange("") }.padding(13.dp).size(22.dp))
         }
@@ -337,18 +337,18 @@ fun EntityFormDialog(vm: AppViewModel, snap: Snapshot, table: String, record: JS
 fun ConfirmDialog(title: String, text: String, confirm: String, onDismiss: () -> Unit, icon: androidx.compose.ui.graphics.vector.ImageVector = Icons.Rounded.Delete, onConfirm: () -> Unit) {
     Dialog(onDismissRequest = onDismiss) {
         Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Palette.Card).padding(22.dp),
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(Palette.Card).padding(22.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Box(Modifier.size(52.dp).clip(CircleShape).background(Palette.Red.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
                 Icon(icon, null, tint = Palette.Red, modifier = Modifier.size(26.dp))
             }
-            Text(title, fontSize = 20.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            Text(title, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = Palette.Ink, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             Text(text, fontSize = 15.sp, lineHeight = 21.sp, color = Palette.Muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             VSpace(6.dp)
             PrimaryButton(confirm, danger = true) { onConfirm() }
             Box(Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(50)).background(Palette.Soft2).clickable(onClick = onDismiss), contentAlignment = Alignment.Center) {
-                Text("Annuler", fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Palette.Ink)
+                Text("Annuler", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink)
             }
         }
     }

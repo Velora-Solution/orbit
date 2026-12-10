@@ -89,7 +89,7 @@ fun Avatar(name: String, url: String = "", size: Dp = 40.dp, ring: Boolean = fal
         Image(img, contentDescription = name, contentScale = ContentScale.Crop, modifier = base)
     } else {
         Box(base.background(AvatarColors[(name.hashCode().and(0x7fffffff)) % AvatarColors.size]), contentAlignment = Alignment.Center) {
-            Text(initialsOf(name), fontSize = (size.value * 0.36f).sp, fontWeight = FontWeight.Medium, color = Color(0xFF0A0A0B))
+            Text(initialsOf(name), fontSize = (size.value * 0.36f).sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF0A0A0B))
         }
     }
 }
@@ -165,10 +165,10 @@ private fun Modifier.matchParentSizeCompat(): Modifier = this.fillMaxWidth().fil
 @Composable
 fun SectionHeader(title: String, action: String? = null, big: Boolean = false, onAction: () -> Unit = {}) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (big) Text(title, fontSize = 20.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, modifier = Modifier.weight(1f))
+        if (big) Text(title, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink, modifier = Modifier.weight(1f))
         else Text(title.uppercase(), fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp, color = Palette.Muted, modifier = Modifier.weight(1f))
         if (action != null && !big) {
-            Text(action, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Palette.Blue, modifier = Modifier.clip(RoundedCornerShape(50)).clickable(onClick = onAction).padding(horizontal = 12.dp, vertical = 8.dp))
+            Text(action, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Palette.Blue, modifier = Modifier.clip(RoundedCornerShape(50)).clickable(onClick = onAction).padding(horizontal = 12.dp, vertical = 8.dp))
         } else if (action != null) {
             Row(
                 Modifier.clip(RoundedCornerShape(50)).background(Palette.Soft).clickable(onClick = onAction).padding(horizontal = 14.dp, vertical = 8.dp),
@@ -252,7 +252,7 @@ fun SummaryCard(label: String, value: String, valueColor: Color = Palette.Ink, m
             Column {
                 androidx.compose.material3.Text(label, fontSize = 13.sp, color = Palette.Muted)
                 var size by androidx.compose.runtime.remember(value) { androidx.compose.runtime.mutableStateOf(34f) }
-                androidx.compose.material3.Text(value, fontSize = size.sp, fontWeight = FontWeight.Medium, color = valueColor, maxLines = 1, softWrap = false,
+                androidx.compose.material3.Text(value, fontSize = size.sp, fontWeight = FontWeight.SemiBold, color = valueColor, maxLines = 1, softWrap = false,
                     onTextLayout = { if (it.hasVisualOverflow && size > 18f) size -= 2f })
             }
             if (metrics.isNotEmpty()) {
@@ -262,7 +262,7 @@ fun SummaryCard(label: String, value: String, valueColor: Color = Palette.Ink, m
                         Column(Modifier.weight(1f)) {
                             androidx.compose.material3.Text(m.label, fontSize = 12.sp, color = Palette.Muted, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                             var s by androidx.compose.runtime.remember(m.value) { androidx.compose.runtime.mutableStateOf(15f) }
-                            androidx.compose.material3.Text(m.value, fontSize = s.sp, fontWeight = FontWeight.Medium, color = m.color ?: Palette.Ink, maxLines = 1, softWrap = false,
+                            androidx.compose.material3.Text(m.value, fontSize = s.sp, fontWeight = FontWeight.SemiBold, color = m.color ?: Palette.Ink, maxLines = 1, softWrap = false,
                                 onTextLayout = { if (it.hasVisualOverflow && s > 10f) s -= 1f })
                         }
                     }
@@ -281,7 +281,7 @@ fun LoadingState(loading: Boolean, error: String?, onRetry: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         if (!loading) {
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Palette.Card).padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                androidx.compose.material3.Text("Impossible de charger", fontSize = 18.sp, fontWeight = FontWeight.Medium, color = Palette.Ink)
+                androidx.compose.material3.Text("Impossible de charger", fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink)
                 androidx.compose.material3.Text(error ?: "Aucune donnée.", fontSize = 14.sp, color = Palette.Muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 PrimaryButton("Réessayer") { onRetry() }
             }
@@ -317,7 +317,7 @@ fun HeroCard(label: String, value: String, metrics: List<Metric> = emptyList(), 
                     Column(Modifier.weight(1f)) {
                         androidx.compose.material3.Text(m.label, fontSize = 12.sp, color = Palette.Muted, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         var sz by androidx.compose.runtime.remember(m.value) { androidx.compose.runtime.mutableStateOf(15f) }
-                        androidx.compose.material3.Text(m.value, fontSize = sz.sp, fontWeight = FontWeight.Medium, color = m.color ?: Palette.Ink, maxLines = 1, softWrap = false,
+                        androidx.compose.material3.Text(m.value, fontSize = sz.sp, fontWeight = FontWeight.SemiBold, color = m.color ?: Palette.Ink, maxLines = 1, softWrap = false,
                             onTextLayout = { if (it.hasVisualOverflow && sz > 10f) sz -= 1f })
                     }
                 }
@@ -339,11 +339,11 @@ fun StatPair(a: Stat2, b: Stat2) {
                     androidx.compose.material3.Text(st.label, fontSize = 14.sp, color = Palette.Muted, maxLines = 1)
                 }
                 var sz by androidx.compose.runtime.remember(st.value) { androidx.compose.runtime.mutableStateOf(22f) }
-                androidx.compose.material3.Text(st.value, fontSize = sz.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, maxLines = 1, softWrap = false,
+                androidx.compose.material3.Text(st.value, fontSize = sz.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink, maxLines = 1, softWrap = false,
                     onTextLayout = { if (it.hasVisualOverflow && sz > 12f) sz -= 1f })
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     androidx.compose.material3.Text("0%", fontSize = 10.sp, color = Palette.Muted)
-                    androidx.compose.material3.Text("${(st.ratio * 100).toInt()}%", fontSize = 10.sp, fontWeight = FontWeight.Medium, color = st.color)
+                    androidx.compose.material3.Text("${(st.ratio * 100).toInt()}%", fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = st.color)
                     androidx.compose.material3.Text("100%", fontSize = 10.sp, color = Palette.Muted)
                 }
                 Box(Modifier.fillMaxWidth().height(14.dp).clip(RoundedCornerShape(50)).background(Palette.Soft2)) {
@@ -364,7 +364,7 @@ fun SpendRateCard(title: String, parts: List<Pair<String, Double>>) {
     val top = parts.sortedByDescending { it.second }.take(4)
     val colors = SpendColors
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Palette.Card).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        androidx.compose.material3.Text(title, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Palette.Ink)
+        androidx.compose.material3.Text(title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
             top.forEachIndexed { i, (name, v) ->
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -372,7 +372,7 @@ fun SpendRateCard(title: String, parts: List<Pair<String, Double>>) {
                         androidx.compose.material3.Text(name.take(1).uppercase(), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = colors[i])
                     }
                     androidx.compose.material3.Text(name, fontSize = 11.sp, color = Palette.Muted, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                    androidx.compose.material3.Text("${Math.round(v / total * 100)}%", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = colors[i])
+                    androidx.compose.material3.Text("${Math.round(v / total * 100)}%", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colors[i])
                 }
             }
         }

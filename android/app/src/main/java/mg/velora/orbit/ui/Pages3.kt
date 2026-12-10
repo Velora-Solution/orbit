@@ -95,10 +95,10 @@ fun FinancesScreen(vm: AppViewModel, snap: Snapshot, tab: String, nav: Nav) {
                     var del by remember { mutableStateOf(false) }
                     Row(Modifier.fillMaxWidth().clickable(onClickLabel = "Modifier") { form = FormReq("expenses", e) }.padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(e.str("description")?.takeIf { it.isNotBlank() } ?: (e.str("category") ?: "Dépense"), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text(e.str("description")?.takeIf { it.isNotBlank() } ?: (e.str("category") ?: "Dépense"), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             Text(listOfNotNull(e.str("spent_on")?.let { frDate(it) }, e.str("category")?.takeIf { it != e.str("description") }, e.str("vendor")?.takeIf { it.isNotBlank() }, snap.row("projects", e.str("project_id"))?.str("name")).joinToString(" · "), fontSize = 12.sp, color = Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
-                        Text(money(e.num("amount"), cur), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, maxLines = 1, modifier = Modifier.padding(horizontal = 8.dp))
+                        Text(money(e.num("amount"), cur), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink, maxLines = 1, modifier = Modifier.padding(horizontal = 8.dp))
                         MoreMenu(MenuAction("Supprimer la dépense", true) { del = true })
                     }
                     if (del) ConfirmDialog("Supprimer cette dépense ?", e.str("description").orEmpty(), "Supprimer", { del = false }) { del = false; vm.act(op("delete", "entity" to "expenses", "id" to e.id()), "Dépense supprimée.") }
@@ -113,10 +113,10 @@ fun FinancesScreen(vm: AppViewModel, snap: Snapshot, tab: String, nav: Nav) {
                     val active = r.optBoolean("active", true)
                     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Palette.Card).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(verticalAlignment = Alignment.Top) {
-                            Column(Modifier.weight(1f)) { Text(r.str("description").orEmpty(), fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Palette.Ink); Text(listOfNotNull(r.str("category"), r.str("vendor")?.takeIf { it.isNotBlank() }).joinToString(" · "), fontSize = 12.sp, color = Palette.Muted) }
+                            Column(Modifier.weight(1f)) { Text(r.str("description").orEmpty(), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink); Text(listOfNotNull(r.str("category"), r.str("vendor")?.takeIf { it.isNotBlank() }).joinToString(" · "), fontSize = 12.sp, color = Palette.Muted) }
                             r.str("frequency")?.takeIf { it.isNotBlank() }?.let { Tag(tr(it), Palette.Blue) }
                         }
-                        Text(money(r.num("amount"), cur), fontSize = 22.sp, fontWeight = FontWeight.Medium, color = if (active) Palette.Ink else Palette.Muted)
+                        Text(money(r.num("amount"), cur), fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = if (active) Palette.Ink else Palette.Muted)
                         Text(if (!active) "En pause" else "Depuis le " + (r.str("start_date")?.let { frDate(it) } ?: "—") + (r.str("end_date")?.takeIf { it.isNotBlank() }?.let { " · jusqu'au " + frDate(it) } ?: ""), fontSize = 12.sp, color = Palette.Muted)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             SoftButton(if (active) "Mettre en pause" else "Réactiver") { vm.act(op("save", "entity" to "recurring_charges", "id" to r.id(), "values" to JSONObject().put("active", !active)), if (active) "Charge mise en pause." else "Charge réactivée.") }
@@ -134,7 +134,7 @@ fun FinancesScreen(vm: AppViewModel, snap: Snapshot, tab: String, nav: Nav) {
                     val n = snap.rows("expenses").filter { it.str("category") == c }
                     Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) { Text(c, fontSize = 15.sp, color = Palette.Ink); Text(if (n.size > 1) "${n.size} dépenses" else "${n.size} dépense", fontSize = 12.sp, color = Palette.Muted) }
-                        Text(money(n.sumOf { it.num("amount") }, cur), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = if (n.isEmpty()) Palette.Muted else Palette.Ink)
+                        Text(money(n.sumOf { it.num("amount") }, cur), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = if (n.isEmpty()) Palette.Muted else Palette.Ink)
                     }
                     if (idx < all.lastIndex) GroupDivider(start = 14.dp)
                 } } }
@@ -216,7 +216,7 @@ fun SavingsScreen(vm: AppViewModel, snap: Snapshot, nav: Nav) {
                 }
                 if (target > 0) Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(50)).background(Palette.Soft2)) { Box(Modifier.fillMaxWidth((s / target).toFloat().coerceIn(0f, 1f)).fillMaxHeight().clip(RoundedCornerShape(50)).background(Palette.Green)) }
-                    Text("${(s / target * 100).toInt().coerceAtMost(100)} %  ·  ${money(target, cur)}", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = Palette.Muted, modifier = Modifier.padding(start = 10.dp), maxLines = 1)
+                    Text("${(s / target * 100).toInt().coerceAtMost(100)} %  ·  ${money(target, cur)}", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Palette.Muted, modifier = Modifier.padding(start = 10.dp), maxLines = 1)
                 }
             }
         }
@@ -286,7 +286,7 @@ fun SavingDetail(vm: AppViewModel, snap: Snapshot, id: String, nav: Nav) {
                 listOf(Triple(Icons.Rounded.Add, "Déposer", 0), Triple(Icons.Rounded.Remove, "Retirer", 1), Triple(Icons.Rounded.Edit, "Modifier", 2)).forEach { (ic, label, k) ->
                     Column(Modifier.clip(RoundedCornerShape(18.dp)).clickable { when (k) { 0 -> entryFor = true; 1 -> if (s > 0.005) entryFor = false; else -> form = FormReq("savings_goals", g) } }.padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Box(Modifier.size(58.dp).clip(RoundedCornerShape(20.dp)).background(Palette.Card), contentAlignment = Alignment.Center) { Icon(ic, label, tint = Palette.Ink, modifier = Modifier.size(24.dp)) }
-                        Text(label, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = Palette.Ink)
+                        Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink)
                     }
                 }
             }

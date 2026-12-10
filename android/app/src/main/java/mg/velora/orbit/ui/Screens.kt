@@ -123,7 +123,7 @@ fun LoginScreen(vm: AppViewModel) {
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 OrbitMark(Modifier.size(34.dp), Palette.Ink)
-                Text("ORBIT", fontSize = 22.sp, fontWeight = FontWeight.Medium, letterSpacing = 3.sp, color = Palette.Ink, modifier = Modifier.padding(start = 10.dp))
+                Text("ORBIT", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 3.sp, color = Palette.Ink, modifier = Modifier.padding(start = 10.dp))
             }
             VSpace(28.dp)
             Text("Pilotez vos projets, clients et finances.", fontSize = 34.sp, lineHeight = 37.sp, fontWeight = FontWeight.ExtraBold, color = Palette.Ink)
@@ -277,7 +277,7 @@ private fun TodayWidget(today: LocalDate, upcoming: List<Event>, nav: Nav) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Box(Modifier.size(8.dp).clip(CircleShape).background(Palette.TodayInk))
-                Text("Aujourd'hui · " + today.weekdayLong(), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = Palette.TodayInk.copy(alpha = 0.85f))
+                Text("Aujourd'hui · " + today.weekdayLong(), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Palette.TodayInk.copy(alpha = 0.85f))
             }
             Text(today.dayOfMonth.toString() + " " + today.month.getDisplayName(DayStyle.FULL, FR), fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, color = Palette.TodayInk, lineHeight = 40.sp, letterSpacing = (-0.5).sp)
             if (upcoming.isEmpty()) Text("Rien de prévu pour le moment.", fontSize = 13.sp, color = Palette.TodayInk.copy(alpha = 0.8f))
@@ -362,7 +362,7 @@ fun ProjectCard(snap: Snapshot, p: Project, index: Int, onClick: () -> Unit) {
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f).padding(top = 2.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 AvatarStack(listOf(snap.clientName(p.clientId)).filter { it != "—" })
-                Text(p.name, fontSize = 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(p.name, fontSize = 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(
                     plural(tasks.size, "tâche") + "  •  " + plural(invoices, "facture") + (p.deadline?.let { "  •  " + it.shortLabel() } ?: ""),
                     fontSize = 13.sp, color = Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -511,7 +511,7 @@ fun ProjectsScreen(vm: AppViewModel, snap: Snapshot, nav: Nav, onNew: () -> Unit
                     }
                     Column(horizontalAlignment = Alignment.End, modifier = Modifier.padding(top = 2.dp).width(46.dp)) {
                         Icon(Icons.Rounded.ChevronRight, null, tint = Palette.Muted, modifier = Modifier.size(22.dp))
-                        Text("${(progress * 100).toInt()} %", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = Palette.Muted, modifier = Modifier.padding(top = 8.dp))
+                        Text("${(progress * 100).toInt()} %", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Palette.Muted, modifier = Modifier.padding(top = 8.dp))
                     }
                 }
                 if (i < ps.lastIndex) GroupDivider(start = 74.dp)
@@ -637,7 +637,7 @@ fun BottomBar(items: List<Pair<ImageVector, String>>, selected: Int, onSelect: (
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Icon(icon, label, tint = if (on) Palette.OnInk else Palette.Muted, modifier = Modifier.size(24.dp))
-                if (on) Text(label, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = Palette.OnInk, maxLines = 1, softWrap = false)
+                if (on) Text(label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Palette.OnInk, maxLines = 1, softWrap = false)
             }
         }
     }

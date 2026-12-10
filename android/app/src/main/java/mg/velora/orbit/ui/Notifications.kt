@@ -76,7 +76,7 @@ fun NotificationsScreen(vm: AppViewModel, snap: Snapshot, nav: Nav) {
         if (items.isEmpty()) {
             item { WhiteCard { Column(Modifier.fillMaxWidth().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Icon(Icons.Rounded.TaskAlt, null, tint = Palette.Green, modifier = Modifier.size(40.dp))
-                Text("Tout est à jour", fontSize = 17.sp, fontWeight = FontWeight.Medium, color = Palette.Ink)
+                Text("Tout est à jour", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink)
                 Text("Aucune facture ni tâche à surveiller dans les 14 prochains jours.", fontSize = 13.sp, color = Palette.Muted)
             } } }
         } else {
