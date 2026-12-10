@@ -163,6 +163,8 @@ function FieldInput({ id, f, value, onChange, refs, clientId, onCreated, ctx }: 
       );
     case "date":
       return <input id={id} className="field" type="date" value={str} onChange={(e) => onChange(e.target.value)} />;
+    case "time":
+      return <input id={id} className="field" type="time" value={str.slice(0, 5)} onChange={(e) => onChange(e.target.value)} />;
     case "select":
       if (f.custom) return <CustomSelect id={id} f={f} str={str} onChange={onChange} extra={refs.categories ?? []} />;
       return (

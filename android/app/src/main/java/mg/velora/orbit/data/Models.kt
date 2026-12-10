@@ -16,7 +16,7 @@ fun JSONObject.num(key: String): Double = if (isNull(key)) 0.0 else optDouble(ke
 
 data class Client(val id: String, val name: String, val company: String?)
 data class Project(val id: String, val clientId: String?, val name: String, val status: String, val deadline: LocalDate?, val budget: Double)
-data class Task(val id: String, val projectId: String?, val title: String, val status: String, val weight: Double, val due: LocalDate?)
+data class Task(val id: String, val projectId: String?, val title: String, val status: String, val weight: Double, val due: LocalDate?, val startMin: Int? = null, val endMin: Int? = null)
 data class Contract(val id: String, val clientId: String?, val projectId: String?, val title: String, val status: String, val total: Double, val delivery: LocalDate?)
 data class Invoice(val id: String, val clientId: String?, val projectId: String?, val number: String, val kind: String, val amount: Double, val due: LocalDate?, val status: String)
 data class Payment(val invoiceId: String, val amount: Double, val paidOn: LocalDate?)
@@ -69,7 +69,7 @@ data class Snapshot(
         val out = mutableListOf<Event>()
         val projectName = projects.associate { it.id to it.name }
         tasks.filter { it.status != "done" && it.due != null }.forEach {
-            out += Event(it.due!!, Kind.TASK, it.title, projectName[it.projectId] ?: "Tâche", null, listOf(projectName[it.projectId] ?: it.title), "project:" + it.projectId)
+            out += Event(it.due!!, Kind.TASK, it.title, projectName[it.projectId] ?: "Tâche", null, listOf(projectName[it.projectId] ?: it.title), "project:" + it.projectId, it.startMin, it.endMin)
         }
         invoices.filter { isOpen(it) && it.due != null && remaining(it) > 0.005 }.forEach {
             out += Event(it.due!!, Kind.INVOICE, "Facture ${it.number}", clientName(it.clientId), remaining(it), listOf(clientName(it.clientId)), "billing:invoices")
@@ -83,7 +83,12 @@ data class Snapshot(
 
 enum class Kind(val label: String) { TASK("Tâches"), INVOICE("Factures"), DELIVERY("Livraisons") }
 
-data class Event(val date: LocalDate, val kind: Kind, val title: String, val subtitle: String, val amount: Double?, val people: List<String>, val route: String = "calendar")
+data class Event(val date: LocalDate, val kind: Kind, val title: String, val subtitle: String, val amount: Double?, val people: List<String>, val route: String = "calendar", val startMin: Int? = null, val endMin: Int? = null)
+
+/** « 08:30:00 » → minutes depuis minuit (510). */
+fun minutes(t: String?): Int? = t?.takeIf { it.length >= 5 }?.let { (it.substring(0, 2).toIntOrNull() ?: return null) * 60 + (it.substring(3, 5).toIntOrNull() ?: return null) }
+
+fun hhmm(m: Int) = "%02d:%02d".format(m / 60, m % 60)
 
 fun date(o: JSONObject, k: String): LocalDate? = o.str(k)?.take(10)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
 
@@ -99,7 +104,7 @@ object Repository {
         Snapshot(
             clients = rows("clients").map { Client(it.getString("id"), it.str("name") ?: "—", it.str("company")) },
             projects = rows("projects").map { Project(it.getString("id"), it.str("client_id"), it.str("name") ?: "Projet", it.str("status") ?: "active", date(it, "deadline"), it.num("budget")) },
-            tasks = rows("tasks").map { Task(it.getString("id"), it.str("project_id"), it.str("title") ?: "Tâche", it.str("status") ?: "todo", it.num("weight").let { w -> if (w <= 0) 1.0 else w }, date(it, "due_date")) },
+            tasks = rows("tasks").map { Task(it.getString("id"), it.str("project_id"), it.str("title") ?: "Tâche", it.str("status") ?: "todo", it.num("weight").let { w -> if (w <= 0) 1.0 else w }, date(it, "due_date"), minutes(it.str("start_time")), minutes(it.str("end_time"))) },
             contracts = rows("contracts").map { Contract(it.getString("id"), it.str("client_id"), it.str("project_id"), it.str("title") ?: "Contrat", it.str("status") ?: "draft", it.num("total_amount"), date(it, "delivery_date")) },
             invoices = rows("invoices").map { Invoice(it.getString("id"), it.str("client_id"), it.str("project_id"), it.str("number") ?: "—", it.str("kind") ?: "other", it.num("amount"), date(it, "due_date"), it.str("status") ?: "unpaid") },
             payments = rows("payments").map { Payment(it.getString("invoice_id"), it.num("amount"), date(it, "paid_on")) },

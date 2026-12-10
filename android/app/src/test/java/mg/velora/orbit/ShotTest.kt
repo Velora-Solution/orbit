@@ -55,7 +55,9 @@ class ShotTest {
                 j("id" to "p3", "client_id" to "c3", "name" to "Logo", "status" to "completed", "deadline" to d(-20), "budget" to 300000)),
             "tasks" to listOf(
                 j("id" to "t1", "project_id" to "p1", "title" to "Maquettes écrans principaux", "status" to "done", "weight" to 2, "due_date" to d(-2)),
-                j("id" to "t2", "project_id" to "p1", "title" to "Intégration du paiement mobile money Orange / Telma / Airtel", "status" to "doing", "weight" to 3, "due_date" to d(0), "priority" to "high"),
+                j("id" to "t2", "project_id" to "p1", "title" to "Intégration du paiement mobile money Orange / Telma / Airtel", "status" to "doing", "weight" to 3, "due_date" to d(0), "priority" to "high", "start_time" to "09:30:00", "end_time" to "11:30:00"),
+                j("id" to "t4", "project_id" to "p2", "title" to "Réunion client", "status" to "todo", "weight" to 1, "due_date" to d(0), "start_time" to "10:00:00", "end_time" to "11:00:00"),
+                j("id" to "t5", "project_id" to "p1", "title" to "Livraison maquettes", "status" to "todo", "weight" to 1, "due_date" to d(0), "start_time" to "14:00:00"),
                 j("id" to "t3", "project_id" to "p2", "title" to "Tests", "status" to "todo", "weight" to 1, "due_date" to d(-1))),
             "contracts" to listOf(j("id" to "k1", "client_id" to "c1", "project_id" to "p1", "title" to "Contrat site e-commerce", "status" to "active", "total_amount" to 4500000, "delivery_date" to d(12), "number" to "CT-0001")),
             "quotes" to listOf(j("id" to "q1", "client_id" to "c2", "title" to "Devis application", "status" to "sent", "total_amount" to 1200000, "number" to "DV-0001", "issue_date" to d(-5))),
@@ -74,7 +76,7 @@ class ShotTest {
         return Snapshot(
             clients = rows("clients").map { Client(it.getString("id"), it.str("name") ?: "—", it.str("company")) },
             projects = rows("projects").map { Project(it.getString("id"), it.str("client_id"), it.str("name") ?: "Projet", it.str("status") ?: "active", date(it, "deadline"), it.num("budget")) },
-            tasks = rows("tasks").map { Task(it.getString("id"), it.str("project_id"), it.str("title") ?: "Tâche", it.str("status") ?: "todo", it.num("weight"), date(it, "due_date")) },
+            tasks = rows("tasks").map { Task(it.getString("id"), it.str("project_id"), it.str("title") ?: "Tâche", it.str("status") ?: "todo", it.num("weight"), date(it, "due_date"), minutes(it.str("start_time")), minutes(it.str("end_time"))) },
             contracts = rows("contracts").map { Contract(it.getString("id"), it.str("client_id"), it.str("project_id"), it.str("title") ?: "Contrat", it.str("status") ?: "draft", it.num("total_amount"), date(it, "delivery_date")) },
             invoices = rows("invoices").map { Invoice(it.getString("id"), it.str("client_id"), it.str("project_id"), it.str("number") ?: "—", it.str("kind") ?: "other", it.num("amount"), date(it, "due_date"), it.str("status") ?: "unpaid") },
             payments = rows("payments").map { Payment(it.getString("invoice_id"), it.num("amount"), date(it, "paid_on")) },

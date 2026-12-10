@@ -25,7 +25,10 @@ import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.material.icons.rounded.People
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
+import mg.velora.orbit.data.hhmm
 import androidx.compose.material.icons.rounded.NorthEast
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -472,8 +475,17 @@ fun CalendarScreen(snap: Snapshot, currency: String, nav: Nav, header: @Composab
                 }
             }
             if (dayEvents.isEmpty()) item { EmptyNote("Rien de prévu ce jour-là.") }
+            val timed = dayEvents.filter { it.startMin != null }
+            if (timed.isNotEmpty()) {
+                item(key = "tl$selected") {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SectionLabel("PLANNING · " + timed.size)
+                        DayTimeline(timed, sel == today) { nav.go(it.route) }
+                    }
+                }
+            }
             Kind.entries.forEach { kind ->
-                val group = dayEvents.filter { it.kind == kind }
+                val group = dayEvents.filter { it.kind == kind && it.startMin == null }
                 if (group.isNotEmpty()) {
                     item(key = "h" + kind.name + selected) { SectionLabel(kind.label.uppercase() + " · " + group.size) }
                     items(group.size, key = { kind.name + selected + it }) { i -> EventCard(group[i], currency, today) { nav.go(group[i].route) } }
@@ -488,6 +500,55 @@ fun CalendarScreen(snap: Snapshot, currency: String, nav: Nav, header: @Composab
                         EventCard(e, currency, today) { nav.go(e.route) }
                     }
                 }
+            }
+        }
+    }
+}
+
+/** Frise horaire d'une journée : une ligne par heure, les tâches planifiées placées selon leur début/fin. */
+@Composable
+private fun DayTimeline(events: List<Event>, isToday: Boolean, onClick: (Event) -> Unit) {
+    val hourH = 68.dp
+    val sorted = events.sortedBy { it.startMin }
+    fun endOf(e: Event) = maxOf(e.endMin?.takeIf { it > e.startMin!! } ?: (e.startMin!! + 60), e.startMin!! + 45)
+    val firstH = minOf(8, sorted.first().startMin!! / 60)
+    val lastH = maxOf(18, (sorted.maxOf { endOf(it) } + 59) / 60)
+    // Voies pour les tâches qui se chevauchent.
+    val lanes = mutableListOf<Int>()
+    val laneOf = sorted.map { e ->
+        var l = lanes.indexOfFirst { it <= e.startMin!! }
+        if (l < 0) { lanes.add(0); l = lanes.lastIndex }
+        lanes[l] = endOf(e); l
+    }
+    val nLanes = lanes.size
+    val now = remember { java.time.LocalTime.now().let { it.hour * 60 + it.minute } }
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Palette.Card).padding(vertical = 14.dp, horizontal = 12.dp)) {
+        Box(Modifier.fillMaxWidth().height(hourH * (lastH - firstH))) {
+            for (h in firstH..lastH) {
+                val y = hourH * (h - firstH)
+                Text("%02d:00".format(h), fontSize = 11.sp, color = Palette.Muted, modifier = Modifier.offset(y = y - 7.dp).width(40.dp))
+                Box(Modifier.offset(x = 46.dp, y = y).fillMaxWidth().height(1.dp).background(Palette.Line))
+            }
+            BoxWithConstraints(Modifier.fillMaxSize().padding(start = 50.dp)) {
+                val laneW = (maxWidth - 4.dp * (nLanes - 1)) / nLanes
+                sorted.forEachIndexed { i, e ->
+                    val s0 = e.startMin!!
+                    val top = hourH * ((s0 - firstH * 60) / 60f)
+                    val h = (hourH * ((endOf(e) - s0) / 60f)).coerceAtLeast(44.dp) - 3.dp
+                    Column(
+                        Modifier.offset(x = (laneW + 4.dp) * laneOf[i], y = top + 1.dp).width(laneW).height(h)
+                            .clip(RoundedCornerShape(18.dp)).background(when (e.kind) { Kind.TASK -> Palette.Peach; Kind.INVOICE -> Palette.Sun; Kind.DELIVERY -> Palette.Mint }).clickable { onClick(e) }.padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(e.title, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink, maxLines = if (h > 62.dp) 2 else 1, overflow = TextOverflow.Ellipsis)
+                        Text(hhmm(s0) + (e.endMin?.let { " – " + hhmm(it) } ?: "") + " · " + e.subtitle, fontSize = 11.sp, color = Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+            if (isToday && now in (firstH * 60)..(lastH * 60)) {
+                val y = hourH * ((now - firstH * 60) / 60f)
+                Box(Modifier.offset(x = 40.dp, y = y - 4.dp).size(8.dp).clip(CircleShape).background(Palette.Red))
+                Box(Modifier.offset(x = 46.dp, y = y - 1.dp).fillMaxWidth().height(2.dp).background(Palette.Red))
             }
         }
     }

@@ -1,7 +1,7 @@
 package mg.velora.orbit.data
 
 /** Définition des formulaires : reflète src/lib/entities.ts du site pour que mobile et web restent identiques. */
-enum class FT { TEXT, TEXTAREA, NUMBER, DATE, SELECT, REF, CHECKBOX, ITEMS, SCHEDULE }
+enum class FT { TEXT, TEXTAREA, NUMBER, DATE, TIME, SELECT, REF, CHECKBOX, ITEMS, SCHEDULE }
 
 data class FieldDef(
     val name: String,
@@ -60,6 +60,8 @@ val ENTITIES: Map<String, EntityDef> = listOf(
         FieldDef("priority", "Priorité", FT.SELECT, options = o("low", "medium", "high"), default = "medium"),
         FieldDef("due_date", "Échéance", FT.DATE),
         FieldDef("weight", "Poids (effort)", FT.NUMBER, default = 1),
+        FieldDef("start_time", "Heure de début", FT.TIME),
+        FieldDef("end_time", "Heure de fin", FT.TIME),
     )),
     EntityDef("contracts", "Contrats", "contrat", listOf(
         FieldDef("title", "Intitulé", FT.TEXT, required = true),

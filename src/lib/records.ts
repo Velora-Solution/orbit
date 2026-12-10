@@ -46,6 +46,7 @@ function coerce(f: Field, v: unknown): unknown {
     case "checkbox":
       return v === true || v === "on" || v === "true";
     case "date":
+    case "time":
     case "ref":
       return v === "" || v === null || v === undefined ? null : String(v);
     case "schedule":

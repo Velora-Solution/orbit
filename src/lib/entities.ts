@@ -1,6 +1,6 @@
 import { tr } from "./i18n";
 
-export type FieldType = "text" | "textarea" | "number" | "date" | "select" | "ref" | "checkbox" | "items" | "schedule";
+export type FieldType = "text" | "textarea" | "number" | "date" | "time" | "select" | "ref" | "checkbox" | "items" | "schedule";
 
 export type Field = {
   name: string;
@@ -84,6 +84,8 @@ export const ENTITIES: Record<EntityName, Entity> = {
       { name: "priority", label: "Priorité", type: "select", options: opts("low", "medium", "high"), default: "medium", half: true },
       { name: "due_date", label: "Échéance", type: "date", half: true },
       { name: "weight", label: "Poids (effort)", type: "number", default: 1, half: true },
+      { name: "start_time", label: "Heure de début", type: "time", half: true },
+      { name: "end_time", label: "Heure de fin", type: "time", half: true },
     ],
   },
   contracts: {

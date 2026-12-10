@@ -55,6 +55,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import mg.velora.orbit.AppViewModel
 import mg.velora.orbit.data.Snapshot
+import mg.velora.orbit.data.hhmm
+import mg.velora.orbit.data.minutes
 import mg.velora.orbit.data.money
 import mg.velora.orbit.data.num
 import mg.velora.orbit.data.str
@@ -338,7 +340,7 @@ fun ProjectDetail(vm: AppViewModel, snap: Snapshot, id: String, nav: Nav) {
                 }
                 Column(Modifier.weight(1f).clickable { form = FormReq("tasks", t) }.padding(vertical = 6.dp)) {
                     Text(t.str("title").orEmpty(), fontSize = 15.sp, color = if (st == "done") Palette.Muted else Palette.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(listOfNotNull(tr(st), t.str("due_date")?.let { "échéance " + frDate(it) }, "priorité haute".takeIf { t.str("priority") == "high" }).joinToString(" · "), fontSize = 12.sp, color = if (late) Palette.Red else Palette.Muted)
+                    Text(listOfNotNull(tr(st), t.str("due_date")?.let { "échéance " + frDate(it) + (minutes(t.str("start_time"))?.let { m -> " " + hhmm(m) } ?: "") }, "priorité haute".takeIf { t.str("priority") == "high" }).joinToString(" · "), fontSize = 12.sp, color = if (late) Palette.Red else Palette.Muted)
                 }
                 MoreMenu(MenuAction("Supprimer la tâche", true) { delTask = true }, modifier = Modifier.padding(end = 2.dp))
             }

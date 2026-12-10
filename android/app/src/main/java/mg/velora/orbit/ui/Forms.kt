@@ -67,6 +67,8 @@ import mg.velora.orbit.data.FT
 import mg.velora.orbit.data.FieldDef
 import mg.velora.orbit.data.Snapshot
 import mg.velora.orbit.data.str
+import mg.velora.orbit.data.hhmm
+import mg.velora.orbit.data.minutes
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
@@ -166,6 +168,29 @@ fun Picker(label: String, display: String, options: List<Pair<String, String>>, 
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
+fun TimeField(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier) {
+    var open by remember { mutableStateOf(false) }
+    Column(modifier) {
+        Text(label, fontSize = 12.sp, color = Palette.Muted, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
+        Row(Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(20.dp)).background(Palette.Soft).border(1.dp, Palette.Line, RoundedCornerShape(20.dp)).clickable { open = true }.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(if (value.isBlank()) "Choisir l'heure" else value, fontSize = 16.sp, color = if (value.isBlank()) Palette.Muted else Palette.Ink, modifier = Modifier.weight(1f))
+            if (value.isNotBlank()) Icon(Icons.Rounded.Close, "Effacer l'heure", tint = Palette.Muted, modifier = Modifier.clip(CircleShape).clickable { onChange("") }.padding(13.dp).size(22.dp))
+        }
+    }
+    if (open) {
+        val m = minutes(value) ?: 9 * 60
+        val st = androidx.compose.material3.rememberTimePickerState(initialHour = m / 60, initialMinute = m % 60, is24Hour = true)
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { open = false }, containerColor = Palette.Card, shape = RoundedCornerShape(32.dp),
+            confirmButton = { TextButton({ onChange(hhmm(st.hour * 60 + st.minute)); open = false }) { Text("OK") } },
+            dismissButton = { TextButton({ open = false }) { Text("Annuler") } },
+            text = { androidx.compose.material3.TimePicker(st) },
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
 fun DateField(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier) {
     var open by remember { mutableStateOf(false) }
     Column(modifier) {
@@ -221,7 +246,7 @@ fun EntityFormDialog(vm: AppViewModel, snap: Snapshot, table: String, record: JS
             f.name to when {
                 f.type == FT.ITEMS || f.type == FT.SCHEDULE -> ""
                 f.type == FT.CHECKBOX -> ""
-                record != null && record.has(f.name) && !record.isNull(f.name) -> if (f.type == FT.NUMBER) numText(record.get(f.name)) else record.optString(f.name).take(if (f.type == FT.DATE) 10 else 5000)
+                record != null && record.has(f.name) && !record.isNull(f.name) -> if (f.type == FT.NUMBER) numText(record.get(f.name)) else record.optString(f.name).take(if (f.type == FT.DATE) 10 else if (f.type == FT.TIME) 5 else 5000)
                 presets.containsKey(f.name) -> presets.getValue(f.name)
                 f.default != null && record == null -> if (f.type == FT.NUMBER) numText(f.default) else f.default.toString()
                 else -> ""
@@ -254,6 +279,7 @@ fun EntityFormDialog(vm: AppViewModel, snap: Snapshot, table: String, record: JS
         def.fields.forEach { f ->
             when (f.type) {
                 FT.CHECKBOX -> values.put(f.name, checks.value[f.name] == true)
+                FT.TIME -> if (t(f.name).isNotBlank() || record?.has(f.name) == true) values.put(f.name, t(f.name).ifBlank { JSONObject.NULL })
                 FT.NUMBER -> values.put(f.name, t(f.name).replace(",", ".").replace(" ", "").toDoubleOrNull() ?: (f.default ?: 0))
                 FT.ITEMS -> values.put(f.name, JSONArray().also { a -> lines.filter { it.desc.isNotBlank() || (it.price.toDoubleOrNull() ?: 0.0) != 0.0 }.forEach { a.put(JSONObject().put("description", it.desc.trim()).put("qty", it.qty.toDoubleOrNull() ?: 1.0).put("price", it.price.replace(",", ".").toDoubleOrNull() ?: 0.0)) } })
                 FT.SCHEDULE -> values.put(f.name, JSONArray().also { a -> steps.filter { (it.amount.replace(",", ".").toDoubleOrNull() ?: 0.0) > 0 }.forEach { a.put(JSONObject().put("label", it.label.trim()).put("amount", it.amount.replace(",", ".").toDouble()).put("due_date", it.due.ifBlank { JSONObject.NULL })) } })
@@ -285,6 +311,7 @@ fun EntityFormDialog(vm: AppViewModel, snap: Snapshot, table: String, record: JS
                 FT.NUMBER -> if (locked) Column { Text(f.label, fontSize = 12.sp, color = Palette.Muted, modifier = Modifier.padding(start = 4.dp)); Text("Calculé automatiquement à l'enregistrement", fontSize = 14.sp, color = Palette.Muted, modifier = Modifier.padding(start = 4.dp, top = 6.dp)) }
                 else OField(f.label + if (f.required) " *" else "", t(f.name), { set(f.name, it) }, keyboard = KeyboardType.Decimal)
                 FT.DATE -> DateField(f.label, t(f.name), { set(f.name, it) })
+                FT.TIME -> TimeField(f.label, t(f.name), { set(f.name, it) })
                 FT.SELECT -> {
                     val opts = f.options + newCat.filter { c -> f.options.none { it.first == c } }.map { it to it }
                     val cur = t(f.name)
