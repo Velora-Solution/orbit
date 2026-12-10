@@ -476,6 +476,15 @@ fun SettingsScreen(vm: AppViewModel, nav: Nav) {
     fun v(k: String) = f.value.getValue(k)
     fun set(k: String, x: String) { f.value = f.value + (k to x) }
     SubPage("Entreprise", nav) {
+        item {
+            GradientCard(Palette.Finance, radius = 30.dp) { Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(52.dp).clip(RoundedCornerShape(18.dp)).background(Palette.Card), contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Business, null, tint = Palette.FinanceInk, modifier = Modifier.size(26.dp)) }
+                Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                    Text(v("business_name").ifBlank { "Mon entreprise" }, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = Palette.FinanceInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("Devise $cur · TVA ${v("default_tax").ifBlank { "0" }} %", fontSize = 13.sp, color = Palette.FinanceInk.copy(alpha = 0.75f))
+                }
+            } }
+        }
         item { SectionLabel("IDENTITÉ · SUR VOS DOCUMENTS") }
         item { WhiteCard { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             ImagePickButton(vm, "logo", if (m("business_logo").isBlank()) "Ajouter le logo" else "Changer le logo")
