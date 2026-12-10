@@ -314,30 +314,24 @@ private fun BalanceCard(got: Double, openCount: Int, today: LocalDate, currency:
 /** Carte du jour : date et prochains événements (équivalent du widget « Jan 15 » de la maquette). */
 @Composable
 private fun TodayWidget(today: LocalDate, upcoming: List<Event>, nav: Nav) {
-    GradientCard(Palette.Today, Modifier.fillMaxWidth(), radius = 30.dp, onClick = { nav.go("calendar") }) { Box {
-        Box(Modifier.align(Alignment.TopEnd).padding(top = 14.dp, end = 14.dp)) {
-            Box(Modifier.size(70.dp).clip(CircleShape).background(Palette.TodayInk.copy(alpha = 0.08f)))
-            Box(Modifier.padding(18.dp).size(34.dp).clip(CircleShape).background(Palette.TodayInk.copy(alpha = 0.10f)))
-        }
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Box(Modifier.size(8.dp).clip(CircleShape).background(Palette.TodayInk))
-                Text("Aujourd'hui · " + today.weekdayLong(), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Palette.TodayInk.copy(alpha = 0.85f))
+    val lime = Brush.verticalGradient(listOf(Color(0xFFE6F5A8), Color(0xFFD4EE8A)))
+    GradientCard(lime, Modifier.fillMaxWidth(), radius = 28.dp, onClick = { nav.go("calendar") }) {
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.weight(0.42f).fillMaxHeight(), verticalArrangement = Arrangement.SpaceBetween) {
+                Text(today.dayOfMonth.toString() + " " + today.month.getDisplayName(DayStyle.SHORT, FR).trimEnd('.'), fontSize = 30.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF3D7A12), lineHeight = 34.sp)
+                Text(today.weekdayLong(), fontSize = 13.sp, color = Color(0xFF3D7A12).copy(alpha = 0.7f))
             }
-            Text(today.dayOfMonth.toString() + " " + today.month.getDisplayName(DayStyle.FULL, FR), fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, color = Palette.TodayInk, lineHeight = 40.sp, letterSpacing = (-0.5).sp)
-            if (upcoming.isEmpty()) Text("Rien de prévu pour le moment.", fontSize = 13.sp, color = Palette.TodayInk.copy(alpha = 0.8f))
-            upcoming.take(2).forEach { e ->
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.WidgetInner).clickable { nav.go(e.route) }.padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.width(3.dp).height(30.dp).clip(RoundedCornerShape(2.dp)).background(e.kind.accent()))
-                    Column(Modifier.weight(1f).padding(start = 10.dp)) {
+            Column(Modifier.weight(0.58f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (upcoming.isEmpty()) Text("Rien de prévu.", fontSize = 13.sp, color = Color(0xFF3D7A12), modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(Color.White.copy(alpha = 0.85f)).padding(12.dp).fillMaxWidth())
+                upcoming.take(2).forEach { e ->
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color.White.copy(alpha = 0.92f)).clickable { nav.go(e.route) }.padding(horizontal = 12.dp, vertical = 9.dp)) {
                         Text(e.title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(if (e.date == today) "Aujourd'hui" else e.date.shortLabel(), fontSize = 11.sp, color = Palette.Muted, maxLines = 1)
                     }
                 }
             }
-            Text(today.year.toString(), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Palette.TodayInk, modifier = Modifier.clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.45f)).padding(horizontal = 10.dp, vertical = 4.dp))
         }
-    } }
+    }
 }
 
 /** Carte verte « Wallet status » : encaissé du mois, reste à venir, taux d'encaissement. */
