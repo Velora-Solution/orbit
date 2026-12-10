@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -386,5 +387,42 @@ fun SpendRateCard(title: String, parts: List<Pair<String, Double>>) {
 fun RoundAction(icon: ImageVector, label: String, onClick: () -> Unit) {
     Box(Modifier.size(42.dp).clip(CircleShape).background(Palette.Soft).clickable(onClickLabel = label, onClick = onClick), contentAlignment = Alignment.Center) {
         androidx.compose.material3.Icon(icon, label, tint = Palette.Ink, modifier = Modifier.size(20.dp))
+    }
+}
+
+/** Anneau « Spending » du tableau de bord de la maquette : total au centre, légende à droite. */
+@Composable
+fun DonutCard(title: String, total: String, parts: List<Pair<String, Double>>) {
+    val sum = parts.sumOf { it.second }
+    val cols = listOf(Palette.Orange, Palette.Blue, Palette.Green, Palette.Pink, Color(0xFFF2B84B), Color(0xFF8E7CC3))
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Palette.Card).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        androidx.compose.material3.Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Palette.Ink)
+        if (sum <= 0.0) { androidx.compose.material3.Text("Aucune dépense à répartir.", fontSize = 13.sp, color = Palette.Muted); return@Column }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Box(Modifier.size(132.dp), contentAlignment = Alignment.Center) {
+                Canvas(Modifier.fillMaxSize()) {
+                    val sw = 18.dp.toPx(); var start = -90f
+                    val gap = if (parts.size > 1) 3f else 0f
+                    parts.take(6).forEachIndexed { i, (_, v) ->
+                        val sweep = (v / sum * 360).toFloat()
+                        drawArc(cols[i % cols.size], start + gap / 2, (sweep - gap).coerceAtLeast(1f), false, topLeft = Offset(sw / 2, sw / 2), size = androidx.compose.ui.geometry.Size(size.width - sw, size.height - sw), style = Stroke(sw, cap = StrokeCap.Round))
+                        start += sweep
+                    }
+                }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    androidx.compose.material3.Text(total, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Palette.Ink, maxLines = 1)
+                    androidx.compose.material3.Text("Total", fontSize = 11.sp, color = Palette.Muted)
+                }
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                parts.take(6).forEachIndexed { i, (k, v) ->
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Box(Modifier.size(8.dp).clip(CircleShape).background(cols[i % cols.size]))
+                        androidx.compose.material3.Text(k, fontSize = 12.sp, color = Palette.Ink, maxLines = 1, modifier = Modifier.weight(1f), overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        androidx.compose.material3.Text("${(v / sum * 100).toInt()}%", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Palette.Muted)
+                    }
+                }
+            }
+        }
     }
 }

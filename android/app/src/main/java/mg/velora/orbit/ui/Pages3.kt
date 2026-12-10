@@ -88,7 +88,13 @@ fun FinancesScreen(vm: AppViewModel, snap: Snapshot, tab: String, nav: Nav) {
         }
         if (tab == "expenses" || tab == "categories") item {
             val yearExp = snap.rows("expenses").filter { it.str("spent_on")?.startsWith("$year") == true }
-            SpendRateCard("Répartition des dépenses", yearExp.groupBy { it.str("category") ?: "Autre" }.map { (k, v) -> k to v.sumOf { it.num("amount") } })
+            val byCat = yearExp.groupBy { it.str("category") ?: "Autre" }.map { (k, v) -> k to v.sumOf { it.num("amount") } }.sortedByDescending { it.second }
+            SpendRateCard("Répartition des dépenses", byCat)
+        }
+        if (tab == "expenses" || tab == "categories") item {
+            val yearExp = snap.rows("expenses").filter { it.str("spent_on")?.startsWith("$year") == true }
+            val byCat = yearExp.groupBy { it.str("category") ?: "Autre" }.map { (k, v) -> k to v.sumOf { it.num("amount") } }.sortedByDescending { it.second }
+            DonutCard("Dépenses $year", money(byCat.sumOf { it.second }, cur), byCat)
         }
         when (tab) {
             "expenses" -> {
