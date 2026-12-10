@@ -136,15 +136,15 @@ fun PlusScreen(vm: AppViewModel, nav: Nav) {
     )
     @Composable fun group(title: String, entries: List<PlusEntry>) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(title.uppercase(), fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp, color = Palette.Muted, modifier = Modifier.padding(start = 6.dp))
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Palette.Card)) {
+            SectionLabel(title.uppercase())
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Palette.Card)) {
                 entries.forEachIndexed { i, e ->
                     Row(Modifier.fillMaxWidth().clickable { nav.go(e.route) }.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(e.tint.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
-                            Icon(e.icon, null, tint = e.tint, modifier = Modifier.size(24.dp))
+                        Box(Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)).background(when (i % 3) { 0 -> Palette.Sun; 1 -> Palette.Mint; else -> Palette.Peach }), contentAlignment = Alignment.Center) {
+                            Icon(e.icon, null, tint = Palette.Ink, modifier = Modifier.size(24.dp))
                         }
                         Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-                            Text(e.title, fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Palette.Ink)
+                            Text(e.title, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Palette.Ink)
                             Text(e.sub, fontSize = 13.sp, color = Palette.Muted)
                         }
                         Icon(Icons.Rounded.ChevronRight, null, tint = Palette.Muted, modifier = Modifier.size(22.dp))
@@ -383,7 +383,7 @@ fun SearchScreen(vm: AppViewModel, snap: Snapshot, nav: Nav) {
             GroupCard { shown.forEachIndexed { i, r ->
                 Row(Modifier.fillMaxWidth().clickable { nav.go(route(r)) }.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(label(r), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(label(r), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Palette.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(sub(r), fontSize = 12.sp, color = Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Icon(Icons.Rounded.ChevronRight, null, tint = Palette.Muted, modifier = Modifier.size(22.dp))
@@ -421,10 +421,10 @@ fun AccountScreen(vm: AppViewModel, nav: Nav) {
     androidx.compose.runtime.LaunchedEffect(Unit) { vm.loadMeta() }
     SubPage("Mon compte", nav) {
         item {
-            WhiteCard(radius = 28.dp) { Column(Modifier.fillMaxWidth().padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            GradientCard(Palette.Today, radius = 30.dp) { Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Avatar(name.ifBlank { s.email }, s.avatarUrl, size = 84.dp, ring = true)
-                Text(name.ifBlank { "Mon profil" }, fontSize = 20.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(s.email, fontSize = 14.sp, color = Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(name.ifBlank { "Mon profil" }, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = Palette.TodayInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(s.email, fontSize = 14.sp, color = Palette.TodayInk.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 ImagePickButton(vm, "avatar", "Changer la photo")
             } }
         }
