@@ -279,12 +279,35 @@ fun SavingDetail(vm: AppViewModel, snap: Snapshot, id: String, nav: Nav) {
         item {
             Column(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Box(Modifier.fillMaxWidth().height(200.dp), contentAlignment = Alignment.Center) {
+                    val isCar = Regex("voiture|auto|car\\b|véhicule|vehicule|4x4|pick-?up|taxi", RegexOption.IGNORE_CASE).containsMatchIn(g.str("name").orEmpty())
                     androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
                         val r = size.height * 0.46f; val c = Offset(size.width / 2, size.height * 0.5f)
                         drawCircle(Brush.verticalGradient(listOf(Color(0xFFFFC95E), Color(0xFFFF9A52)), startY = c.y - r, endY = c.y + r), r, c)
                         for (k in 0 until 5) { val y = c.y + r * (0.05f + k * 0.2f); drawRect(Color(0xFFF6F3EA), Offset(c.x - r, y), androidx.compose.ui.geometry.Size(r * 2, 3.dp.toPx() + k * 1.5.dp.toPx())) }
+                        if (isCar) {
+                            val orange = Color(0xFFE5531D); val ink = Color(0xFF1C1A16); val glass = Color(0xFFFFE9C7)
+                            val w = r * 2.3f; val x0 = c.x - w / 2; val base = c.y + r * 0.42f
+                            // cabine
+                            val cab = androidx.compose.ui.graphics.Path().apply {
+                                moveTo(x0 + w * 0.22f, base - w * 0.2f); lineTo(x0 + w * 0.32f, base - w * 0.42f); lineTo(x0 + w * 0.66f, base - w * 0.42f); lineTo(x0 + w * 0.8f, base - w * 0.2f); close()
+                            }
+                            drawPath(cab, orange)
+                            val win = androidx.compose.ui.graphics.Path().apply {
+                                moveTo(x0 + w * 0.28f, base - w * 0.22f); lineTo(x0 + w * 0.35f, base - w * 0.375f); lineTo(x0 + w * 0.47f, base - w * 0.375f); lineTo(x0 + w * 0.47f, base - w * 0.22f); close()
+                                moveTo(x0 + w * 0.51f, base - w * 0.22f); lineTo(x0 + w * 0.51f, base - w * 0.375f); lineTo(x0 + w * 0.63f, base - w * 0.375f); lineTo(x0 + w * 0.73f, base - w * 0.22f); close()
+                            }
+                            drawPath(win, glass)
+                            // carrosserie
+                            drawRoundRect(orange, Offset(x0, base - w * 0.22f), androidx.compose.ui.geometry.Size(w, w * 0.2f), androidx.compose.ui.geometry.CornerRadius(w * 0.07f))
+                            drawRoundRect(glass, Offset(x0 + w * 0.9f, base - w * 0.17f), androidx.compose.ui.geometry.Size(w * 0.07f, w * 0.045f), androidx.compose.ui.geometry.CornerRadius(w * 0.02f))
+                            // roues
+                            listOf(0.26f, 0.76f).forEach { f ->
+                                val cx = x0 + w * f; val cy = base - w * 0.02f
+                                drawCircle(ink, w * 0.095f, Offset(cx, cy)); drawCircle(Color(0xFFD0CBBE), w * 0.04f, Offset(cx, cy))
+                            }
+                        }
                     }
-                    Icon(Icons.Rounded.Savings, null, tint = Color(0xFFE5531D), modifier = Modifier.size(132.dp))
+                    if (!isCar) Icon(Icons.Rounded.Savings, null, tint = Color(0xFFE5531D), modifier = Modifier.size(132.dp))
                 }
                 Text(g.str("name").orEmpty(), fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = Palette.Ink, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 Text(money(s, cur), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Palette.Ink, modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(Palette.Peach).padding(horizontal = 20.dp, vertical = 10.dp))

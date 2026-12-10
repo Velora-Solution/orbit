@@ -68,7 +68,7 @@ class ShotTest {
             "payments" to listOf(j("id" to "pay1", "invoice_id" to "i3", "amount" to 300000, "paid_on" to d(-10), "method" to "mvola"), j("id" to "pay2", "invoice_id" to "i1", "amount" to 500000, "paid_on" to d(-2), "method" to "cash")),
             "expenses" to listOf(j("id" to "e1", "amount" to 85000, "spent_on" to d(-3), "category" to "Logiciels", "label" to "Licence"), j("id" to "e2", "amount" to 40000, "spent_on" to d(-1), "category" to "Transport")),
             "recurring_charges" to listOf(j("id" to "r1", "label" to "Hébergement", "amount" to 60000, "category" to "Hébergement", "day_of_month" to 5, "active" to true)),
-            "savings_goals" to listOf(j("id" to "s1", "name" to "Ordinateur portable", "target_amount" to 3000000, "target_date" to d(120))),
+            "savings_goals" to listOf(j("id" to "s1", "name" to "Voiture", "target_amount" to 3000000, "target_date" to d(120))),
             "savings_entries" to listOf(j("id" to "se1", "goal_id" to "s1", "amount" to 800000, "kind" to "deposit", "entry_date" to d(-6))),
             "reminders" to emptyList(),
         )
