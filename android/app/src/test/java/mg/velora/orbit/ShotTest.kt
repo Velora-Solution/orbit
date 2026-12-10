@@ -14,6 +14,9 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.test.core.app.ApplicationProvider
 import mg.velora.orbit.data.*
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import mg.velora.orbit.ui.*
 import org.json.JSONObject
 import org.junit.Rule
@@ -107,7 +110,7 @@ class ShotTest {
     private val hdr: @Composable () -> Unit = {}
 
     @Test fun home() = shoot("home") { v, s -> HomeScreen(v, s, nav, hdr) }
-    @Test fun calendar() = shoot("calendar") { v, s -> CalendarScreen(s, "MGA", nav) { m, _, _ -> androidx.compose.material3.Text(m) } }
+    @Test fun calendar() = shoot("calendar") { v, s -> CalendarScreen(s, "MGA", nav) { m, _, _ -> androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.padding(16.dp)) { androidx.compose.material3.Text(m, fontSize = 18.sp) } } }
     @Test fun projects() = shoot("projects") { v, s -> ProjectsScreen(v, s, nav, {}, hdr) }
     @Test fun chat() = shoot("chat") { v, _ -> ChatScreen(v, nav, hdr) }
     @Test fun plus() = shoot("plus") { v, _ -> PlusScreen(v, nav) }
@@ -128,6 +131,7 @@ class ShotTest {
     @Test fun financesRecurring() = shoot("finances_recurring") { v, s -> FinancesScreen(v, s, "recurring", nav) }
     @Test fun financesCategories() = shoot("finances_categories") { v, s -> FinancesScreen(v, s, "categories", nav) }
     @Test fun settings() = shoot("settings") { v, _ -> SettingsScreen(v, nav) }
+    @Test fun formInvoice() = shoot("form_invoice") { v, s -> EntityFormDialog(v, s, "invoices", null, onClose = {}) }
     @Test fun avatar() = shoot("avatar") { v, _ -> AvatarSheet(v.session!!, "Vanille & Co", 3, "1.3.1", {}, {}, {}, {}) }
     @Test fun login() {
         val app = ApplicationProvider.getApplicationContext<Application>()

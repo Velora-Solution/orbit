@@ -490,26 +490,30 @@ fun SettingsScreen(vm: AppViewModel, nav: Nav) {
     fun v(k: String) = f.value.getValue(k)
     fun set(k: String, x: String) { f.value = f.value + (k to x) }
     SubPage("Entreprise", nav) {
+        item { SectionLabel("IDENTITÉ · SUR VOS DOCUMENTS") }
         item { WhiteCard { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Sur vos devis, contrats et factures", fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Palette.Ink)
             ImagePickButton(vm, "logo", if (m("business_logo").isBlank()) "Ajouter le logo" else "Changer le logo")
             OField("Nom de l'entreprise", v("business_name"), { set("business_name", it) })
             OField("Adresse", v("business_address"), { set("business_address", it) })
             OField("Contact (nom)", v("business_contact"), { set("business_contact", it) })
             OField("E-mail", v("business_email"), { set("business_email", it) }, keyboard = KeyboardType.Email)
             OField("Téléphone", v("business_phone"), { set("business_phone", it) }, keyboard = KeyboardType.Phone)
+        } } }
+        item { SectionLabel("MENTIONS LÉGALES ET PAIEMENT") }
+        item { WhiteCard { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             OField("NIF", v("business_nif"), { set("business_nif", it) })
             OField("STAT", v("business_stat"), { set("business_stat", it) })
             OField("Coordonnées bancaires / Mobile Money", v("business_bank"), { set("business_bank", it) }, multiline = true)
             OField("Pied de page des documents", v("business_footer"), { set("business_footer", it) }, multiline = true)
         } } }
+        item { SectionLabel("FACTURATION") }
         item { WhiteCard { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Picker("Devise", listOf("MGA" to "Ariary (Ar)", "EUR" to "Euro (€)", "USD" to "Dollar US ($)").firstOrNull { it.first == cur }?.second ?: cur, listOf("MGA" to "Ariary (Ar)", "EUR" to "Euro (€)", "USD" to "Dollar US ($)"), { cur = it })
             OField("TVA par défaut (%)", v("default_tax"), { set("default_tax", it) }, keyboard = KeyboardType.Decimal)
             OField("Délai de paiement (jours)", v("payment_days"), { set("payment_days", it) }, keyboard = KeyboardType.Number)
         } } }
+        item { SectionLabel("RELANCES DE PAIEMENT") }
         item { WhiteCard { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Relances de paiement", fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Palette.Ink)
             SwitchRow("Préparer des relances pour les factures impayées", relOn) { relOn = it }
             SwitchRow("Envoyer automatiquement par e-mail", relAuto) { relAuto = it }
             OField("Jours avant l'échéance (0 = aucun)", v("relance_before"), { set("relance_before", it) }, keyboard = KeyboardType.Number)

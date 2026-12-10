@@ -394,24 +394,28 @@ fun CalendarScreen(snap: Snapshot, currency: String, nav: Nav, header: @Composab
         val next = remember(sel, events) { events.filter { it.date.isAfter(sel) }.take(4) }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 130.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             item {
-                Text(sel.weekdayLong() + " " + sel.shortLabel(), fontSize = 15.sp, color = Palette.Muted, modifier = Modifier.padding(start = 4.dp))
+                Column(Modifier.padding(start = 4.dp, bottom = 2.dp)) {
+                    Text(sel.weekdayLong() + " " + sel.shortLabel(), fontSize = 22.sp, fontWeight = FontWeight.Medium, color = Palette.Ink)
+                    Text(if (dayEvents.isEmpty()) "Journée libre" else plural(dayEvents.size, "événement"), fontSize = 14.sp, color = Palette.Muted)
+                }
             }
             if (dayEvents.isEmpty()) item { EmptyNote("Rien de prévu ce jour-là.") }
             Kind.entries.forEach { kind ->
                 val group = dayEvents.filter { it.kind == kind }
-                if (group.isNotEmpty()) item(key = kind.name + selected) {
-                    Row(Modifier.fillMaxWidth()) {
-                        Text(kind.label, fontSize = 13.sp, color = Palette.Muted, modifier = Modifier.width(66.dp).padding(top = 4.dp))
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Box(Modifier.fillMaxWidth().height(1.dp).background(Palette.Line))
-                            group.forEach { EventCard(it, currency, today) { nav.go(it.route) } }
-                        }
-                    }
+                if (group.isNotEmpty()) {
+                    item(key = "h" + kind.name + selected) { SectionLabel(kind.label.uppercase() + " · " + group.size) }
+                    items(group.size, key = { kind.name + selected + it }) { i -> EventCard(group[i], currency, today) { nav.go(group[i].route) } }
                 }
             }
             if (next.isNotEmpty()) {
-                item { Text("À venir", fontSize = 15.sp, color = Palette.Muted, modifier = Modifier.padding(start = 4.dp, top = 8.dp)) }
-                next.forEach { e -> item { Row(Modifier.fillMaxWidth()) { Text(e.date.shortLabel(), fontSize = 13.sp, color = Palette.Muted, modifier = Modifier.width(66.dp).padding(top = 18.dp)); Box(Modifier.weight(1f)) { EventCard(e, currency, today) { nav.go(e.route) } } } } }
+                item { SectionLabel("À VENIR") }
+                items(next.size, key = { "n" + it }) { i ->
+                    val e = next[i]
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(e.date.weekdayLong() + " " + e.date.shortLabel(), fontSize = 13.sp, color = Palette.Muted, modifier = Modifier.padding(start = 6.dp))
+                        EventCard(e, currency, today) { nav.go(e.route) }
+                    }
+                }
             }
         }
     }
@@ -429,7 +433,7 @@ private fun EventCard(e: Event, currency: String, today: LocalDate, onClick: () 
         Box(Modifier.width(8.dp).fillMaxHeight().background(e.kind.accent()))
         Column(Modifier.weight(1f).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(if (late) "En retard · $top" else top, fontSize = 12.sp, color = if (late) Palette.Red else Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(e.title, fontSize = 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            Text(e.title, fontSize = 18.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) { AvatarStack(e.people.distinct().filter { it != "—" }, size = 28.dp) }
                 Box(Modifier.width(54.dp).height(32.dp).clip(RoundedCornerShape(50)).background(e.kind.accent()), contentAlignment = Alignment.Center) {
