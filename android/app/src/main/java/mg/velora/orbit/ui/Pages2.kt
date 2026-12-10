@@ -7,6 +7,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.TrendingUp
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.horizontalScroll
@@ -280,18 +282,15 @@ fun DocumentsScreen(vm: AppViewModel, snap: Snapshot, tab: String, nav: Nav) {
 
 @Composable
 fun TabRow(tabs: List<Pair<String, String>>, current: String, onPick: (String) -> Unit) {
-    // Peu d'onglets : ils se partagent la largeur (rien n'est coupé). Beaucoup : défilement, centré sur l'onglet actif.
-    val fit = tabs.size <= 4
+    // Pastilles pastel (jaune, vert, pêche, gris) comme sur la maquette ; l'active est pleine et en gras.
+    val pastel = listOf(Palette.Sun, Palette.Mint, Palette.Peach, Palette.Soft2)
     val scroll = rememberScrollState()
-    Row(
-        (if (fit) Modifier.fillMaxWidth() else Modifier.horizontalScroll(scroll)).clip(RoundedCornerShape(50)).background(Palette.Soft2).padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        tabs.forEach { (k, l) ->
+    Row(Modifier.fillMaxWidth().horizontalScroll(scroll), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        tabs.forEachIndexed { i, (k, l) ->
             val sel = k == current
-            Text(l, fontSize = if (fit) 13.sp else 14.sp, fontWeight = if (sel) FontWeight.Medium else FontWeight.Normal, color = if (sel) Palette.Ink else Palette.Muted, maxLines = 1, softWrap = false,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                modifier = (if (fit) Modifier.weight(1f) else Modifier).clip(RoundedCornerShape(50)).background(if (sel) Palette.Card else Color.Transparent).clickable { onPick(k) }.padding(horizontal = if (fit) 4.dp else 14.dp, vertical = 11.dp))
+            val c = pastel[i % pastel.size]
+            Text(l, fontSize = 13.sp, fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium, color = if (sel) Palette.Ink else Palette.Ink.copy(alpha = 0.7f), maxLines = 1, softWrap = false,
+                modifier = Modifier.clip(RoundedCornerShape(50)).background(if (sel) c else c.copy(alpha = 0.45f)).clickable { onPick(k) }.padding(horizontal = 14.dp, vertical = 11.dp))
         }
     }
 }
@@ -397,13 +396,19 @@ fun BillingScreen(vm: AppViewModel, snap: Snapshot, tab: String, nav: Nav) {
             }
             else -> {
                 item {
-                    SummaryCard("Reste à encaisser", money(open.sumOf { remainingOf(snap, it) }, cur), metrics = listOf(
+                    HeroCard("Reste à encaisser", money(open.sumOf { remainingOf(snap, it) }, cur), metrics = listOf(
                         Metric("En retard", money(late.sumOf { remainingOf(snap, it) }, cur), if (late.isNotEmpty()) Palette.Red else null),
                         Metric("Encaissé $year", money(receivedYear, cur), Palette.Green),
                         Metric("Facturé $year", money(invoicedYear, cur)),
                     ))
                 }
-                item { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) { Stat("Net $year", money(receivedYear - expensesYear, cur), if (receivedYear - expensesYear < 0) Palette.Red else Palette.Green, Modifier.weight(1f)); Stat("Pas encore facturé", money(toInvoice, cur), modifier = Modifier.weight(1f)) } }
+                item {
+                    val net = receivedYear - expensesYear
+                    StatPair(
+                        Stat2("Net $year", money(net, cur), if (receivedYear > 0) (net / receivedYear).toFloat().coerceIn(0f, 1f) else 0f, if (net < 0) Palette.Red else Palette.Green, Palette.Mint, androidx.compose.material.icons.Icons.Rounded.TrendingUp),
+                        Stat2("À facturer", money(toInvoice, cur), (toInvoice / maxOf(toInvoice + invoicedYear, 1.0)).toFloat(), Palette.Orange, Palette.Peach, androidx.compose.material.icons.Icons.Rounded.Schedule),
+                    )
+                }
                 item { SectionHeader("Paiements à recevoir") }
                 val exp = open.sortedBy { it.str("due_date") ?: "9999" }
                 if (exp.isEmpty()) item { EmptyNote("Rien à encaisser pour le moment 🎉") }

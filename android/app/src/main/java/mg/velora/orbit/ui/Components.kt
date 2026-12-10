@@ -299,3 +299,93 @@ fun LoadingState(loading: Boolean, error: String?, onRetry: () -> Unit) {
         }
     }
 }
+
+
+// ───────── Éléments de la refonte « maquette » (cartes pastel, statistiques, taux de dépense) ─────────
+
+/** Grande carte jaune (comme « Balance » de la maquette) : libellé, montant, indicateurs. */
+@Composable
+fun HeroCard(label: String, value: String, metrics: List<Metric> = emptyList(), onClick: (() -> Unit)? = null) {
+    GradientCard(Palette.Today, Modifier.fillMaxWidth(), radius = 32.dp, onClick = onClick) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            androidx.compose.material3.Text(label, fontSize = 14.sp, color = Palette.TodayInk.copy(alpha = 0.75f))
+            var size by androidx.compose.runtime.remember(value) { androidx.compose.runtime.mutableStateOf(38f) }
+            androidx.compose.material3.Text(value, fontSize = size.sp, fontWeight = FontWeight.Medium, color = Palette.TodayInk, maxLines = 1, softWrap = false,
+                onTextLayout = { if (it.hasVisualOverflow && size > 20f) size -= 2f })
+            if (metrics.isNotEmpty()) Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Palette.WidgetInner).padding(horizontal = 14.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                metrics.forEach { m ->
+                    Column(Modifier.weight(1f)) {
+                        androidx.compose.material3.Text(m.label, fontSize = 12.sp, color = Palette.Muted, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        var sz by androidx.compose.runtime.remember(m.value) { androidx.compose.runtime.mutableStateOf(15f) }
+                        androidx.compose.material3.Text(m.value, fontSize = sz.sp, fontWeight = FontWeight.Medium, color = m.color ?: Palette.Ink, maxLines = 1, softWrap = false,
+                            onTextLayout = { if (it.hasVisualOverflow && sz > 10f) sz -= 1f })
+                    }
+                }
+            }
+        }
+    }
+}
+
+class Stat2(val label: String, val value: String, val ratio: Float, val color: Color, val bg: Color, val icon: ImageVector)
+
+/** Deux cartes « Income / Outcome » : icône pastel, montant et barre 0 % – 100 %. */
+@Composable
+fun StatPair(a: Stat2, b: Stat2) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        listOf(a, b).forEach { st ->
+            Column(Modifier.weight(1f).clip(RoundedCornerShape(26.dp)).background(Palette.Card).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(Modifier.size(34.dp).clip(CircleShape).background(st.bg), contentAlignment = Alignment.Center) { androidx.compose.material3.Icon(st.icon, null, tint = st.color, modifier = Modifier.size(18.dp)) }
+                    androidx.compose.material3.Text(st.label, fontSize = 14.sp, color = Palette.Muted, maxLines = 1)
+                }
+                var sz by androidx.compose.runtime.remember(st.value) { androidx.compose.runtime.mutableStateOf(22f) }
+                androidx.compose.material3.Text(st.value, fontSize = sz.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, maxLines = 1, softWrap = false,
+                    onTextLayout = { if (it.hasVisualOverflow && sz > 12f) sz -= 1f })
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    androidx.compose.material3.Text("0%", fontSize = 10.sp, color = Palette.Muted)
+                    androidx.compose.material3.Text("${(st.ratio * 100).toInt()}%", fontSize = 10.sp, fontWeight = FontWeight.Medium, color = st.color)
+                    androidx.compose.material3.Text("100%", fontSize = 10.sp, color = Palette.Muted)
+                }
+                Box(Modifier.fillMaxWidth().height(14.dp).clip(RoundedCornerShape(50)).background(Palette.Soft2)) {
+                    Box(Modifier.fillMaxWidth(st.ratio.coerceIn(0.04f, 1f)).fillMaxHeight().clip(RoundedCornerShape(50)).background(st.color.copy(alpha = 0.85f)))
+                }
+            }
+        }
+    }
+}
+
+val SpendColors get() = listOf(Palette.Blue, Palette.Orange, Palette.Green, Palette.Pink)
+
+/** « Current spend rate » : jusqu'à 4 catégories avec pastille, pourcentage et barre segmentée. */
+@Composable
+fun SpendRateCard(title: String, parts: List<Pair<String, Double>>) {
+    val total = parts.sumOf { it.second }
+    if (total <= 0.0) return
+    val top = parts.sortedByDescending { it.second }.take(4)
+    val colors = SpendColors
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Palette.Card).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        androidx.compose.material3.Text(title, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Palette.Ink)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+            top.forEachIndexed { i, (name, v) ->
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Box(Modifier.size(42.dp).clip(CircleShape).background(colors[i].copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
+                        androidx.compose.material3.Text(name.take(1).uppercase(), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = colors[i])
+                    }
+                    androidx.compose.material3.Text(name, fontSize = 11.sp, color = Palette.Muted, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    androidx.compose.material3.Text("${Math.round(v / total * 100)}%", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = colors[i])
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(50)), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            top.forEachIndexed { i, (_, v) -> Box(Modifier.weight((v / total).toFloat().coerceAtLeast(0.02f)).fillMaxHeight().background(colors[i].copy(alpha = 0.55f))) }
+        }
+    }
+}
+
+/** Petit bouton rond blanc avec icône (actions rapides d'une ligne). */
+@Composable
+fun RoundAction(icon: ImageVector, label: String, onClick: () -> Unit) {
+    Box(Modifier.size(42.dp).clip(CircleShape).background(Palette.Soft).clickable(onClickLabel = label, onClick = onClick), contentAlignment = Alignment.Center) {
+        androidx.compose.material3.Icon(icon, label, tint = Palette.Ink, modifier = Modifier.size(20.dp))
+    }
+}

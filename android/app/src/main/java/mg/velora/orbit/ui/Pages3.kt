@@ -10,6 +10,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.ArrowDownward
+import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
@@ -67,8 +72,18 @@ fun FinancesScreen(vm: AppViewModel, snap: Snapshot, tab: String, nav: Nav) {
             else -> AddButton("Facture") { form = FormReq("invoices") }
         }
     }) {
-        item { SummaryCard("Résultat net $year", money(revenue - spent, cur), if (revenue - spent < 0) Palette.Red else Palette.Green, listOf(
-            Metric("Encaissé", money(revenue, cur), Palette.Green), Metric("Dépenses", money(spent, cur)), Metric("À encaisser", money(outstanding, cur)))) }
+        item { HeroCard("Résultat net $year", money(revenue - spent, cur), listOf(Metric("À encaisser", money(outstanding, cur)))) }
+        item {
+            val mx = maxOf(revenue, spent, 1.0)
+            StatPair(
+                Stat2("Encaissé", money(revenue, cur), (revenue / mx).toFloat(), Palette.Green, Palette.Mint, Icons.Rounded.ArrowDownward),
+                Stat2("Dépenses", money(spent, cur), (spent / mx).toFloat(), Palette.Orange, Palette.Peach, Icons.Rounded.ArrowUpward),
+            )
+        }
+        if (tab == "expenses" || tab == "categories") item {
+            val yearExp = snap.rows("expenses").filter { it.str("spent_on")?.startsWith("$year") == true }
+            SpendRateCard("Répartition des dépenses", yearExp.groupBy { it.str("category") ?: "Autre" }.map { (k, v) -> k to v.sumOf { it.num("amount") } })
+        }
         item { TabRow(listOf("invoices" to "Factures", "expenses" to "Dépenses", "recurring" to "Récurrentes", "categories" to "Catégories"), tab) { nav.go("finances:$it") } }
         when (tab) {
             "expenses" -> {
@@ -181,7 +196,7 @@ fun SavingsScreen(vm: AppViewModel, snap: Snapshot, nav: Nav) {
     fun saved(g: JSONObject) = entries.filter { it.str("goal_id") == g.id() }.sumOf { it.num("amount") }
     val totalSaved = goals.sumOf { saved(it) }
     SubPage("Épargne", nav, actions = { AddButton("Objectif") { form = FormReq("savings_goals") } }) {
-        item { SummaryCard("Total épargné", money(totalSaved, cur), Palette.Green, listOf(Metric("Objectifs", "${goals.size}"), Metric("Objectif cumulé", money(goals.sumOf { it.num("target_amount") }, cur)))) }
+        item { HeroCard("Total épargné", money(totalSaved, cur), listOf(Metric("Objectifs", "${goals.size}"), Metric("Objectif cumulé", money(goals.sumOf { it.num("target_amount") }, cur)))) }
         if (goals.isEmpty()) item { EmptyNote("Aucun objectif. Créez-en un (voiture, fonds d'urgence, terrain, vacances…) puis déposez-y de l'argent au fil des mois.") }
         items(goals, key = { it.id() }) { g ->
             var del by remember { mutableStateOf(false) }
@@ -190,20 +205,21 @@ fun SavingsScreen(vm: AppViewModel, snap: Snapshot, nav: Nav) {
             val months = date?.let { if (it.isBefore(today)) null else maxOf(1L, ChronoUnit.MONTHS.between(today, it) + 1) }
             val perMonth = if (target > 0 && !reached && months != null) Math.ceil((target - s) / months) else null
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Palette.Card).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Box(Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)).background(Palette.Sun), contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Savings, null, tint = Palette.TodayInk, modifier = Modifier.size(26.dp)) }
                     Column(Modifier.weight(1f)) { Text(g.str("name").orEmpty(), fontSize = 18.sp, fontWeight = FontWeight.Medium, color = Palette.Ink); Text(if (date != null) "Avant le ${frDate(date.toString())}" else if (target > 0) "Sans date limite" else "Épargne libre", fontSize = 12.sp, color = if (date != null && date.isBefore(today) && !reached) Palette.Red else Palette.Muted) }
                     if (reached) Tag("Atteint ✓", Palette.Green)
+                    RoundAction(Icons.Rounded.Add, "Déposer") { entryFor = g to true }
+                    if (s > 0.005) RoundAction(Icons.Rounded.Remove, "Retirer") { entryFor = g to false }
                 }
                 Text(money(s, cur) + if (target > 0) "  /  " + money(target, cur) else "", fontSize = 20.sp, fontWeight = FontWeight.Medium, color = Palette.Ink)
                 if (target > 0) Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(50)).background(Palette.Soft2)) { Box(Modifier.fillMaxWidth((s / target).toFloat().coerceIn(0f, 1f)).fillMaxHeight().clip(RoundedCornerShape(50)).background(if (reached) Palette.Green else Palette.Blue)) }
+                    Box(Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(50)).background(Palette.Soft2)) { Box(Modifier.fillMaxWidth((s / target).toFloat().coerceIn(0f, 1f)).fillMaxHeight().clip(RoundedCornerShape(50)).background(Palette.Green)) }
                     Text("${(s / target * 100).toInt().coerceAtMost(100)} %", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = Palette.Muted, modifier = Modifier.padding(start = 10.dp))
                 }
                 if (perMonth != null) Text("À épargner : ${money(perMonth, cur)} / mois pour tenir la date", fontSize = 13.sp, color = Palette.Muted)
                 g.str("note")?.takeIf { it.isNotBlank() }?.let { Text(it, fontSize = 13.sp, color = Palette.Muted) }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SoftButton("Déposer") { entryFor = g to true }
-                    if (s > 0.005) SoftButton("Retirer") { entryFor = g to false }
                     SoftButton("Modifier") { form = FormReq("savings_goals", g) }
                     MoreMenu(MenuAction("Supprimer l'objectif", true) { del = true })
                 }
@@ -211,7 +227,7 @@ fun SavingsScreen(vm: AppViewModel, snap: Snapshot, nav: Nav) {
                 mine.forEach { e ->
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(frDate(e.str("entry_on").orEmpty()) + (e.str("note")?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""), fontSize = 12.sp, color = Palette.Muted, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text((if (e.num("amount") > 0) "+" else "") + money(e.num("amount"), cur), fontSize = 13.sp, color = if (e.num("amount") > 0) Palette.Green else Palette.Red)
+                        Text((if (e.num("amount") > 0) "+" else "") + money(e.num("amount"), cur), fontSize = 13.sp, color = if (e.num("amount") > 0) Palette.Green else Palette.Red, modifier = Modifier.padding(end = 8.dp))
                         var delE by remember { mutableStateOf(false) }
                         MoreMenu(MenuAction("Supprimer ce mouvement", true) { delE = true })
                         if (delE) ConfirmDialog("Supprimer ce mouvement ?", money(e.num("amount"), cur), "Supprimer", { delE = false }) { delE = false; vm.act(op("deleteSavingsEntry", "id" to e.id()), "Mouvement supprimé.") }
