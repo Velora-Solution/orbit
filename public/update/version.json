@@ -1,6 +1,6 @@
 {
-  "versionCode": 41,
-  "versionName": "1.8.0",
+  "versionCode": 42,
+  "versionName": "1.8.1",
   "url": "/update/Orbit.apk",
-  "notes": "Aperçu et envoi des documents, contacts, saisie des montants avec séparateur, cloche de notifications."
+  "notes": "Rédaction automatique du contrat (droit malgache, options modifiables)"
 }

@@ -352,6 +352,14 @@ fun EntityFormDialog(vm: AppViewModel, snap: Snapshot, table: String, record: JS
             }
         },
     ) {
+        if (table == "contracts") {
+            var wiz by remember { mutableStateOf(false) }
+            SoftButton("✍ Rédiger le contrat automatiquement") { wiz = true }
+            if (wiz) ContractWizard(vm, snap, t("project_id"), t("client_id"), t("delivery_date").ifBlank { null }, { d ->
+                if (t("title").isBlank()) set("title", d.title)
+                set("description", d.description); set("terms", d.terms); wiz = false
+            }, { wiz = false })
+        }
         def.fields.forEach { f ->
             // Le montant est calculé automatiquement quand des lignes ou un échéancier sont saisis.
             val locked = (f.name == "amount" && table == "invoices" && hasLines) || ((f.name == "total_amount" || f.name == "deposit_amount") && hasSteps)
