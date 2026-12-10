@@ -403,7 +403,24 @@ fun SearchScreen(vm: AppViewModel, snap: Snapshot, nav: Nav) {
     }
     SubPage("Recherche", nav) {
         item { SearchPill(q, { q = it }, "Client, projet, facture, tâche…") }
-        if (q.length < 2) item { EmptyNote("Tapez au moins 2 lettres.") }
+        if (q.length < 2) {
+            item { SectionLabel("Parcourir") }
+            item {
+                val cats = listOf(
+                    Triple("Clients", "clients", "clients"), Triple("Projets", "projects", "projects"), Triple("Factures", "invoices", "billing:invoices"),
+                    Triple("Contrats", "contracts", "documents:contracts"), Triple("Devis", "quotes", "documents:quotes"), Triple("Dépenses", "expenses", "finances:expenses"),
+                )
+                GroupCard { cats.forEachIndexed { i, (label, table, route) ->
+                    Row(Modifier.fillMaxWidth().clickable { nav.go(route) }.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(label, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink, modifier = Modifier.weight(1f))
+                        Text("${snap.rows(table).size}", fontSize = 14.sp, color = Palette.Muted, modifier = Modifier.padding(end = 8.dp))
+                        Icon(Icons.Rounded.ChevronRight, null, tint = Palette.Muted, modifier = Modifier.size(22.dp))
+                    }
+                    if (i < cats.lastIndex) GroupDivider(start = 16.dp)
+                } }
+            }
+            item { Text("Tapez au moins 2 lettres pour chercher dans tout Orbit.", fontSize = 13.sp, color = Palette.Muted, modifier = Modifier.padding(horizontal = 6.dp)) }
+        }
         else if (listOf(clients, projects, tasks, invoices, contracts, quotes, expenses).all { it.isEmpty() }) item { EmptyNote("Aucun résultat pour « $q ».") }
         group("Clients", clients, { it.str("name").orEmpty() }, { it.str("company").orEmpty().ifBlank { it.str("email").orEmpty() } }, { "client:" + it.id() })
         group("Projets", projects, { it.str("name").orEmpty() }, { tr(it.str("status")) + " · " + snap.clientName(it.str("client_id")) }, { "project:" + it.id() })

@@ -1,5 +1,14 @@
 [
   {
+    "versionCode": 48,
+    "versionName": "1.10.1",
+    "date": "2026-12-10",
+    "notes": [
+      "Assistant : raccourcis Mentor (objectif, temps, dépenses, décision) et message d'accueil trilingue",
+      "Recherche : parcourir les clients, projets, factures, contrats, devis et dépenses avec compteurs"
+    ]
+  },
+  {
     "versionCode": 47,
     "versionName": "1.10.0",
     "date": "2026-12-10",

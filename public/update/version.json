@@ -1,6 +1,6 @@
 {
-  "versionCode": 47,
-  "versionName": "1.10.0",
+  "versionCode": 48,
+  "versionName": "1.10.1",
   "url": "/update/Orbit.apk",
-  "notes": "Code de verrouillage à 4 chiffres à l'ouverture (activer, modifier, désactiver dans Mon compte) · Code oublié : reconnexion avec le mot de passe · Blocage temporaire après 5 essais ratés"
+  "notes": "Assistant : raccourcis Mentor (objectif, temps, dépenses, décision) et message d'accueil trilingue · Recherche : parcourir les clients, projets, factures, contrats, devis et dépenses avec compteurs"
 }

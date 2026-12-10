@@ -24,6 +24,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Savings
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.People
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.offset
@@ -658,10 +660,10 @@ fun ChatScreen(vm: AppViewModel, nav: Nav, header: @Composable () -> Unit) {
         Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) { header() }
         LazyColumn(Modifier.weight(1f), state = listState, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item {
-                Bubble(false, "Bonjour${if (name.isNotBlank()) " $name" else ""} 👋 Je suis l'assistant d'Orbit. Je connais vos projets, clients, factures et dépenses. Posez-moi une question, ou demandez-moi de créer ou d'enregistrer quelque chose.", nav)
+                Bubble(false, "Bonjour${if (name.isNotBlank()) " $name" else ""} 👋 Je suis l'assistant et mentor d'Orbit. Je connais vos projets, clients, factures et dépenses, et je peux vous aider à atteindre vos objectifs, mieux gérer budget, temps et décisions. Écrivez-moi en français, en anglais ou en malagasy.", nav)
             }
             if (vm.chat.isEmpty() && vm.suggestions.isNotEmpty()) {
-                item { SectionLabel("Essayez par exemple") }
+                item { SectionLabel("Vos chiffres") }
                 item {
                     GroupCard { vm.suggestions.forEachIndexed { i, sug ->
                         Row(Modifier.fillMaxWidth().clickable { vm.ask(sug) }.padding(horizontal = 14.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -670,6 +672,23 @@ fun ChatScreen(vm: AppViewModel, nav: Nav, header: @Composable () -> Unit) {
                             Icon(Icons.Rounded.ChevronRight, null, tint = Palette.Muted, modifier = Modifier.size(22.dp))
                         }
                         if (i < vm.suggestions.lastIndex) GroupDivider(start = 68.dp)
+                    } }
+                }
+                item { SectionLabel("Mentor") }
+                item {
+                    val mentor = listOf(
+                        Icons.Rounded.Savings to "Comment économiser 3 000 000 Ar en 6 mois ?",
+                        Icons.Rounded.Schedule to "Comment mieux gérer mon temps ?",
+                        Icons.Rounded.AutoAwesome to "Aide-moi à réduire mes dépenses",
+                        Icons.Rounded.Lightbulb to "J'hésite sur une décision",
+                    )
+                    GroupCard { mentor.forEachIndexed { i, (ic, sug) ->
+                        Row(Modifier.fillMaxWidth().clickable { vm.ask(sug) }.padding(horizontal = 14.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(42.dp).clip(RoundedCornerShape(15.dp)).background(when (i % 3) { 0 -> Palette.Mint; 1 -> Palette.Sun; else -> Palette.Peach }), contentAlignment = Alignment.Center) { Icon(ic, null, tint = Palette.Ink, modifier = Modifier.size(20.dp)) }
+                            Text(sug, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink, modifier = Modifier.weight(1f).padding(horizontal = 12.dp))
+                            Icon(Icons.Rounded.ChevronRight, null, tint = Palette.Muted, modifier = Modifier.size(22.dp))
+                        }
+                        if (i < mentor.lastIndex) GroupDivider(start = 68.dp)
                     } }
                 }
             }
