@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
+
 package mg.velora.orbit.ui
 
 import android.content.Context
@@ -66,14 +68,21 @@ object Palette {
     val DeliveryAccent get() = c(0xFF4CAF50, 0xFF3ECF8E)
 }
 
+/** Plus Jakarta Sans (variable) : police géométrique de la maquette, embarquée dans l'application. */
+val OrbitFont = androidx.compose.ui.text.font.FontFamily(
+    listOf(400 to FontWeight.Normal, 500 to FontWeight.Medium, 600 to FontWeight.SemiBold, 700 to FontWeight.Bold, 800 to FontWeight.ExtraBold).map { (w, fw) ->
+        androidx.compose.ui.text.font.Font(mg.velora.orbit.R.font.plus_jakarta_sans, fw, variationSettings = androidx.compose.ui.text.font.FontVariation.Settings(androidx.compose.ui.text.font.FontVariation.weight(w)))
+    }
+)
+
 private val Type = Typography(
-    headlineMedium = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Medium, fontSize = 28.sp, letterSpacing = (-0.5).sp),
-    titleLarge = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Medium, fontSize = 22.sp, letterSpacing = (-0.3).sp),
-    titleMedium = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Medium, fontSize = 17.sp),
-    bodyLarge = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 16.sp),
-    bodyMedium = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 14.sp),
-    bodySmall = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 12.sp),
-    labelSmall = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = 12.sp),
+    headlineMedium = TextStyle(fontFamily = OrbitFont, fontWeight = FontWeight.Medium, fontSize = 28.sp, letterSpacing = (-0.5).sp),
+    titleLarge = TextStyle(fontFamily = OrbitFont, fontWeight = FontWeight.Medium, fontSize = 22.sp, letterSpacing = (-0.3).sp),
+    titleMedium = TextStyle(fontFamily = OrbitFont, fontWeight = FontWeight.Medium, fontSize = 17.sp),
+    bodyLarge = TextStyle(fontFamily = OrbitFont, fontSize = 16.sp),
+    bodyMedium = TextStyle(fontFamily = OrbitFont, fontSize = 14.sp),
+    bodySmall = TextStyle(fontFamily = OrbitFont, fontSize = 12.sp),
+    labelSmall = TextStyle(fontFamily = OrbitFont, fontSize = 12.sp),
 )
 
 @Composable
@@ -86,7 +95,8 @@ fun OrbitTheme(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = scheme, typography = Type) {
         // Interligne unique (≈1,4× la taille) pour un rythme vertical régulier et un texte lisible.
         androidx.compose.runtime.CompositionLocalProvider(
-            androidx.compose.material3.LocalTextStyle provides androidx.compose.material3.LocalTextStyle.current.merge(TextStyle(lineHeight = 1.4.em)),
+            androidx.compose.material3.LocalTextStyle provides androidx.compose.material3.LocalTextStyle.current.merge(TextStyle(fontFamily = OrbitFont, lineHeight = 1.4.em)),
+            androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(androidx.compose.ui.platform.LocalDensity.current.density, androidx.compose.ui.platform.LocalDensity.current.fontScale * 0.93f),
             content = content,
         )
     }

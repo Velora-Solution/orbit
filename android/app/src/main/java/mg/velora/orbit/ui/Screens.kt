@@ -25,6 +25,7 @@ import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.material.icons.rounded.People
 import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.rounded.NorthEast
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -199,120 +200,140 @@ fun HomeScreen(vm: AppViewModel, snap: Snapshot, nav: Nav, header: @Composable (
     val today = LocalDate.now()
     val events = remember(snap) { snap.events() }
     val upcoming = remember(events) { events.filter { !it.date.isBefore(today) }.take(3) }
-
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 130.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        item { header() }
-        item { TodayWidget(today, upcoming, nav) }
-        item { QuickActions(nav) }
-        item {
-            Row(Modifier.fillMaxWidth().height(228.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                AssistantWidget(Modifier.weight(1f).fillMaxHeight()) { nav.go("chat") }
-                FinanceWidget(Modifier.weight(1f).fillMaxHeight(), snap, s.currency, today) { nav.go("billing:overview") }
-            }
-        }
-        item {
-            WhiteCard(radius = 34.dp) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    SectionHeader("Projets actifs", "Tout voir ›", big = true) { nav.go("projects") }
-                    val active = snap.activeProjects
-                    if (active.isEmpty()) EmptyNote("Aucun projet en cours. Créez-en un depuis le site Orbit.")
-                    active.take(3).forEachIndexed { i, p -> ProjectCard(snap, p, i) { nav.go("project:" + p.id) } }
-                }
-            }
-        }
-        val open = snap.invoices.filter { snap.remaining(it) > 0.005 }.sortedBy { it.due ?: LocalDate.MAX }
-        if (open.isNotEmpty()) item {
-            WhiteCard(radius = 34.dp) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SectionHeader("À encaisser", "Tout voir ›", big = true) { nav.go("billing:invoices") }
-                    open.take(4).forEach { inv ->
-                        val late = inv.due != null && inv.due.isBefore(today)
-                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.Soft).clickable { nav.go("billing:invoices") }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text(inv.number, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Palette.Ink)
-                                Text(snap.clientName(inv.clientId) + (inv.due?.let { " · " + it.shortLabel() } ?: ""), fontSize = 13.sp, color = if (late) Palette.Red else Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
-                            Text(money(snap.remaining(inv), s.currency), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = if (late) Palette.Red else Palette.Ink)
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun TodayWidget(today: LocalDate, upcoming: List<Event>, nav: Nav) {
-    GradientCard(Palette.Today, Modifier.fillMaxWidth(), radius = 32.dp, onClick = { nav.go("calendar") }) {
-        Row(Modifier.padding(14.dp).height(170.dp)) {
-            Column(Modifier.width(116.dp).fillMaxHeight().padding(start = 4.dp), verticalArrangement = Arrangement.SpaceBetween) {
-                Text(today.month.getDisplayName(DayStyle.SHORT, FR).replace(".", "").uppercase(), fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp, color = Palette.TodayInk.copy(alpha = 0.85f))
-                Text(today.dayOfMonth.toString(), fontSize = 76.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif, fontWeight = FontWeight.Bold, color = Palette.TodayInk, lineHeight = 76.sp,
-                    style = androidx.compose.ui.text.TextStyle(platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)))
-                Column {
-                    Text(today.weekdayLong(), fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Palette.TodayInk)
-                    Text(today.year.toString(), fontSize = 13.sp, color = Palette.TodayInk.copy(alpha = 0.75f))
-                }
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (upcoming.isEmpty()) {
-                    Box(Modifier.fillMaxSize().clip(RoundedCornerShape(16.dp)).background(Palette.Card.copy(alpha = 0.7f)).padding(14.dp), contentAlignment = Alignment.CenterStart) {
-                        Text("Rien de prévu pour le moment.", fontSize = 14.sp, color = Palette.Muted)
-                    }
-                }
-                upcoming.take(2).forEach { e ->
-                    val accent = e.kind.accent()
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.WidgetInner).clickable { nav.go(e.route) }.padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.width(3.dp).height(34.dp).clip(RoundedCornerShape(2.dp)).background(accent))
-                        Column(Modifier.padding(start = 10.dp)) {
-                            Text(e.title, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(if (e.date == today) "Aujourd'hui" else e.date.shortLabel(), fontSize = 13.sp, color = Palette.Muted, maxLines = 1)
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun AssistantWidget(modifier: Modifier, onChat: () -> Unit) {
-    GradientCard(Palette.Assistant, modifier, radius = 32.dp, onClick = onChat) {
-        Column(Modifier.fillMaxSize().padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween) {
-            // Deux bulles de discussion stylisées
-            Box(Modifier.height(86.dp).fillMaxWidth()) {
-                Box(Modifier.padding(start = 14.dp, top = 22.dp).size(width = 62.dp, height = 46.dp).clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomEnd = 18.dp, bottomStart = 4.dp)).background(Brush.linearGradient(listOf(Color(0xFFFF7FA8), Color(0xFFFFB3C9)))))
-                Box(Modifier.padding(start = 56.dp, top = 4.dp).size(width = 66.dp, height = 48.dp).clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = 18.dp, bottomEnd = 4.dp)).background(Brush.linearGradient(listOf(Color(0xFF6FB6FF), Color(0xFFB7D9FF)))))
-            }
-            Text("Parlons maintenant !", fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, textAlign = TextAlign.Center)
-            Box(Modifier.clip(RoundedCornerShape(50)).background(Palette.Ink).padding(horizontal = 22.dp, vertical = 11.dp)) {
-                Text("Démarrer", color = Palette.OnInk, fontSize = 15.sp)
-            }
-        }
-    }
-}
-
-@Composable
-private fun FinanceWidget(modifier: Modifier, snap: Snapshot, currency: String, today: LocalDate, onClick: () -> Unit) {
     val got = snap.collectedIn(today.year, today.monthValue)
     val due = snap.dueIn(today.year, today.monthValue)
-    val ratio = if (got + due <= 0.0) 0f else (got / (got + due)).toFloat()
-    GradientCard(Palette.Finance, modifier, radius = 32.dp, onClick = onClick) {
-        Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.SpaceBetween) {
-            Column {
-                Text(moneyShort(got, currency), fontSize = 28.sp, fontWeight = FontWeight.Medium, color = Palette.FinanceInk, lineHeight = 30.sp, maxLines = 1)
-                Text("Encaissé ce mois", fontSize = 14.sp, color = Palette.FinanceInk.copy(alpha = 0.55f))
+    val open = snap.invoices.filter { snap.remaining(it) > 0.005 }.sortedBy { it.due ?: LocalDate.MAX }
+    val remaining = open.sumOf { snap.remaining(it) }
+
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 130.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        item { header() }
+        item {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                HomePill("Encaissé", moneyShort(got, s.currency), true) { nav.go("billing:payments") }
+                HomePill("Reste", moneyShort(remaining, s.currency), false) { nav.go("billing:invoices") }
+                HomePill("Projets", "${snap.activeProjects.size}", false) { nav.go("projects") }
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.Bottom) {
-                Column(Modifier.weight(1f)) {
-                    Text("Reste ${moneyShort(due, currency)}", fontSize = 12.sp, color = Palette.FinanceInk.copy(alpha = 0.85f))
-                }
-                Ring(ratio, Modifier.size(66.dp)) {
-                    Box(Modifier.size(34.dp).clip(CircleShape).background(Palette.FinanceInk), contentAlignment = Alignment.Center) {
-                        Text("${(ratio * 100).toInt()}%", color = Palette.OnInk, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+        }
+        item { TodayWidget(today, upcoming, nav) }
+        item { QuickActions(nav) }
+        item { HomeSection("Résumé du mois", "Voir tout") { nav.go("billing:overview") } }
+        item { MonthCard(got, due, s.currency) { nav.go("billing:overview") } }
+        item { AssistantStrip { nav.go("chat") } }
+        item { HomeSection("Projets actifs", "Voir tout") { nav.go("projects") } }
+        val active = snap.activeProjects
+        if (active.isEmpty()) item { EmptyNote("Aucun projet en cours. Créez-en un depuis le site Orbit.") }
+        itemsIndexed(active.take(3)) { i, p -> ProjectCard(snap, p, i) { nav.go("project:" + p.id) } }
+        if (open.isNotEmpty()) {
+            item { HomeSection("À encaisser", "Voir tout") { nav.go("billing:invoices") } }
+            item {
+                GroupCard {
+                    open.take(4).forEachIndexed { idx, inv ->
+                        val late = inv.due != null && inv.due.isBefore(today)
+                        Row(Modifier.fillMaxWidth().clickable { nav.go("billing:invoices") }.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(if (late) Palette.Peach else Palette.Mint), contentAlignment = Alignment.Center) {
+                                Icon(Icons.Rounded.ReceiptLong, null, tint = if (late) Palette.Red else Palette.FinanceInk, modifier = Modifier.size(22.dp))
+                            }
+                            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                                Text(inv.number, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink)
+                                Text(snap.clientName(inv.clientId) + (inv.due?.let { " · " + it.shortLabel() } ?: ""), fontSize = 12.sp, color = if (late) Palette.Red else Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                            Text(money(snap.remaining(inv), s.currency), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = if (late) Palette.Red else Palette.Ink)
+                        }
+                        if (idx < minOf(open.size, 4) - 1) GroupDivider(start = 70.dp)
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun HomePill(label: String, value: String, dark: Boolean, onClick: () -> Unit) {
+    Row(Modifier.clip(RoundedCornerShape(50)).background(if (dark) Palette.Ink else Palette.Card).clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(Modifier.size(8.dp).clip(CircleShape).background(if (dark) Palette.Sun else Palette.Muted.copy(alpha = 0.5f)))
+        Column {
+            Text(label, fontSize = 10.sp, color = if (dark) Palette.OnInk.copy(alpha = 0.65f) else Palette.Muted, lineHeight = 12.sp)
+            Text(value, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = if (dark) Palette.OnInk else Palette.Ink, lineHeight = 15.sp, maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun HomeSection(title: String, action: String, onAction: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Palette.Ink, modifier = Modifier.weight(1f))
+        Text(action, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Palette.Orange, modifier = Modifier.clip(RoundedCornerShape(50)).clickable(onClick = onAction).padding(horizontal = 6.dp, vertical = 4.dp))
+    }
+}
+
+/** Grande carte jaune du haut (équivalent de « Balance » dans la maquette) : date du jour et prochains événements. */
+@Composable
+private fun TodayWidget(today: LocalDate, upcoming: List<Event>, nav: Nav) {
+    GradientCard(Palette.Today, Modifier.fillMaxWidth(), radius = 30.dp, onClick = { nav.go("calendar") }) { Box {
+        Box(Modifier.align(Alignment.TopEnd).padding(top = 14.dp, end = 14.dp)) {
+            Box(Modifier.size(70.dp).clip(CircleShape).background(Palette.TodayInk.copy(alpha = 0.08f)))
+            Box(Modifier.padding(18.dp).size(34.dp).clip(CircleShape).background(Palette.TodayInk.copy(alpha = 0.10f)))
+        }
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Box(Modifier.size(8.dp).clip(CircleShape).background(Palette.TodayInk))
+                Text("Aujourd'hui · " + today.weekdayLong(), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = Palette.TodayInk.copy(alpha = 0.85f))
+            }
+            Text(today.dayOfMonth.toString() + " " + today.month.getDisplayName(DayStyle.FULL, FR), fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, color = Palette.TodayInk, lineHeight = 40.sp, letterSpacing = (-0.5).sp)
+            if (upcoming.isEmpty()) Text("Rien de prévu pour le moment.", fontSize = 13.sp, color = Palette.TodayInk.copy(alpha = 0.8f))
+            upcoming.take(2).forEach { e ->
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.WidgetInner).clickable { nav.go(e.route) }.padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.width(3.dp).height(30.dp).clip(RoundedCornerShape(2.dp)).background(e.kind.accent()))
+                    Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                        Text(e.title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(if (e.date == today) "Aujourd'hui" else e.date.shortLabel(), fontSize = 11.sp, color = Palette.Muted, maxLines = 1)
+                    }
+                }
+            }
+            Text(today.year.toString(), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Palette.TodayInk, modifier = Modifier.clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.45f)).padding(horizontal = 10.dp, vertical = 4.dp))
+        }
+    } }
+}
+
+/** Carte verte « Wallet status » : encaissé du mois, reste à venir, taux d'encaissement. */
+@Composable
+private fun MonthCard(got: Double, due: Double, currency: String, onClick: () -> Unit) {
+    val ratio = if (got + due <= 0.0) 0f else (got / (got + due)).toFloat()
+    GradientCard(Palette.Finance, Modifier.fillMaxWidth(), radius = 30.dp, onClick = onClick) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Encaissé ce mois", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Palette.FinanceInk, modifier = Modifier.clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.6f)).padding(horizontal = 10.dp, vertical = 4.dp))
+                Box(Modifier.weight(1f))
+                Box(Modifier.size(38.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.6f)), contentAlignment = Alignment.Center) { Icon(Icons.Rounded.NorthEast, null, tint = Palette.FinanceInk, modifier = Modifier.size(20.dp)) }
+            }
+            Text(money(got, currency), fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = Palette.FinanceInk, maxLines = 1, letterSpacing = (-0.5).sp, lineHeight = 36.sp)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Reste ${money(due, currency)}", fontSize = 12.sp, color = Palette.FinanceInk.copy(alpha = 0.8f), maxLines = 1)
+                    Text("${(ratio * 100).toInt()}% encaissé", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Palette.FinanceInk)
+                }
+                Box(Modifier.size(width = 104.dp, height = 44.dp)) {
+                    listOf(Palette.Orange to "Ar", Palette.Blue to "%", Palette.Green to "✓").forEachIndexed { i, (c, t) ->
+                        Box(Modifier.padding(start = (i * 30).dp).size(42.dp).clip(CircleShape).background(c).border(2.dp, Color.White.copy(alpha = 0.7f), CircleShape), contentAlignment = Alignment.Center) {
+                            Text(t, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AssistantStrip(onChat: () -> Unit) {
+    GradientCard(Palette.Assistant, Modifier.fillMaxWidth(), radius = 26.dp, onClick = onChat) {
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(Color.White.copy(alpha = 0.6f)), contentAlignment = Alignment.Center) { Icon(Icons.Rounded.AutoAwesome, null, tint = Palette.Orange, modifier = Modifier.size(22.dp)) }
+            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                Text("Parlons maintenant !", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Palette.Ink)
+                Text("Posez une question à l'assistant", fontSize = 12.sp, color = Palette.Muted)
+            }
+            Text("Démarrer", color = Palette.OnInk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(RoundedCornerShape(50)).background(Palette.Ink).padding(horizontal = 16.dp, vertical = 9.dp))
         }
     }
 }
@@ -335,7 +356,7 @@ fun ProjectCard(snap: Snapshot, p: Project, index: Int, onClick: () -> Unit) {
     val progress = snap.progress(p)
     val invoices = snap.invoices.count { it.projectId == p.id }
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Palette.Soft).clickable(onClickLabel = "Ouvrir " + p.name, onClick = onClick).padding(14.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Palette.Card).clickable(onClickLabel = "Ouvrir " + p.name, onClick = onClick).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.Top) {
@@ -625,25 +646,23 @@ fun BottomBar(items: List<Pair<ImageVector, String>>, selected: Int, onSelect: (
 
 private data class Quick(val route: String, val label: String, val icon: ImageVector, val tint: Color)
 
-/** Raccourcis en tuiles, comme la rangée « Transfer / Receive / Convert » de la maquette. */
+/** Rangée de 4 tuiles blanches (icône en haut à gauche, libellé en bas), comme « Transfer / Receive / Convert / Bills ». */
 @Composable
 private fun QuickActions(nav: Nav) {
     val items = listOf(
         Quick("clients", "Clients", Icons.Rounded.People, Palette.Blue),
         Quick("billing:invoices", "Factures", Icons.Rounded.ReceiptLong, Palette.Green),
         Quick("finances:expenses", "Dépenses", Icons.Rounded.AccountBalanceWallet, Palette.Orange),
-        Quick("documents:contracts", "Contrats", Icons.Rounded.Description, Palette.Pink),
-        Quick("savings", "Épargne", Icons.Rounded.Savings, Palette.Green),
+        Quick("savings", "Épargne", Icons.Rounded.Savings, Palette.Pink),
     )
-    androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(horizontal = 0.dp)) {
-        items(items.size) { i ->
-            val q = items[i]
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        items.forEach { q ->
             Column(
-                Modifier.width(92.dp).height(92.dp).clip(RoundedCornerShape(24.dp)).background(Palette.Card).clickable(onClickLabel = q.label) { nav.go(q.route) }.padding(12.dp),
+                Modifier.weight(1f).height(84.dp).clip(RoundedCornerShape(22.dp)).background(Palette.Card).clickable(onClickLabel = q.label) { nav.go(q.route) }.padding(10.dp),
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
-                Box(Modifier.size(34.dp).clip(CircleShape).background(q.tint.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) { Icon(q.icon, null, tint = q.tint, modifier = Modifier.size(19.dp)) }
-                Text(q.label, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, maxLines = 1)
+                Icon(q.icon, null, tint = q.tint, modifier = Modifier.size(24.dp))
+                Text(q.label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink, maxLines = 1)
             }
         }
     }
