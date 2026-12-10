@@ -640,7 +640,10 @@ fun ProjectsScreen(vm: AppViewModel, snap: Snapshot, nav: Nav, onNew: () -> Unit
             }
         }
         item { SearchPill(query, { query = it }, "Rechercher un projet ou un client") }
-        item { TabRow(filters.mapIndexed { i, l -> i.toString() to l }, filter.toString()) { filter = it.toInt() } }
+        item {
+            val cnt = mapOf("0" to snap.projects.size, "1" to snap.projects.count { snap.isActive(it) }, "2" to snap.projects.count { !snap.isActive(it) })
+            FilterDropdown("Afficher", filters.mapIndexed { i, l -> i.toString() to l }, filter.toString(), cnt) { filter = it.toInt() }
+        }
         if (list.isEmpty()) item { EmptyNote(if (snap.projects.isEmpty()) "Aucun projet pour le moment. Créez-en un depuis le site Orbit." else "Aucun projet ne correspond.") }
         if (running.isNotEmpty()) { item { SectionLabel("En cours · " + running.size) }; item { rows(running) } }
         if (done.isNotEmpty()) { item { SectionLabel("Terminés · " + done.size) }; item { rows(done) } }

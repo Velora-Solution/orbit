@@ -1,6 +1,6 @@
 {
-  "versionCode": 51,
-  "versionName": "1.10.4",
+  "versionCode": 52,
+  "versionName": "1.10.5",
   "url": "/update/Orbit.apk",
-  "notes": "Finances : sélecteur de période (semaine, mois, année) pour encaissé, dépenses et résultat net"
+  "notes": "Projets : filtre en liste déroulante (Tous, En cours, Terminés) avec compteurs"
 }

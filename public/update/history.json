@@ -1,5 +1,13 @@
 [
   {
+    "versionCode": 52,
+    "versionName": "1.10.5",
+    "date": "2026-12-10",
+    "notes": [
+      "Projets : filtre en liste déroulante (Tous, En cours, Terminés) avec compteurs"
+    ]
+  },
+  {
     "versionCode": 51,
     "versionName": "1.10.4",
     "date": "2026-12-10",
