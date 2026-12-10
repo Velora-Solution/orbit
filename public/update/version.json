@@ -1,6 +1,6 @@
 {
-  "versionCode": 50,
-  "versionName": "1.10.3",
+  "versionCode": 51,
+  "versionName": "1.10.4",
   "url": "/update/Orbit.apk",
-  "notes": "Notifications : filtre déroulant par type (factures, tâches, livraisons, dépenses) avec compteurs"
+  "notes": "Finances : sélecteur de période (semaine, mois, année) pour encaissé, dépenses et résultat net"
 }

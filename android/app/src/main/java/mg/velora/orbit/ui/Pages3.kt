@@ -70,8 +70,16 @@ fun FinancesScreen(vm: AppViewModel, snap: Snapshot, tab: String, nav: Nav) {
     var batch by remember { mutableStateOf(false) }
     val cur = vm.session!!.currency
     val year = LocalDate.now().year
-    val revenue = snap.rows("payments").filter { it.str("paid_on")?.startsWith("$year") == true }.sumOf { it.num("amount") }
-    val spent = snap.rows("expenses").filter { it.str("spent_on")?.startsWith("$year") == true }.sumOf { it.num("amount") }
+    var period by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("year") }
+    val today = LocalDate.now()
+    val weekStart = today.minusDays((today.dayOfWeek.value - 1).toLong())
+    fun inPeriod(d: String?): Boolean {
+        val x = d?.take(10)?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: return false
+        return when (period) { "week" -> !x.isBefore(weekStart) && !x.isAfter(weekStart.plusDays(6)); "month" -> x.year == today.year && x.monthValue == today.monthValue; else -> x.year == year }
+    }
+    val periodLabel = when (period) { "week" -> "cette semaine"; "month" -> "ce mois"; else -> "$year" }
+    val revenue = snap.rows("payments").filter { inPeriod(it.str("paid_on")) }.sumOf { it.num("amount") }
+    val spent = snap.rows("expenses").filter { inPeriod(it.str("spent_on")) }.sumOf { it.num("amount") }
     val outstanding = snap.invoices.sumOf { snap.remaining(it) }
     SubPage("Finances", nav, actions = {
         when (tab) {
@@ -81,7 +89,8 @@ fun FinancesScreen(vm: AppViewModel, snap: Snapshot, tab: String, nav: Nav) {
         }
     }) {
         item { TabRow(listOf("invoices" to "Factures", "expenses" to "Dépenses", "recurring" to "Récurrentes", "categories" to "Catégories"), tab) { nav.go("finances:$it") } }
-        item { HeroCard("Résultat net $year", money(revenue - spent, cur), listOf(Metric("À encaisser", money(outstanding, cur)))) }
+        item { FilterDropdown("Période", listOf("week" to "Cette semaine", "month" to "Ce mois", "year" to "Cette année ($year)"), period) { period = it } }
+        item { HeroCard("Résultat net $periodLabel", money(revenue - spent, cur), listOf(Metric("À encaisser", money(outstanding, cur)))) }
         item {
             val mx = maxOf(revenue, spent, 1.0)
             StatPair(
@@ -90,14 +99,14 @@ fun FinancesScreen(vm: AppViewModel, snap: Snapshot, tab: String, nav: Nav) {
             )
         }
         if (tab == "expenses" || tab == "categories") item {
-            val yearExp = snap.rows("expenses").filter { it.str("spent_on")?.startsWith("$year") == true }
+            val yearExp = snap.rows("expenses").filter { inPeriod(it.str("spent_on")) }
             val byCat = yearExp.groupBy { it.str("category") ?: "Autre" }.map { (k, v) -> k to v.sumOf { it.num("amount") } }.sortedByDescending { it.second }
             SpendRateCard("Répartition des dépenses", byCat)
         }
         if (tab == "expenses" || tab == "categories") item {
-            val yearExp = snap.rows("expenses").filter { it.str("spent_on")?.startsWith("$year") == true }
+            val yearExp = snap.rows("expenses").filter { inPeriod(it.str("spent_on")) }
             val byCat = yearExp.groupBy { it.str("category") ?: "Autre" }.map { (k, v) -> k to v.sumOf { it.num("amount") } }.sortedByDescending { it.second }
-            DonutCard("Dépenses $year", money(byCat.sumOf { it.second }, cur), byCat)
+            DonutCard("Dépenses $periodLabel", money(byCat.sumOf { it.second }, cur), byCat)
         }
         when (tab) {
             "expenses" -> {
