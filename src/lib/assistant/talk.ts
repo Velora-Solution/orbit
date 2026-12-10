@@ -15,7 +15,7 @@ export function langOf(original: string): Lang {
   if (isMalagasy(original)) return "mg";
   const n = norm(original).trim();
   if (EN_START.test(n)) return "en";
-  const en = (n.match(/\b(the|how|what|can|should|my|to|want|need|goal|save|saving|help|with|and|for|am|do|is|me|you|your|are|it|this|that)\b/g) ?? []).length;
+  const en = (n.match(/\b(the|how|what|can|should|my|to|want|need|goal|save|saving|help|with|and|for|am|do|is|me|you|your|are|it|this|that|next|payments?|invoices?|unpaid|overdue|late|tasks?|projects?|clients?|spend|spent|revenue|expenses?|show|which|where|profitability|contracts?|quotes?|recurring|charges?|situation|summary|income)\b/g) ?? []).length;
   const fr = (n.match(/\b(le|la|les|je|mon|ma|mes|comment|pour|des|un|une|est|que|dois|veux|peux|et|de|du|tu|vous|suis)\b/g) ?? []).length;
   return en > fr && en >= 1 ? "en" : "fr";
 }

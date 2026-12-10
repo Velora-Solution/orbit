@@ -1,4 +1,4 @@
-import { localize } from "./i18n";
+import { localize, localizeSuggestions } from "./i18n";
 import { isOpen } from "../billing";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { ENTITIES, type EntityName } from "../entities";
@@ -86,7 +86,7 @@ const LINK: Record<EntityName, (id: string) => string> = {
 export async function answer(input: Input): Promise<Reply> {
   const r = await answerFr(input);
   const l = langOf(input.message);
-  return l === "fr" ? r : { ...r, text: localize(r.text, l) };
+  return l === "fr" ? r : { ...r, text: localize(r.text, l), suggestions: localizeSuggestions(r.suggestions, l) };
 }
 
 async function answerFr(input: Input): Promise<Reply> {
