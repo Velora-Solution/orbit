@@ -334,11 +334,9 @@ fun StatPair(a: Stat2, b: Stat2) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         listOf(a, b).forEach { st ->
             Column(Modifier.weight(1f).clip(RoundedCornerShape(26.dp)).background(Palette.Card).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Box(Modifier.size(34.dp).clip(CircleShape).background(st.bg), contentAlignment = Alignment.Center) { androidx.compose.material3.Icon(st.icon, null, tint = st.color, modifier = Modifier.size(18.dp)) }
-                    androidx.compose.material3.Text(st.label, fontSize = 14.sp, color = Palette.Muted, maxLines = 1)
-                }
-                var sz by androidx.compose.runtime.remember(st.value) { androidx.compose.runtime.mutableStateOf(22f) }
+                Box(Modifier.size(38.dp).clip(CircleShape).background(Palette.Soft), contentAlignment = Alignment.Center) { androidx.compose.material3.Icon(st.icon, null, tint = Palette.Ink, modifier = Modifier.size(20.dp)) }
+                androidx.compose.material3.Text(st.label, fontSize = 13.sp, color = Palette.Muted, maxLines = 1)
+                var sz by androidx.compose.runtime.remember(st.value) { androidx.compose.runtime.mutableStateOf(24f) }
                 androidx.compose.material3.Text(st.value, fontSize = sz.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink, maxLines = 1, softWrap = false,
                     onTextLayout = { if (it.hasVisualOverflow && sz > 12f) sz -= 1f })
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -346,8 +344,9 @@ fun StatPair(a: Stat2, b: Stat2) {
                     androidx.compose.material3.Text("${(st.ratio * 100).toInt()}%", fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = st.color)
                     androidx.compose.material3.Text("100%", fontSize = 10.sp, color = Palette.Muted)
                 }
-                Box(Modifier.fillMaxWidth().height(14.dp).clip(RoundedCornerShape(50)).background(Palette.Soft2)) {
-                    Box(Modifier.fillMaxWidth(st.ratio.coerceIn(0.04f, 1f)).fillMaxHeight().clip(RoundedCornerShape(50)).background(st.color.copy(alpha = 0.85f)))
+                Box(Modifier.fillMaxWidth().height(18.dp).clip(RoundedCornerShape(50)).background(Palette.Soft2)) {
+                    Box(Modifier.fillMaxWidth(st.ratio.coerceIn(0.05f, 1f)).fillMaxHeight().clip(RoundedCornerShape(50)).background(st.color))
+                    Box(Modifier.fillMaxWidth(st.ratio.coerceIn(0.05f, 1f)).fillMaxHeight(), contentAlignment = Alignment.CenterEnd) { Box(Modifier.padding(end = 2.dp).width(3.dp).height(14.dp).clip(RoundedCornerShape(2.dp)).background(Palette.Ink.copy(alpha = 0.85f))) }
                 }
             }
         }

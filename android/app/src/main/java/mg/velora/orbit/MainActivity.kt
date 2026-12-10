@@ -24,6 +24,9 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Apps
@@ -35,8 +38,10 @@ import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -172,15 +177,23 @@ private fun Root(vm: AppViewModel, incoming: String?, consumed: () -> Unit) {
 
     @Composable
     fun TopBar(title: String? = null) {
+        if (title == null) {
+            // En-tête d'accueil de la maquette : menu à gauche, « Hello, Prénom » centré, profil à droite.
+            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                CircleButton(Icons.Rounded.Menu, "Menu", { showMenu = true })
+                Column(Modifier.weight(1f).padding(horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("Bonjour, " + s.name.substringBefore(" ").ifBlank { "vous" }, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Palette.Ink, maxLines = 1)
+                    Text("@" + (vm.meta?.optString("business_name", "").orEmpty().ifBlank { s.email.substringBefore("@") }).lowercase().replace(" ", ""), fontSize = 12.sp, color = Palette.Muted, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                }
+                CircleButton(Icons.Rounded.Person, "Mon compte", { go("account") }, badge = alertCount > 0)
+            }
+            return
+        }
         Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.clip(RoundedCornerShape(50)).clickable(onClickLabel = "Compte") { showMenu = true }) {
                 Avatar(s.name.ifBlank { s.email }, s.avatarUrl, size = 46.dp, ring = true)
             }
-            if (title != null) Text(title, fontSize = 22.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, modifier = Modifier.padding(start = 12.dp))
-            else Column(Modifier.padding(start = 12.dp)) {
-                Text("Bonjour, " + s.name.substringBefore(" ").ifBlank { "vous" }, fontSize = 17.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, maxLines = 1)
-                Text(vm.meta?.optString("business_name", "").orEmpty().ifBlank { s.email }, fontSize = 12.sp, color = Palette.Muted, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-            }
+            Text(title, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = Palette.Ink, modifier = Modifier.padding(start = 12.dp))
             Box(Modifier.weight(1f))
             CircleButton(Icons.Rounded.Search, "Rechercher", { go("search") })
             Box(Modifier.padding(start = 10.dp)) {
@@ -203,13 +216,16 @@ private fun Root(vm: AppViewModel, incoming: String?, consumed: () -> Unit) {
                     when (base) {
                         "home" -> HomeScreen(vm, snap, nav) { TopBar() }
                         "calendar" -> CalendarScreen(snap, s.currency, nav) { month, prev, next ->
-                            Column(Modifier.padding(horizontal = 16.dp)) {
-                                TopBar()
-                                Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                                    CircleButton(Icons.Rounded.ChevronLeft, "Mois précédent", prev)
-                                    Text(month, fontSize = 18.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, modifier = Modifier.padding(horizontal = 18.dp))
-                                    CircleButton(Icons.Rounded.ChevronRight, "Mois suivant", next)
+                            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Box(Modifier.clip(RoundedCornerShape(50)).clickable(onClickLabel = "Compte") { showMenu = true }) { Avatar(s.name.ifBlank { s.email }, s.avatarUrl, size = 46.dp, ring = true) }
+                                Row(Modifier.padding(start = 12.dp).clip(RoundedCornerShape(50)).background(Palette.Soft).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Rounded.ChevronLeft, "Mois précédent", tint = Palette.Ink, modifier = Modifier.size(36.dp).clip(CircleShape).clickable(onClick = prev).padding(6.dp))
+                                    Text(month, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Palette.Ink)
+                                    Icon(Icons.Rounded.ChevronRight, "Mois suivant", tint = Palette.Ink, modifier = Modifier.size(36.dp).clip(CircleShape).clickable(onClick = next).padding(6.dp))
                                 }
+                                Box(Modifier.weight(1f))
+                                CircleButton(Icons.Rounded.Search, "Rechercher", { go("search") })
+                                Box(Modifier.padding(start = 10.dp)) { CircleButton(Icons.Rounded.Notifications, "Notifications", { go("notifications") }, badge = alertCount > 0) }
                             }
                         }
                         "projects" -> ProjectsScreen(vm, snap, nav, onNew = { newForm = "projects" }) { TopBar("Projets") }
@@ -243,7 +259,7 @@ private fun Root(vm: AppViewModel, incoming: String?, consumed: () -> Unit) {
     if (snap != null && newForm != null) EntityFormDialog(vm, snap, newForm!!, null, emptyMap(), onClose = { newForm = null })
 
     if (showMenu) AvatarSheet(
-        s, vm.meta?.let { m -> m.optString("business_name", "") }.orEmpty(), alertCount, "1.5.2",
+        s, vm.meta?.let { m -> m.optString("business_name", "") }.orEmpty(), alertCount, "1.6.0",
         onGo = { showMenu = false; go(it) },
         onWeb = { showMenu = false; openWeb(ctx, "/") },
         onLogout = { showMenu = false; Alerts.cancel(ctx); vm.logout() },

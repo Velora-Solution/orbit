@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -214,11 +215,15 @@ fun HomeScreen(vm: AppViewModel, snap: Snapshot, nav: Nav, header: @Composable (
                 HomePill("Projets", "${snap.activeProjects.size}", false) { nav.go("projects") }
             }
         }
-        item { TodayWidget(today, upcoming, nav) }
+        item { BalanceCard(got, open.size, today, s.currency) { nav.go("billing:payments") } }
+        item { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) {
+            listOf(34, 22, 22, 22).forEachIndexed { i, w -> Box(Modifier.width(w.dp).height(3.dp).clip(RoundedCornerShape(50)).background(if (i == 0) Palette.Ink else Palette.Soft2)) }
+        } }
         item { QuickActions(nav) }
-        item { HomeSection("Résumé du mois", "Voir tout") { nav.go("billing:overview") } }
+        item { HomeSection("Statut financier", "Voir tout") { nav.go("billing:overview") } }
         item { MonthCard(got, due, s.currency) { nav.go("billing:overview") } }
-        item { AssistantStrip { nav.go("chat") } }
+        item { TodayWidget(today, upcoming, nav) }
+        item { AssistantStrip(snap.tasks.count { it.status != "done" }, { nav.go("chat") }, { nav.go("calendar") }) }
         item { HomeSection("Projets actifs", "Voir tout") { nav.go("projects") } }
         val active = snap.activeProjects
         if (active.isEmpty()) item { EmptyNote("Aucun projet en cours. Créez-en un depuis le site Orbit.") }
@@ -266,7 +271,47 @@ private fun HomeSection(title: String, action: String, onAction: () -> Unit) {
     }
 }
 
-/** Grande carte jaune du haut (équivalent de « Balance » dans la maquette) : date du jour et prochains événements. */
+/** Carte « Balance » de la maquette : orange-jaune, montant, puces et motif en étoile décoratif. */
+@Composable
+private fun BalanceCard(got: Double, openCount: Int, today: LocalDate, currency: String, onClick: () -> Unit) {
+    val brush = Brush.verticalGradient(listOf(Color(0xFFFAC863), Color(0xFFF6BC50)))
+    GradientCard(brush, Modifier.fillMaxWidth().height(190.dp), radius = 28.dp, onClick = onClick) { Box(Modifier.fillMaxSize()) {
+        Canvas(Modifier.fillMaxSize()) {
+            val ink = Color(0xFFB4592B)
+            val cx = size.width * 0.8f; val cy = size.height * 1.02f
+            val rays = listOf(-165f to 0.42f, -145f to 0.62f, -122f to 0.58f, -98f to 0.85f, -72f to 0.66f, -48f to 0.5f, -26f to 0.4f)
+            rays.forEach { (deg, len) ->
+                val a = Math.toRadians(deg.toDouble()); val l = size.height * len
+                val tip = Offset(cx + (Math.cos(a) * l).toFloat(), cy + (Math.sin(a) * l).toFloat())
+                val p = androidx.compose.ui.graphics.Path().apply {
+                    val nx = (-Math.sin(a) * 10).toFloat(); val ny = (Math.cos(a) * 10).toFloat()
+                    moveTo(cx - nx, cy - ny); lineTo(tip.x, tip.y); lineTo(cx + nx, cy + ny); close()
+                }
+                drawPath(p, ink.copy(alpha = 0.92f))
+            }
+            val sx = size.width - 40.dp.toPx(); val sy = 36.dp.toPx()
+            for (k in 0 until 8) {
+                val a = Math.toRadians(k * 22.5); val r = 20.dp.toPx()
+                drawLine(Color(0xFF2B1B0A), Offset(sx - (Math.cos(a) * r).toFloat(), sy - (Math.sin(a) * r).toFloat()), Offset(sx + (Math.cos(a) * r).toFloat(), sy + (Math.sin(a) * r).toFloat()), strokeWidth = 3.dp.toPx(), cap = StrokeCap.Round)
+            }
+        }
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.size(24.dp).clip(CircleShape).background(Palette.Ink), contentAlignment = Alignment.Center) { Icon(Icons.Rounded.AccountBalanceWallet, null, tint = Color(0xFFFAC863), modifier = Modifier.size(14.dp)) }
+                Text("Encaissé ce mois", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF7A4A12))
+            }
+            Text(money(got, currency), fontSize = 30.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink, maxLines = 1, letterSpacing = (-0.5).sp)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.size(6.dp).clip(CircleShape).background(Palette.Ink))
+                Text("$openCount facture${if (openCount > 1) "s" else ""} ouverte${if (openCount > 1) "s" else ""}", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink)
+            }
+            Box(Modifier.weight(1f))
+            Text("%02d/%02d".format(today.monthValue, today.year % 100), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink, modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(Color(0x55FFF3A8)).padding(horizontal = 10.dp, vertical = 5.dp))
+        }
+    } }
+}
+
+/** Carte du jour : date et prochains événements (équivalent du widget « Jan 15 » de la maquette). */
 @Composable
 private fun TodayWidget(today: LocalDate, upcoming: List<Event>, nav: Nav) {
     GradientCard(Palette.Today, Modifier.fillMaxWidth(), radius = 30.dp, onClick = { nav.go("calendar") }) { Box {
@@ -302,20 +347,20 @@ private fun MonthCard(got: Double, due: Double, currency: String, onClick: () ->
     GradientCard(Palette.Finance, Modifier.fillMaxWidth(), radius = 30.dp, onClick = onClick) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Encaissé ce mois", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Palette.FinanceInk, modifier = Modifier.clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.6f)).padding(horizontal = 10.dp, vertical = 4.dp))
+                Text(money(got + due, currency), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = Palette.Muted, maxLines = 1, modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = 0.85f)).padding(horizontal = 10.dp, vertical = 5.dp))
                 Box(Modifier.weight(1f))
                 Box(Modifier.size(38.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.6f)), contentAlignment = Alignment.Center) { Icon(Icons.Rounded.NorthEast, null, tint = Palette.FinanceInk, modifier = Modifier.size(20.dp)) }
             }
-            Text(money(got, currency), fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, color = Palette.FinanceInk, maxLines = 1, letterSpacing = (-0.5).sp, lineHeight = 36.sp)
+            Text(money(got, currency), fontSize = 30.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink, maxLines = 1, letterSpacing = (-0.5).sp, lineHeight = 36.sp)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Reste ${money(due, currency)}", fontSize = 12.sp, color = Palette.FinanceInk.copy(alpha = 0.8f), maxLines = 1)
                     Text("${(ratio * 100).toInt()}% encaissé", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Palette.FinanceInk)
                 }
-                Box(Modifier.size(width = 104.dp, height = 44.dp)) {
-                    listOf(Palette.Orange to "Ar", Palette.Blue to "%", Palette.Green to "✓").forEachIndexed { i, (c, t) ->
-                        Box(Modifier.padding(start = (i * 30).dp).size(42.dp).clip(CircleShape).background(c).border(2.dp, Color.White.copy(alpha = 0.7f), CircleShape), contentAlignment = Alignment.Center) {
-                            Text(t, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                Box(Modifier.size(width = 138.dp, height = 56.dp)) {
+                    listOf(Color(0xFFE5531D) to "Ar", Color(0xFF2D4BC8) to "%", Color(0xFF63B52B) to "✓").forEachIndexed { i, (c, t) ->
+                        Box(Modifier.padding(start = (i * 40).dp).size(56.dp).clip(RoundedCornerShape(18.dp)).background(c).border(2.dp, Color(0x99FFFFFF), RoundedCornerShape(18.dp)), contentAlignment = Alignment.Center) {
+                            Text(t, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
                         }
                     }
                 }
@@ -325,15 +370,20 @@ private fun MonthCard(got: Double, due: Double, currency: String, onClick: () ->
 }
 
 @Composable
-private fun AssistantStrip(onChat: () -> Unit) {
-    GradientCard(Palette.Assistant, Modifier.fillMaxWidth(), radius = 26.dp, onClick = onChat) {
-        Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(Color.White.copy(alpha = 0.6f)), contentAlignment = Alignment.Center) { Icon(Icons.Rounded.AutoAwesome, null, tint = Palette.Orange, modifier = Modifier.size(22.dp)) }
-            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                Text("Parlons maintenant !", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Palette.Ink)
-                Text("Posez une question à l'assistant", fontSize = 12.sp, color = Palette.Muted)
+private fun AssistantStrip(todo: Int, onChat: () -> Unit, onTasks: () -> Unit) {
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(28.dp)).background(Palette.Card).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box(Modifier.size(width = 70.dp, height = 56.dp)) {
+                Box(Modifier.size(width = 46.dp, height = 36.dp).clip(RoundedCornerShape(14.dp, 14.dp, 14.dp, 4.dp)).background(Brush.linearGradient(listOf(Color(0xFFFF8FB8), Color(0xFFFF5E9E)))))
+                Box(Modifier.align(Alignment.BottomEnd).size(width = 46.dp, height = 36.dp).clip(RoundedCornerShape(14.dp, 14.dp, 4.dp, 14.dp)).background(Brush.linearGradient(listOf(Color(0xFF8FC2FF), Color(0xFF4F8BFF)))))
             }
-            Text("Démarrer", color = Palette.OnInk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(RoundedCornerShape(50)).background(Palette.Ink).padding(horizontal = 16.dp, vertical = 9.dp))
+            Text("Parlons maintenant !", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            Text("Démarrer", color = Palette.OnInk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clip(RoundedCornerShape(50)).background(Palette.Ink).clickable(onClick = onChat).padding(horizontal = 16.dp, vertical = 9.dp))
+        }
+        Column(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(28.dp)).background(Brush.linearGradient(listOf(Color(0xFFBFD8FF), Color(0xFF8FB8FF)))).clickable(onClick = onTasks).padding(16.dp), verticalArrangement = Arrangement.SpaceBetween) {
+            Text("$todo", fontSize = 34.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF1B4FD8))
+            Text("Tâches à faire", fontSize = 13.sp, color = Color(0xFF3B5FA8))
+            Box(Modifier.align(Alignment.End).size(46.dp).clip(CircleShape).background(Color(0xFF1B4FD8)), contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Check, null, tint = Color.White, modifier = Modifier.size(24.dp)) }
         }
     }
 }
@@ -457,14 +507,13 @@ private fun EventCard(e: Event, currency: String, today: LocalDate, onClick: () 
         Kind.INVOICE -> "À encaisser · " + money(e.amount ?: 0.0, currency)
         Kind.DELIVERY -> "Livraison · " + e.subtitle
     }
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(e.kind.brush()).clickable(onClick = onClick)) {
-        Box(Modifier.width(8.dp).fillMaxHeight().background(e.kind.accent()))
+    Row(Modifier.fillMaxWidth().shadow(2.dp, RoundedCornerShape(24.dp), ambientColor = Color(0x14000000), spotColor = Color(0x14000000)).clip(RoundedCornerShape(24.dp)).background(e.kind.brush()).clickable(onClick = onClick)) {
         Column(Modifier.weight(1f).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(if (late) "En retard · $top" else top, fontSize = 12.sp, color = if (late) Palette.Red else Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(e.title, fontSize = 18.sp, lineHeight = 22.sp, fontWeight = FontWeight.ExtraBold, color = Palette.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(e.title, fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) { AvatarStack(e.people.distinct().filter { it != "—" }, size = 28.dp) }
-                Box(Modifier.width(54.dp).height(32.dp).clip(RoundedCornerShape(50)).background(e.kind.accent()), contentAlignment = Alignment.Center) {
+                Box(Modifier.width(58.dp).height(34.dp).clip(RoundedCornerShape(50)).background(e.kind.accent()), contentAlignment = Alignment.Center) {
                     Icon(e.kind.icon(), e.kind.label, tint = Palette.OnInk, modifier = Modifier.size(18.dp))
                 }
             }
@@ -644,25 +693,26 @@ fun BottomBar(items: List<Pair<ImageVector, String>>, selected: Int, onSelect: (
 }
 
 
-private data class Quick(val route: String, val label: String, val icon: ImageVector, val tint: Color)
+private data class Quick(val route: String, val label: String, val icon: ImageVector)
 
-/** Rangée de 4 tuiles blanches (icône en haut à gauche, libellé en bas), comme « Transfer / Receive / Convert / Bills ». */
+/** Tuiles blanches défilantes (icône en haut à gauche, libellé en bas), comme « Transfer / Receive / Convert / Bills ». */
 @Composable
 private fun QuickActions(nav: Nav) {
     val items = listOf(
-        Quick("clients", "Clients", Icons.Rounded.People, Palette.Blue),
-        Quick("billing:invoices", "Factures", Icons.Rounded.ReceiptLong, Palette.Green),
-        Quick("finances:expenses", "Dépenses", Icons.Rounded.AccountBalanceWallet, Palette.Orange),
-        Quick("savings", "Épargne", Icons.Rounded.Savings, Palette.Pink),
+        Quick("clients", "Clients", Icons.Rounded.People),
+        Quick("billing:invoices", "Factures", Icons.Rounded.ReceiptLong),
+        Quick("finances:expenses", "Dépenses", Icons.Rounded.AccountBalanceWallet),
+        Quick("savings", "Épargne", Icons.Rounded.Savings),
+        Quick("documents:contracts", "Contrats", Icons.Rounded.Description),
     )
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         items.forEach { q ->
             Column(
-                Modifier.weight(1f).height(84.dp).clip(RoundedCornerShape(22.dp)).background(Palette.Card).clickable(onClickLabel = q.label) { nav.go(q.route) }.padding(10.dp),
+                Modifier.width(96.dp).height(92.dp).clip(RoundedCornerShape(22.dp)).background(Palette.Card).clickable(onClickLabel = q.label) { nav.go(q.route) }.padding(14.dp),
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
-                Icon(q.icon, null, tint = q.tint, modifier = Modifier.size(24.dp))
-                Text(q.label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink, maxLines = 1)
+                Icon(q.icon, null, tint = Palette.Ink, modifier = Modifier.size(22.dp))
+                Text(q.label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink, maxLines = 1)
             }
         }
     }

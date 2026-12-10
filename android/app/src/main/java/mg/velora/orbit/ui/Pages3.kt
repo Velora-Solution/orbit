@@ -18,6 +18,9 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
@@ -74,6 +77,7 @@ fun FinancesScreen(vm: AppViewModel, snap: Snapshot, tab: String, nav: Nav) {
             else -> AddButton("Facture") { form = FormReq("invoices") }
         }
     }) {
+        item { TabRow(listOf("invoices" to "Factures", "expenses" to "Dépenses", "recurring" to "Récurrentes", "categories" to "Catégories"), tab) { nav.go("finances:$it") } }
         item { HeroCard("Résultat net $year", money(revenue - spent, cur), listOf(Metric("À encaisser", money(outstanding, cur)))) }
         item {
             val mx = maxOf(revenue, spent, 1.0)
@@ -86,7 +90,6 @@ fun FinancesScreen(vm: AppViewModel, snap: Snapshot, tab: String, nav: Nav) {
             val yearExp = snap.rows("expenses").filter { it.str("spent_on")?.startsWith("$year") == true }
             SpendRateCard("Répartition des dépenses", yearExp.groupBy { it.str("category") ?: "Autre" }.map { (k, v) -> k to v.sumOf { it.num("amount") } })
         }
-        item { TabRow(listOf("invoices" to "Factures", "expenses" to "Dépenses", "recurring" to "Récurrentes", "categories" to "Catégories"), tab) { nav.go("finances:$it") } }
         when (tab) {
             "expenses" -> {
                 val list = snap.rows("expenses").sortedByDescending { it.str("spent_on") }
@@ -267,10 +270,13 @@ fun SavingDetail(vm: AppViewModel, snap: Snapshot, id: String, nav: Nav) {
     SubPage(g.str("name").orEmpty(), nav, actions = { MoreMenu(MenuAction("Supprimer l'objectif", true) { del = true }) }) {
         item {
             Column(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(Modifier.size(150.dp), contentAlignment = Alignment.Center) {
-                    Box(Modifier.size(150.dp).clip(CircleShape).background(Palette.Sun))
-                    Box(Modifier.size(104.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.55f)))
-                    Icon(Icons.Rounded.Savings, null, tint = Palette.TodayInk, modifier = Modifier.size(64.dp))
+                Box(Modifier.fillMaxWidth().height(200.dp), contentAlignment = Alignment.Center) {
+                    androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                        val r = size.height * 0.46f; val c = Offset(size.width / 2, size.height * 0.5f)
+                        drawCircle(Brush.verticalGradient(listOf(Color(0xFFFFC95E), Color(0xFFFF9A52)), startY = c.y - r, endY = c.y + r), r, c)
+                        for (k in 0 until 5) { val y = c.y + r * (0.05f + k * 0.2f); drawRect(Color(0xFFF6F3EA), Offset(c.x - r, y), androidx.compose.ui.geometry.Size(r * 2, 3.dp.toPx() + k * 1.5.dp.toPx())) }
+                    }
+                    Icon(Icons.Rounded.Savings, null, tint = Color(0xFFE5531D), modifier = Modifier.size(132.dp))
                 }
                 Text(g.str("name").orEmpty(), fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = Palette.Ink, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 Text(money(s, cur), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Palette.Ink, modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(Palette.Peach).padding(horizontal = 20.dp, vertical = 10.dp))
@@ -284,9 +290,9 @@ fun SavingDetail(vm: AppViewModel, snap: Snapshot, id: String, nav: Nav) {
         item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                 listOf(Triple(Icons.Rounded.Add, "Déposer", 0), Triple(Icons.Rounded.Remove, "Retirer", 1), Triple(Icons.Rounded.Edit, "Modifier", 2)).forEach { (ic, label, k) ->
-                    Column(Modifier.clip(RoundedCornerShape(18.dp)).clickable { when (k) { 0 -> entryFor = true; 1 -> if (s > 0.005) entryFor = false; else -> form = FormReq("savings_goals", g) } }.padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Box(Modifier.size(58.dp).clip(RoundedCornerShape(20.dp)).background(Palette.Card), contentAlignment = Alignment.Center) { Icon(ic, label, tint = Palette.Ink, modifier = Modifier.size(24.dp)) }
-                        Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink)
+                    Column(Modifier.clip(RoundedCornerShape(18.dp)).clickable { when (k) { 0 -> entryFor = true; 1 -> if (s > 0.005) entryFor = false; else -> form = FormReq("savings_goals", g) } }.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(ic, label, tint = Palette.Ink, modifier = Modifier.size(28.dp))
+                        Text(label, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = Palette.Ink)
                     }
                 }
             }
@@ -301,10 +307,10 @@ fun SavingDetail(vm: AppViewModel, snap: Snapshot, id: String, nav: Nav) {
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Palette.Card).padding(start = 12.dp, end = 6.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(if (pos) Palette.Mint else Palette.Peach), contentAlignment = Alignment.Center) { Icon(if (pos) Icons.Rounded.ArrowDownward else Icons.Rounded.ArrowUpward, null, tint = if (pos) Palette.FinanceInk else Palette.Red, modifier = Modifier.size(22.dp)) }
                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                    Text(if (pos) "Dépôt" else "Retrait", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink)
-                    Text(listOfNotNull(e.str("entry_on")?.let { frDate(it) }, e.str("note")?.takeIf { it.isNotBlank() }).joinToString(" · "), fontSize = 12.sp, color = Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(if (pos) "Dépôt" else "Retrait", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink)
+                    Text((if (pos) "+" else "") + money(e.num("amount"), cur), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Palette.Ink, maxLines = 1)
                 }
-                Text((if (pos) "+" else "") + money(e.num("amount"), cur), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = if (pos) Palette.Green else Palette.Red, maxLines = 1, modifier = Modifier.padding(end = 6.dp))
+                Text(e.str("entry_on")?.let { frDate(it) }.orEmpty(), fontSize = 12.sp, color = Palette.Muted, maxLines = 1, modifier = Modifier.padding(end = 6.dp))
                 MoreMenu(MenuAction("Supprimer ce mouvement", true) { delE = true })
             }
             if (delE) ConfirmDialog("Supprimer ce mouvement ?", money(e.num("amount"), cur), "Supprimer", { delE = false }) { delE = false; vm.act(op("deleteSavingsEntry", "id" to e.id()), "Mouvement supprimé.") }
