@@ -5,6 +5,9 @@ package mg.velora.orbit.ui
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.TrendingUp
@@ -347,7 +350,11 @@ fun BillingScreen(vm: AppViewModel, snap: Snapshot, tab: String, nav: Nav) {
         item { TabRow(listOf("overview" to "Aperçu", "invoices" to "Factures", "payments" to "Paiements", "relances" to "Relances"), tab) { nav.go("billing:$it") } }
         when (tab) {
             "invoices" -> {
-                item { TabRow(listOf("all" to "Toutes", "open" to "Ouvertes", "late" to "En retard", "paid" to "Payées", "cancelled" to "Annulées"), filter) { filter = it } }
+                val counts = mapOf(
+                    "all" to invs.size, "open" to live.count { remainingOf(snap, it) > 0.005 }, "late" to late.size,
+                    "paid" to invs.count { it.str("status") == "paid" }, "cancelled" to invs.count { it.str("status") == "cancelled" },
+                )
+                item { FilterDropdown("Afficher", listOf("all" to "Toutes les factures", "open" to "Ouvertes", "late" to "En retard", "paid" to "Payées", "cancelled" to "Annulées"), filter, counts) { filter = it } }
                 val list = invs.filter { when (filter) { "open" -> remainingOf(snap, it) > 0.005 && it.str("status") != "cancelled"; "late" -> it in late; "paid" -> it.str("status") == "paid"; "cancelled" -> it.str("status") == "cancelled"; else -> true } }.sortedByDescending { it.str("created_at") }
                 if (list.isEmpty()) item { EmptyNote("Aucune facture correspondante.") }
                 items(list, key = { it.id() }) { InvoiceCard(vm, snap, it) { f -> form = f } }
@@ -459,4 +466,33 @@ fun BillingScreen(vm: AppViewModel, snap: Snapshot, tab: String, nav: Nav) {
         }
     }
     FormHost(vm, snap, form) { form = null }
+}
+
+
+/** Filtre en liste déroulante : le choix courant et son nombre sont affichés, les autres options s'ouvrent dans un menu. */
+@Composable
+fun FilterDropdown(label: String, options: List<Pair<String, String>>, current: String, counts: Map<String, Int> = emptyMap(), onPick: (String) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val cur = options.firstOrNull { it.first == current } ?: options.first()
+    Box {
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Palette.Card).clickable { open = true }.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(label, fontSize = 11.sp, color = Palette.Muted)
+                Text(cur.second + (counts[cur.first]?.let { "  ·  $it" } ?: ""), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink, maxLines = 1)
+            }
+            Icon(Icons.Rounded.KeyboardArrowDown, null, tint = Palette.Muted, modifier = Modifier.size(24.dp))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = Palette.Card) {
+            options.forEach { (k, l) ->
+                DropdownMenuItem(
+                    text = { Text(l, color = Palette.Ink, fontWeight = if (k == current) FontWeight.Bold else FontWeight.Normal) },
+                    trailingIcon = { counts[k]?.let { Text("$it", color = Palette.Muted, fontSize = 13.sp) } },
+                    onClick = { onPick(k); open = false },
+                )
+            }
+        }
+    }
 }
