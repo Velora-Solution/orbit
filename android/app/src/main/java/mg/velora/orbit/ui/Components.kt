@@ -29,6 +29,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.ui.draw.alpha
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -266,6 +268,34 @@ fun SummaryCard(label: String, value: String, valueColor: Color = Palette.Ink, m
                     }
                 }
             }
+        }
+    }
+}
+
+
+/** Écran d'attente : squelettes pulsés + message, ou erreur avec « Réessayer ». */
+@Composable
+fun LoadingState(loading: Boolean, error: String?, onRetry: () -> Unit) {
+    val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "sk")
+    val a by t.animateFloat(0.5f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(900), androidx.compose.animation.core.RepeatMode.Reverse), label = "a")
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        if (!loading) {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Palette.Card).padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                androidx.compose.material3.Text("Impossible de charger", fontSize = 18.sp, fontWeight = FontWeight.Medium, color = Palette.Ink)
+                androidx.compose.material3.Text(error ?: "Aucune donnée.", fontSize = 14.sp, color = Palette.Muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                PrimaryButton("Réessayer") { onRetry() }
+            }
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(start = 6.dp)) {
+                androidx.compose.material3.CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = Palette.Ink)
+                androidx.compose.material3.Text("Chargement de vos données…", fontSize = 14.sp, color = Palette.Muted)
+            }
+            Box(Modifier.fillMaxWidth().height(190.dp).alpha(a).clip(RoundedCornerShape(32.dp)).background(Palette.Soft2))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(Modifier.weight(1f).height(150.dp).alpha(a).clip(RoundedCornerShape(28.dp)).background(Palette.Soft2))
+                Box(Modifier.weight(1f).height(150.dp).alpha(a).clip(RoundedCornerShape(28.dp)).background(Palette.Soft2))
+            }
+            repeat(2) { Box(Modifier.fillMaxWidth().height(84.dp).alpha(a).clip(RoundedCornerShape(24.dp)).background(Palette.Soft2)) }
         }
     }
 }

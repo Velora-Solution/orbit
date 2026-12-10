@@ -14,6 +14,11 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.test.core.app.ApplicationProvider
 import mg.velora.orbit.data.*
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -132,8 +137,10 @@ class ShotTest {
     @Test fun financesCategories() = shoot("finances_categories") { v, s -> FinancesScreen(v, s, "categories", nav) }
     @Test fun settings() = shoot("settings") { v, _ -> SettingsScreen(v, nav) }
     @Test fun formInvoice() = shoot("form_invoice") { v, s -> EntityFormDialog(v, s, "invoices", null, onClose = {}) }
-    @Test fun confirm() = shoot("confirm") { _, _ -> ConfirmDialog("Supprimer la facture ?", "FA-0001 sera supprimée définitivement.", "Supprimer", {}, {}) }
-    @Test fun avatar() = shoot("avatar") { v, _ -> AvatarSheet(v.session!!, "Vanille & Co", 3, "1.3.1", {}, {}, {}, {}) }
+    @Test fun confirm() = shoot("confirm") { _, _ -> ConfirmDialog("Supprimer la facture ?", "FA-0001 sera supprimée définitivement.", "Supprimer", {}) {} }
+    @Test fun loading() = shoot("loading") { _, _ -> androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(16.dp)) { LoadingState(true, null) {} } }
+    @Test fun nav() = shoot("nav") { _, _ -> androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.padding(16.dp)) { BottomBar(listOf(androidx.compose.material.icons.Icons.Rounded.Home to "Accueil", androidx.compose.material.icons.Icons.Rounded.CalendarMonth to "Calendrier", androidx.compose.material.icons.Icons.Rounded.FolderOpen to "Projets", androidx.compose.material.icons.Icons.Rounded.AutoAwesome to "Assistant", androidx.compose.material.icons.Icons.Rounded.GridView to "Plus"), 2, {}) } }
+    @Test fun avatar() = shoot("avatar") { v, _ -> AvatarSheetContent(v.session!!, "Vanille & Co", 3, "1.3.11", {}, {}, {}) }
     @Test fun login() {
         val app = ApplicationProvider.getApplicationContext<Application>()
         SessionStore(app).let { runCatching { it.clear() } }

@@ -602,17 +602,20 @@ private fun markdown(s: String): AnnotatedString = buildAnnotatedString {
 @Composable
 fun BottomBar(items: List<Pair<ImageVector, String>>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     Row(
-        modifier.shadow(10.dp, RoundedCornerShape(50), ambientColor = Color(0x22000000), spotColor = Color(0x22000000)).clip(RoundedCornerShape(50))
-            .background(Palette.Bar).padding(6.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically,
+        modifier.shadow(12.dp, RoundedCornerShape(50), ambientColor = Color(0x33000000), spotColor = Color(0x33000000)).clip(RoundedCornerShape(50))
+            .background(Palette.Bar).padding(6.dp).animateContentSize(),
+        horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         items.forEachIndexed { i, (icon, label) ->
             val on = i == selected
-            Box(
-                Modifier.width(62.dp).height(54.dp).clip(RoundedCornerShape(50)).background(if (on) Palette.Card else Color.Transparent).let { if (on) it.shadow(0.dp) else it }
-                    .clickable(onClickLabel = label) { onSelect(i) },
-                contentAlignment = Alignment.Center,
-            ) { Icon(icon, label, tint = if (on) Palette.Ink else Palette.Muted, modifier = Modifier.size(25.dp)) }
+            Row(
+                Modifier.height(50.dp).clip(RoundedCornerShape(50)).background(if (on) Palette.Ink else Color.Transparent)
+                    .clickable(onClickLabel = label) { onSelect(i) }.padding(horizontal = if (on) 16.dp else 14.dp).animateContentSize(),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Icon(icon, label, tint = if (on) Palette.OnInk else Palette.Muted, modifier = Modifier.size(24.dp))
+                if (on) Text(label, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = Palette.OnInk, maxLines = 1, softWrap = false)
+            }
         }
     }
 }

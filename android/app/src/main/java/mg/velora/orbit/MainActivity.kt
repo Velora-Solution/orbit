@@ -32,6 +32,9 @@ import androidx.compose.material.icons.rounded.ChatBubbleOutline
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Search
@@ -69,6 +72,7 @@ import mg.velora.orbit.ui.NotificationsScreen
 import mg.velora.orbit.ui.Avatar
 import mg.velora.orbit.ui.BillingScreen
 import mg.velora.orbit.ui.BottomBar
+import mg.velora.orbit.ui.LoadingState
 import mg.velora.orbit.ui.CalendarScreen
 import mg.velora.orbit.ui.ChatScreen
 import mg.velora.orbit.ui.CircleButton
@@ -185,8 +189,7 @@ private fun Root(vm: AppViewModel, incoming: String?, consumed: () -> Unit) {
             if (snap == null) {
                 Column(Modifier.fillMaxSize().padding(16.dp)) {
                     TopBar()
-                    EmptyNote(if (vm.loading) "Chargement de vos données…" else (vm.error ?: "Aucune donnée."))
-                    if (!vm.loading) TextButton({ vm.refresh() }) { Text("Réessayer") }
+                    LoadingState(vm.loading, vm.error) { vm.refresh() }
                 }
             } else {
                 PullToRefreshBox(isRefreshing = vm.loading, onRefresh = { vm.refresh() }, modifier = Modifier.fillMaxSize()) {
@@ -225,7 +228,7 @@ private fun Root(vm: AppViewModel, incoming: String?, consumed: () -> Unit) {
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = 88.dp))
         BottomBar(
-            listOf(Icons.Rounded.Home to "Accueil", Icons.Rounded.CalendarMonth to "Calendrier", Icons.Rounded.MenuBook to "Projets", Icons.Rounded.ChatBubbleOutline to "Assistant", Icons.Rounded.Apps to "Plus"),
+            listOf(Icons.Rounded.Home to "Accueil", Icons.Rounded.CalendarMonth to "Calendrier", Icons.Rounded.FolderOpen to "Projets", Icons.Rounded.AutoAwesome to "Assistant", Icons.Rounded.GridView to "Plus"),
             tabIndex(route), { i -> go(if (i < 4) TAB_ROUTES[i] else "plus") },
             Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = 14.dp),
         )
@@ -234,7 +237,7 @@ private fun Root(vm: AppViewModel, incoming: String?, consumed: () -> Unit) {
     if (snap != null && newForm != null) EntityFormDialog(vm, snap, newForm!!, null, emptyMap(), onClose = { newForm = null })
 
     if (showMenu) AvatarSheet(
-        s, vm.meta?.let { m -> m.optString("business_name", "") }.orEmpty(), alertCount, "1.3.11",
+        s, vm.meta?.let { m -> m.optString("business_name", "") }.orEmpty(), alertCount, "1.3.12",
         onGo = { showMenu = false; go(it) },
         onWeb = { showMenu = false; openWeb(ctx, "/") },
         onLogout = { showMenu = false; Alerts.cancel(ctx); vm.logout() },

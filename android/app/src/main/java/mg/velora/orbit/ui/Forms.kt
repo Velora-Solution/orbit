@@ -334,14 +334,14 @@ fun EntityFormDialog(vm: AppViewModel, snap: Snapshot, table: String, record: JS
 
 /** Confirmation avant une suppression ou une action irréversible. */
 @Composable
-fun ConfirmDialog(title: String, text: String, confirm: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+fun ConfirmDialog(title: String, text: String, confirm: String, onDismiss: () -> Unit, icon: androidx.compose.ui.graphics.vector.ImageVector = Icons.Rounded.Delete, onConfirm: () -> Unit) {
     Dialog(onDismissRequest = onDismiss) {
         Column(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Palette.Card).padding(22.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Box(Modifier.size(52.dp).clip(CircleShape).background(Palette.Red.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.Delete, null, tint = Palette.Red, modifier = Modifier.size(26.dp))
+                Icon(icon, null, tint = Palette.Red, modifier = Modifier.size(26.dp))
             }
             Text(title, fontSize = 20.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             Text(text, fontSize = 15.sp, lineHeight = 21.sp, color = Palette.Muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
