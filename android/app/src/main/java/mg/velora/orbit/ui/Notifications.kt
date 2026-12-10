@@ -84,8 +84,8 @@ fun NotificationsScreen(vm: AppViewModel, snap: Snapshot, nav: Nav) {
             GROUPS.forEachIndexed { g, label ->
                 val rows = items.filter { it.group == g }
                 if (rows.isNotEmpty()) {
-                    item { Text(label.uppercase(), fontSize = 12.sp, fontWeight = FontWeight.Medium, color = if (g == 0) Palette.Red else Palette.Muted, modifier = Modifier.padding(start = 4.dp, top = 6.dp)) }
-                    rows.forEach { a -> item { NotificationRow(a) { nav.go(a.route) } } }
+                    item { Text((label + " · " + rows.size).uppercase(), fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp, color = if (g == 0) Palette.Red else Palette.Muted, modifier = Modifier.padding(start = 6.dp, top = 6.dp)) }
+                    item { GroupCard { rows.forEachIndexed { i, a -> NotificationRow(a) { nav.go(a.route) }; if (i < rows.lastIndex) GroupDivider(start = 66.dp) } } }
                 }
             }
         }
@@ -96,8 +96,8 @@ fun NotificationsScreen(vm: AppViewModel, snap: Snapshot, nav: Nav) {
 private fun NotificationRow(a: mg.velora.orbit.AlertItem, onClick: () -> Unit) {
     val (icon, tint) = when (a.kind) { "invoice" -> Icons.Rounded.Description to Palette.Blue; "delivery" -> Icons.Rounded.LocalShipping to Palette.Green; else -> Icons.Rounded.TaskAlt to Palette.Pink }
     val color = if (a.group == 0) Palette.Red else tint
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.Card).clickable(onClick = onClick).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(40.dp).clip(CircleShape).background(color.copy(alpha = 0.15f)), contentAlignment = Alignment.Center) { Icon(icon, null, tint = color, modifier = Modifier.size(20.dp)) }
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(color.copy(alpha = 0.15f)), contentAlignment = Alignment.Center) { Icon(icon, null, tint = color, modifier = Modifier.size(20.dp)) }
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
             Text(a.title, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(a.detail, fontSize = 13.sp, color = Palette.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)

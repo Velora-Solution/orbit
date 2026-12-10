@@ -146,7 +146,7 @@ fun InvoiceCard(vm: AppViewModel, snap: Snapshot, inv: JSONObject, onForm: (Form
                 Text(inv.str("number").orEmpty() + "  ·  " + tr(inv.str("kind")), fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Palette.Ink)
                 Text(snap.clientName(inv.str("client_id")), fontSize = 13.sp, color = Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            Tag(tr(st), statusColor(st))
+            if (late) Tag("En retard", Palette.Red) else Tag(tr(st), statusColor(st))
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
             Text("Échéance " + (inv.str("due_date")?.let { frDate(it) } ?: "—"), fontSize = 13.sp, color = if (late) Palette.Red else Palette.Muted, modifier = Modifier.weight(1f))
