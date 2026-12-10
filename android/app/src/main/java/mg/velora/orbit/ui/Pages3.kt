@@ -111,7 +111,7 @@ fun FinancesScreen(vm: AppViewModel, snap: Snapshot, tab: String, nav: Nav) {
                 items(list, key = { it.id() }) { r ->
                     var del by remember { mutableStateOf(false) }
                     val active = r.optBoolean("active", true)
-                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Palette.Card).padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Palette.Card).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(verticalAlignment = Alignment.Top) {
                             Column(Modifier.weight(1f)) { Text(r.str("description").orEmpty(), fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Palette.Ink); Text(listOfNotNull(r.str("category"), r.str("vendor")?.takeIf { it.isNotBlank() }).joinToString(" · "), fontSize = 12.sp, color = Palette.Muted) }
                             r.str("frequency")?.takeIf { it.isNotBlank() }?.let { Tag(tr(it), Palette.Blue) }

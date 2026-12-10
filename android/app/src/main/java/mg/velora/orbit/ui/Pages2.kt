@@ -142,10 +142,10 @@ fun InvoiceCard(vm: AppViewModel, snap: Snapshot, inv: JSONObject, onForm: (Form
     val rest = remainingOf(snap, inv)
     val late = isOpenInv(inv) && inv.str("due_date")?.take(10)?.let { it < LocalDate.now().toString() } == true
     val st = inv.str("status") ?: "unpaid"
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Palette.Card).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Palette.Card).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) {
-                Text(inv.str("number").orEmpty() + "  ·  " + tr(inv.str("kind")), fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Palette.Ink)
+                Text(inv.str("number").orEmpty() + "  ·  " + tr(inv.str("kind")), fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = Palette.Ink)
                 Text(snap.clientName(inv.str("client_id")), fontSize = 13.sp, color = Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (late) Tag("En retard", Palette.Red) else Tag(tr(st), statusColor(st))
@@ -153,7 +153,7 @@ fun InvoiceCard(vm: AppViewModel, snap: Snapshot, inv: JSONObject, onForm: (Form
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
             Text("Échéance " + (inv.str("due_date")?.let { frDate(it) } ?: "—"), fontSize = 13.sp, color = if (late) Palette.Red else Palette.Muted, modifier = Modifier.weight(1f))
             Column(horizontalAlignment = Alignment.End) {
-                Text(money(inv.num("amount"), cur), fontSize = 17.sp, fontWeight = FontWeight.Medium, color = Palette.Ink)
+                Text(money(inv.num("amount"), cur), fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = Palette.Ink)
                 if (got > 0.005) Text("payé ${money(got, cur)}" + if (rest > 0.005) " · reste ${money(rest, cur)}" else "", fontSize = 12.sp, color = Palette.Muted)
             }
         }
