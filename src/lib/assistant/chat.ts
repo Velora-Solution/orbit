@@ -1,6 +1,7 @@
 import { money } from "../format";
 import * as A from "./analysis";
 import type { Client, Project } from "./data";
+import { langOf } from "./talk";
 
 /** Habillage conversationnel : une phrase d’introduction tirée des données, puis une question de relance. */
 
@@ -75,6 +76,23 @@ function lead(intent: string, c: A.Ctx, o: Opts): string {
   const s = situation(c);
   const mg = isMalagasy(o.message);
   const m = (a: string[]) => pick(a, o.message + intent);
+  if (!mg && langOf(o.message) === "en") {
+    const en: Record<string, string> = {
+      projects: `Here is where your projects stand, ${c.name}. You have **${s.active.length}** ongoing${s.lateTasks.length ? ` and ${s.lateTasks.length} late task${s.lateTasks.length > 1 ? "s" : ""}` : ""}.`,
+      "projects-active": "Here are your ongoing projects:", "projects-late": "Here are your late projects:", "projects-done": "Here are your completed projects:",
+      project: o.project ? `Here is the summary of **${o.project.name}**, ${A.progressOf(c.data, o.project)} % done.` : "",
+      invoices: s.open.length ? `**${money(s.rest, c.currency)}** is still to be collected across **${s.open.length}** invoice${s.open.length > 1 ? "s" : ""}${s.late.length ? `, **${money(s.lateRest, c.currency)}** of it overdue` : ""}. Details:` : "No unpaid invoices.",
+      "invoices-overdue": "Here are your overdue invoices:", "invoices-paid": "Here are the invoices already paid:",
+      summary: `Here is your situation, ${c.name}.`, alerts: "Here is what needs your attention first:",
+      tasks: s.lateTasks.length ? `You have **${s.lateTasks.length}** late task${s.lateTasks.length > 1 ? "s" : ""}. Here are your tasks:` : "Here are your tasks to do:",
+      "tasks-late": s.lateTasks.length ? `You have **${s.lateTasks.length}** late task${s.lateTasks.length > 1 ? "s" : ""}:` : "No late tasks.",
+      clients: `Here are your clients, ranked by revenue (${c.data.clients.length} in total).`, client: o.client ? `Here is **${o.client.name}**'s profile:` : "",
+      revenue: "Here is what you collected:", spending: "Here is where your money goes:", profit: "Here is your profitability:",
+      expected: "Here is what is due to come in:", payments: "Here are the payments received:", relances: "Here is the status of your reminders:",
+      contracts: "Here are your contracts:", quotes: "Here are your quotes:", recurring: "Here are your recurring charges:",
+    };
+    return en[intent] ?? "";
+  }
   if (mg) {
     const map: Record<string, string> = {
       projects: `Ity ny toetran'ny tetikasanao, ${c.name}.`, project: "Ity ny antsipiriany:", invoices: "Jereo ny faktiora:", "invoices-overdue": "Ireto ny faktiora tara:",
@@ -116,6 +134,7 @@ function follow(intent: string, c: A.Ctx, o: Opts): string {
   const s = situation(c);
   const mg = isMalagasy(o.message);
   if (mg) return "\n\nIo ve no nokasainao, sa misy zavatra hafa ho jerena?";
+  if (langOf(o.message) === "en") return ["projects", "projects-active", "projects-late", "invoices", "invoices-overdue", "summary", "spending", "revenue", "tasks", "tasks-late", "clients", "alerts"].includes(intent) ? "\n\nWant me to dig into a specific point?" : "";
   switch (intent) {
     case "projects": case "projects-active": case "projects-late": return s.lateTasks.length ? "\n\nVoulez-vous que je détaille les tâches en retard, ou que j’ouvre un projet en particulier ?" : "\n\nDites-moi le nom d’un projet si vous voulez le détail de ses tâches et de ses factures.";
     case "project": return "\n\nJe peux aussi ajouter une tâche à ce projet ou regarder ses factures. Que préférez-vous ?";
