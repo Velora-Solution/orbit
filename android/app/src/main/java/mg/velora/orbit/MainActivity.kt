@@ -175,7 +175,11 @@ private fun Root(vm: AppViewModel, incoming: String?, consumed: () -> Unit) {
             Box(Modifier.clip(RoundedCornerShape(50)).clickable(onClickLabel = "Compte") { showMenu = true }) {
                 Avatar(s.name.ifBlank { s.email }, s.avatarUrl, size = 46.dp, ring = true)
             }
-            if (title != null) Text(title, fontSize = 20.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, modifier = Modifier.padding(start = 12.dp))
+            if (title != null) Text(title, fontSize = 22.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, modifier = Modifier.padding(start = 12.dp))
+            else Column(Modifier.padding(start = 12.dp)) {
+                Text("Bonjour, " + s.name.substringBefore(" ").ifBlank { "vous" }, fontSize = 17.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, maxLines = 1)
+                Text(vm.meta?.optString("business_name", "").orEmpty().ifBlank { s.email }, fontSize = 12.sp, color = Palette.Muted, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            }
             Box(Modifier.weight(1f))
             CircleButton(Icons.Rounded.Search, "Rechercher", { go("search") })
             Box(Modifier.padding(start = 10.dp)) {
@@ -237,7 +241,7 @@ private fun Root(vm: AppViewModel, incoming: String?, consumed: () -> Unit) {
     if (snap != null && newForm != null) EntityFormDialog(vm, snap, newForm!!, null, emptyMap(), onClose = { newForm = null })
 
     if (showMenu) AvatarSheet(
-        s, vm.meta?.let { m -> m.optString("business_name", "") }.orEmpty(), alertCount, "1.3.12",
+        s, vm.meta?.let { m -> m.optString("business_name", "") }.orEmpty(), alertCount, "1.4.0",
         onGo = { showMenu = false; go(it) },
         onWeb = { showMenu = false; openWeb(ctx, "/") },
         onLogout = { showMenu = false; Alerts.cancel(ctx); vm.logout() },

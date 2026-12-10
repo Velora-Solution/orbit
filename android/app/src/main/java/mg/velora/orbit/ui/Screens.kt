@@ -19,6 +19,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.AccountBalanceWallet
+import androidx.compose.material.icons.rounded.Savings
+import androidx.compose.material.icons.rounded.People
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -197,15 +202,12 @@ fun HomeScreen(vm: AppViewModel, snap: Snapshot, nav: Nav, header: @Composable (
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 130.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item { header() }
+        item { TodayWidget(today, upcoming, nav) }
+        item { QuickActions(nav) }
         item {
-            WhiteCard(radius = 34.dp) {
-                Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TodayWidget(today, upcoming, nav)
-                    Row(Modifier.fillMaxWidth().height(228.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        AssistantWidget(Modifier.weight(1f).fillMaxHeight()) { nav.go("chat") }
-                        FinanceWidget(Modifier.weight(1f).fillMaxHeight(), snap, s.currency, today) { nav.go("billing:overview") }
-                    }
-                }
+            Row(Modifier.fillMaxWidth().height(228.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                AssistantWidget(Modifier.weight(1f).fillMaxHeight()) { nav.go("chat") }
+                FinanceWidget(Modifier.weight(1f).fillMaxHeight(), snap, s.currency, today) { nav.go("billing:overview") }
             }
         }
         item {
@@ -241,7 +243,7 @@ fun HomeScreen(vm: AppViewModel, snap: Snapshot, nav: Nav, header: @Composable (
 
 @Composable
 private fun TodayWidget(today: LocalDate, upcoming: List<Event>, nav: Nav) {
-    GradientCard(Palette.Today, Modifier.fillMaxWidth(), radius = 26.dp, onClick = { nav.go("calendar") }) {
+    GradientCard(Palette.Today, Modifier.fillMaxWidth(), radius = 32.dp, onClick = { nav.go("calendar") }) {
         Row(Modifier.padding(14.dp).height(170.dp)) {
             Column(Modifier.width(116.dp).fillMaxHeight().padding(start = 4.dp), verticalArrangement = Arrangement.SpaceBetween) {
                 Text(today.month.getDisplayName(DayStyle.SHORT, FR).replace(".", "").uppercase(), fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp, color = Palette.TodayInk.copy(alpha = 0.85f))
@@ -275,7 +277,7 @@ private fun TodayWidget(today: LocalDate, upcoming: List<Event>, nav: Nav) {
 
 @Composable
 private fun AssistantWidget(modifier: Modifier, onChat: () -> Unit) {
-    GradientCard(Palette.Assistant, modifier, radius = 26.dp, onClick = onChat) {
+    GradientCard(Palette.Assistant, modifier, radius = 32.dp, onClick = onChat) {
         Column(Modifier.fillMaxSize().padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween) {
             // Deux bulles de discussion stylisées
             Box(Modifier.height(86.dp).fillMaxWidth()) {
@@ -295,7 +297,7 @@ private fun FinanceWidget(modifier: Modifier, snap: Snapshot, currency: String, 
     val got = snap.collectedIn(today.year, today.monthValue)
     val due = snap.dueIn(today.year, today.monthValue)
     val ratio = if (got + due <= 0.0) 0f else (got / (got + due)).toFloat()
-    GradientCard(Palette.Finance, modifier, radius = 26.dp, onClick = onClick) {
+    GradientCard(Palette.Finance, modifier, radius = 32.dp, onClick = onClick) {
         Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.SpaceBetween) {
             Column {
                 Text(moneyShort(got, currency), fontSize = 28.sp, fontWeight = FontWeight.Medium, color = Palette.FinanceInk, lineHeight = 30.sp, maxLines = 1)
@@ -306,7 +308,7 @@ private fun FinanceWidget(modifier: Modifier, snap: Snapshot, currency: String, 
                     Text("Reste ${moneyShort(due, currency)}", fontSize = 12.sp, color = Palette.FinanceInk.copy(alpha = 0.85f))
                 }
                 Ring(ratio, Modifier.size(66.dp)) {
-                    Box(Modifier.size(34.dp).clip(CircleShape).background(Palette.Blue), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(34.dp).clip(CircleShape).background(Palette.FinanceInk), contentAlignment = Alignment.Center) {
                         Text("${(ratio * 100).toInt()}%", color = Palette.OnInk, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                     }
                 }
@@ -615,6 +617,33 @@ fun BottomBar(items: List<Pair<ImageVector, String>>, selected: Int, onSelect: (
             ) {
                 Icon(icon, label, tint = if (on) Palette.OnInk else Palette.Muted, modifier = Modifier.size(24.dp))
                 if (on) Text(label, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = Palette.OnInk, maxLines = 1, softWrap = false)
+            }
+        }
+    }
+}
+
+
+private data class Quick(val route: String, val label: String, val icon: ImageVector, val tint: Color)
+
+/** Raccourcis en tuiles, comme la rangée « Transfer / Receive / Convert » de la maquette. */
+@Composable
+private fun QuickActions(nav: Nav) {
+    val items = listOf(
+        Quick("clients", "Clients", Icons.Rounded.People, Palette.Blue),
+        Quick("billing:invoices", "Factures", Icons.Rounded.ReceiptLong, Palette.Green),
+        Quick("finances:expenses", "Dépenses", Icons.Rounded.AccountBalanceWallet, Palette.Orange),
+        Quick("documents:contracts", "Contrats", Icons.Rounded.Description, Palette.Pink),
+        Quick("savings", "Épargne", Icons.Rounded.Savings, Palette.Green),
+    )
+    androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(horizontal = 0.dp)) {
+        items(items.size) { i ->
+            val q = items[i]
+            Column(
+                Modifier.width(92.dp).height(92.dp).clip(RoundedCornerShape(24.dp)).background(Palette.Card).clickable(onClickLabel = q.label) { nav.go(q.route) }.padding(12.dp),
+                verticalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Box(Modifier.size(34.dp).clip(CircleShape).background(q.tint.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) { Icon(q.icon, null, tint = q.tint, modifier = Modifier.size(19.dp)) }
+                Text(q.label, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, maxLines = 1)
             }
         }
     }

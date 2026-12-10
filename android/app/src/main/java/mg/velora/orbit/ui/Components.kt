@@ -152,7 +152,7 @@ fun Ring(progress: Float, modifier: Modifier = Modifier, content: @Composable ()
             val inset = w / 2
             drawCircle(Palette.Card.copy(alpha = 0.7f), radius = size.minDimension / 2 - inset)
             drawArc(
-                Palette.Blue, startAngle = -90f, sweepAngle = 360f * progress.coerceIn(0f, 1f), useCenter = false,
+                Palette.FinanceInk, startAngle = -90f, sweepAngle = 360f * progress.coerceIn(0f, 1f), useCenter = false,
                 topLeft = Offset(inset, inset), size = Size(size.width - w, size.height - w), style = Stroke(w, cap = StrokeCap.Round),
             )
         }
