@@ -239,3 +239,33 @@ fun SearchPill(value: String, onChange: (String) -> Unit, hint: String) {
         )
     }
 }
+
+data class Metric(val label: String, val value: String, val color: Color? = null)
+
+/** Carte de synthèse : un chiffre principal en grand, puis jusqu'à 3 indicateurs côte à côte. */
+@Composable
+fun SummaryCard(label: String, value: String, valueColor: Color = Palette.Ink, metrics: List<Metric> = emptyList()) {
+    WhiteCard(radius = 28.dp) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column {
+                androidx.compose.material3.Text(label, fontSize = 13.sp, color = Palette.Muted)
+                var size by androidx.compose.runtime.remember(value) { androidx.compose.runtime.mutableStateOf(34f) }
+                androidx.compose.material3.Text(value, fontSize = size.sp, fontWeight = FontWeight.Medium, color = valueColor, maxLines = 1, softWrap = false,
+                    onTextLayout = { if (it.hasVisualOverflow && size > 18f) size -= 2f })
+            }
+            if (metrics.isNotEmpty()) {
+                Box(Modifier.fillMaxWidth().height(1.dp).background(Palette.Line))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    metrics.forEach { m ->
+                        Column(Modifier.weight(1f)) {
+                            androidx.compose.material3.Text(m.label, fontSize = 12.sp, color = Palette.Muted, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                            var s by androidx.compose.runtime.remember(m.value) { androidx.compose.runtime.mutableStateOf(15f) }
+                            androidx.compose.material3.Text(m.value, fontSize = s.sp, fontWeight = FontWeight.Medium, color = m.color ?: Palette.Ink, maxLines = 1, softWrap = false,
+                                onTextLayout = { if (it.hasVisualOverflow && s > 10f) s -= 1f })
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

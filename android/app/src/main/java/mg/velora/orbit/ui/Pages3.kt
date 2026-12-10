@@ -4,6 +4,10 @@ package mg.velora.orbit.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
@@ -61,25 +65,26 @@ fun FinancesScreen(vm: AppViewModel, snap: Snapshot, tab: String, nav: Nav) {
             else -> AddButton("Facture") { form = FormReq("invoices") }
         }
     }) {
-        item { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) { Stat("Encaissé $year", money(revenue, cur), Palette.Green, Modifier.weight(1f)); Stat("Reste à encaisser", money(outstanding, cur), modifier = Modifier.weight(1f)) } }
-        item { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) { Stat("Dépenses $year", money(spent, cur), modifier = Modifier.weight(1f)); Stat("Résultat net", money(revenue - spent, cur), if (revenue - spent < 0) Palette.Red else Palette.Green, Modifier.weight(1f)) } }
+        item { SummaryCard("Résultat net $year", money(revenue - spent, cur), if (revenue - spent < 0) Palette.Red else Palette.Green, listOf(
+            Metric("Encaissé", money(revenue, cur), Palette.Green), Metric("Dépenses", money(spent, cur)), Metric("À encaisser", money(outstanding, cur)))) }
         item { TabRow(listOf("invoices" to "Factures", "expenses" to "Dépenses", "recurring" to "Récurrentes", "categories" to "Catégories"), tab) { nav.go("finances:$it") } }
         when (tab) {
             "expenses" -> {
                 val list = snap.rows("expenses").sortedByDescending { it.str("spent_on") }
                 if (list.isEmpty()) item { EmptyNote("Aucune dépense enregistrée.") }
-                items(list, key = { it.id() }) { e ->
+                if (list.isNotEmpty()) item { GroupCard { list.forEachIndexed { idx, e ->
                     var del by remember { mutableStateOf(false) }
-                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.Card).padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) { Text(e.str("description").orEmpty(), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                Text(listOfNotNull(e.str("spent_on")?.let { frDate(it) }, e.str("category"), e.str("vendor")?.takeIf { it.isNotBlank() }, snap.row("projects", e.str("project_id"))?.str("name")).joinToString(" · "), fontSize = 12.sp, color = Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-                            Text(money(e.num("amount"), cur), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Palette.Ink)
+                    Row(Modifier.fillMaxWidth().clickable(onClickLabel = "Modifier") { form = FormReq("expenses", e) }.padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(e.str("description")?.takeIf { it.isNotBlank() } ?: (e.str("category") ?: "Dépense"), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text(listOfNotNull(e.str("spent_on")?.let { frDate(it) }, e.str("category")?.takeIf { it != e.str("description") }, e.str("vendor")?.takeIf { it.isNotBlank() }, snap.row("projects", e.str("project_id"))?.str("name")).joinToString(" · "), fontSize = 12.sp, color = Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { SoftButton("Modifier") { form = FormReq("expenses", e) }; SoftButton("Supprimer", danger = true) { del = true } }
+                        Text(money(e.num("amount"), cur), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, maxLines = 1, modifier = Modifier.padding(horizontal = 8.dp))
+                        Box(Modifier.size(44.dp).clip(androidx.compose.foundation.shape.CircleShape).clickable(onClickLabel = "Supprimer") { del = true }, contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Delete, null, tint = Palette.Muted, modifier = Modifier.size(20.dp)) }
                     }
                     if (del) ConfirmDialog("Supprimer cette dépense ?", e.str("description").orEmpty(), "Supprimer", { del = false }) { del = false; vm.act(op("delete", "entity" to "expenses", "id" to e.id()), "Dépense supprimée.") }
-                }
+                    if (idx < list.lastIndex) GroupDivider(start = 14.dp)
+                } } }
             }
             "recurring" -> {
                 val list = snap.rows("recurring_charges")
@@ -106,12 +111,14 @@ fun FinancesScreen(vm: AppViewModel, snap: Snapshot, tab: String, nav: Nav) {
             "categories" -> {
                 val all = (EXPENSE_CATEGORIES + snap.rows("expenses").mapNotNull { it.str("category") } + snap.rows("recurring_charges").mapNotNull { it.str("category") }).distinct()
                 item { Text("Choisissez « Nouvelle catégorie… » dans un formulaire de dépense pour en créer une.", fontSize = 13.sp, color = Palette.Muted) }
-                items(all, key = { it }) { c ->
+                item { GroupCard { all.forEachIndexed { idx, c ->
                     val n = snap.rows("expenses").filter { it.str("category") == c }
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.Card).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(c, fontSize = 15.sp, color = Palette.Ink, modifier = Modifier.weight(1f)); Text("${n.size} dép. · " + money(n.sumOf { it.num("amount") }, cur), fontSize = 13.sp, color = Palette.Muted)
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) { Text(c, fontSize = 15.sp, color = Palette.Ink); Text(if (n.size > 1) "${n.size} dépenses" else "${n.size} dépense", fontSize = 12.sp, color = Palette.Muted) }
+                        Text(money(n.sumOf { it.num("amount") }, cur), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = if (n.isEmpty()) Palette.Muted else Palette.Ink)
                     }
-                }
+                    if (idx < all.lastIndex) GroupDivider(start = 14.dp)
+                } } }
             }
             else -> {
                 val list = snap.rows("invoices").sortedByDescending { it.str("created_at") }

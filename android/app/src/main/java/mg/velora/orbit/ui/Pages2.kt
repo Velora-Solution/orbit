@@ -5,6 +5,10 @@ package mg.velora.orbit.ui
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
@@ -324,19 +328,20 @@ fun BillingScreen(vm: AppViewModel, snap: Snapshot, tab: String, nav: Nav) {
             "payments" -> {
                 val list = payments.sortedByDescending { it.str("paid_on") }
                 if (list.isEmpty()) item { EmptyNote("Aucun paiement enregistré. Utilisez « Payer » sur une facture.") }
-                items(list, key = { it.id() }) { p ->
+                if (list.isNotEmpty()) item { GroupCard { list.forEachIndexed { idx, p ->
                     var del by remember { mutableStateOf(false) }
                     val inv = snap.row("invoices", p.str("invoice_id"))
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.Card).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text((inv?.str("number") ?: "—") + " · " + snap.clientName(inv?.str("client_id")), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             Text(frDate(p.str("paid_on").orEmpty()) + " · " + (PAYMENT_METHODS.firstOrNull { it.first == p.str("method") }?.second ?: p.str("method").orEmpty()) + (p.str("note")?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""), fontSize = 12.sp, color = Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
-                        Text(money(p.num("amount"), cur), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = if (p.num("amount") < 0) Palette.Red else Palette.Green)
-                        SoftButton("✕", Modifier.padding(start = 8.dp), danger = true) { del = true }
+                        Text(money(p.num("amount"), cur), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = if (p.num("amount") < 0) Palette.Red else Palette.Green, maxLines = 1, modifier = Modifier.padding(horizontal = 8.dp))
+                        Box(Modifier.size(44.dp).clip(CircleShape).clickable(onClickLabel = "Supprimer ce paiement") { del = true }, contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Delete, null, tint = Palette.Muted, modifier = Modifier.size(20.dp)) }
                     }
                     if (del) ConfirmDialog("Supprimer ce paiement ?", "Le statut de la facture sera recalculé.", "Supprimer", { del = false }) { del = false; vm.act(op("deletePayment", "id" to p.id()), "Paiement supprimé.") }
-                }
+                    if (idx < list.lastIndex) GroupDivider(start = 14.dp)
+                } } }
             }
             "relances" -> {
                 val meta = vm.meta
@@ -372,21 +377,33 @@ fun BillingScreen(vm: AppViewModel, snap: Snapshot, tab: String, nav: Nav) {
                     } }
             }
             else -> {
-                item { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) { Stat("Facturé $year", money(invoicedYear, cur), modifier = Modifier.weight(1f)); Stat("Encaissé $year", money(receivedYear, cur), Palette.Green, Modifier.weight(1f)) } }
-                item { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) { Stat("Reste à encaisser", money(open.sumOf { remainingOf(snap, it) }, cur), modifier = Modifier.weight(1f)); Stat("En retard", money(late.sumOf { remainingOf(snap, it) }, cur), if (late.isNotEmpty()) Palette.Red else Palette.Ink, Modifier.weight(1f)) } }
+                item {
+                    SummaryCard("Reste à encaisser", money(open.sumOf { remainingOf(snap, it) }, cur), metrics = listOf(
+                        Metric("En retard", money(late.sumOf { remainingOf(snap, it) }, cur), if (late.isNotEmpty()) Palette.Red else null),
+                        Metric("Encaissé $year", money(receivedYear, cur), Palette.Green),
+                        Metric("Facturé $year", money(invoicedYear, cur)),
+                    ))
+                }
                 item { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) { Stat("Net $year", money(receivedYear - expensesYear, cur), if (receivedYear - expensesYear < 0) Palette.Red else Palette.Green, Modifier.weight(1f)); Stat("Pas encore facturé", money(toInvoice, cur), modifier = Modifier.weight(1f)) } }
                 item { SectionHeader("Paiements à recevoir") }
                 val exp = open.sortedBy { it.str("due_date") ?: "9999" }
                 if (exp.isEmpty()) item { EmptyNote("Rien à encaisser pour le moment 🎉") }
-                items(exp.take(12), key = { "e" + it.id() }) { i ->
-                    var pay by remember { mutableStateOf(false) }
-                    val isLate = i in late
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.Card).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) { Text(i.str("number").orEmpty(), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Palette.Ink); Text(snap.clientName(i.str("client_id")) + " · " + (i.str("due_date")?.let { frDate(it) } ?: "sans échéance"), fontSize = 12.sp, color = if (isLate) Palette.Red else Palette.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis) }
-                        Text(money(remainingOf(snap, i), cur), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = if (isLate) Palette.Red else Palette.Ink, modifier = Modifier.padding(end = 8.dp))
-                        SoftButton("Payer") { pay = true }
-                    }
-                    if (pay) PaymentDialog(vm, i, snap, false) { pay = false }
+                else item {
+                    val shown = exp.take(12)
+                    GroupCard { shown.forEachIndexed { idx, i ->
+                        var pay by remember { mutableStateOf(false) }
+                        val isLate = i in late
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(i.str("number").orEmpty() + " · " + snap.clientName(i.str("client_id")), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                Text((if (isLate) "En retard · " else "Échéance ") + (i.str("due_date")?.let { frDate(it) } ?: "—"), fontSize = 12.sp, color = if (isLate) Palette.Red else Palette.Muted)
+                            }
+                            Text(money(remainingOf(snap, i), cur), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = if (isLate) Palette.Red else Palette.Ink, maxLines = 1, modifier = Modifier.padding(horizontal = 8.dp))
+                            SoftButton("Payer") { pay = true }
+                        }
+                        if (pay) PaymentDialog(vm, i, snap, false) { pay = false }
+                        if (idx < shown.lastIndex) GroupDivider(start = 14.dp)
+                    } }
                 }
                 item { SectionHeader("6 derniers mois") }
                 item {
