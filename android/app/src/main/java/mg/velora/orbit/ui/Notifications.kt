@@ -54,13 +54,13 @@ fun NotificationsScreen(vm: AppViewModel, snap: Snapshot, nav: Nav) {
 
     SubPage("Notifications", nav) {
         item {
-            WhiteCard { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            GradientCard(if (on && allowed) Palette.Finance else Palette.Assistant, radius = 30.dp) { Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(40.dp).clip(CircleShape).background(if (on && allowed) Palette.Green.copy(alpha = 0.16f) else Palette.Soft2), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Rounded.CheckCircle, null, tint = if (on && allowed) Palette.Green else Palette.Muted, modifier = Modifier.size(22.dp))
+                    Box(Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)).background(Palette.Card), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Rounded.CheckCircle, null, tint = if (on && allowed) Palette.FinanceInk else Palette.Muted, modifier = Modifier.size(24.dp))
                     }
                     Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                        Text(if (on && allowed) "Alertes activées" else if (on) "Autorisation requise" else "Alertes désactivées", fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Palette.Ink)
+                        Text(if (on && allowed) "Alertes activées" else if (on) "Autorisation requise" else "Alertes désactivées", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, color = Palette.Ink)
                         Text(if (on && allowed) "Vérification automatique toutes les 6 heures." else if (on) "Android bloque les notifications d'Orbit." else "Vous ne recevrez plus d'alerte sur le téléphone.", fontSize = 13.sp, color = Palette.Muted)
                     }
                     androidx.compose.material3.Switch(on, { on = it; Alerts.setEnabled(ctx, it); if (it && !allowed && Build.VERSION.SDK_INT >= 33) ask.launch(Manifest.permission.POST_NOTIFICATIONS) })
@@ -80,11 +80,16 @@ fun NotificationsScreen(vm: AppViewModel, snap: Snapshot, nav: Nav) {
                 Text("Aucune facture ni tâche à surveiller dans les 14 prochains jours.", fontSize = 13.sp, color = Palette.Muted)
             } } }
         } else {
-            item { Text("$late en retard · ${items.size} au total", fontSize = 13.sp, color = if (late > 0) Palette.Red else Palette.Muted, modifier = Modifier.padding(start = 4.dp)) }
+            item {
+                val tot = items.size.coerceAtLeast(1).toFloat()
+                StatPair(
+                    Stat2("En retard", "$late", late / tot, Palette.Red, Palette.Peach, Icons.Rounded.Description),
+                    Stat2("À surveiller", "${items.size - late}", (items.size - late) / tot, Palette.Green, Palette.Mint, Icons.Rounded.TaskAlt))
+            }
             GROUPS.forEachIndexed { g, label ->
                 val rows = items.filter { it.group == g }
                 if (rows.isNotEmpty()) {
-                    item { Text((label + " · " + rows.size).uppercase(), fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp, color = if (g == 0) Palette.Red else Palette.Muted, modifier = Modifier.padding(start = 6.dp, top = 6.dp)) }
+                    item { SectionLabel((label + " · " + rows.size).uppercase()) }
                     item { GroupCard { rows.forEachIndexed { i, a -> NotificationRow(a) { nav.go(a.route) }; if (i < rows.lastIndex) GroupDivider(start = 66.dp) } } }
                 }
             }
@@ -97,9 +102,10 @@ private fun NotificationRow(a: mg.velora.orbit.AlertItem, onClick: () -> Unit) {
     val (icon, tint) = when (a.kind) { "invoice" -> Icons.Rounded.Description to Palette.Blue; "delivery" -> Icons.Rounded.LocalShipping to Palette.Green; else -> Icons.Rounded.TaskAlt to Palette.Pink }
     val color = if (a.group == 0) Palette.Red else tint
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(color.copy(alpha = 0.15f)), contentAlignment = Alignment.Center) { Icon(icon, null, tint = color, modifier = Modifier.size(20.dp)) }
+        val bg = if (a.group == 0) Palette.Peach else when (a.kind) { "invoice" -> Palette.Sun; "delivery" -> Palette.Mint; else -> Palette.Peach }
+        Box(Modifier.size(46.dp).clip(RoundedCornerShape(16.dp)).background(bg), contentAlignment = Alignment.Center) { Icon(icon, null, tint = Palette.Ink, modifier = Modifier.size(22.dp)) }
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-            Text(a.title, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(a.title, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Palette.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(a.detail, fontSize = 13.sp, color = Palette.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         Icon(Icons.Rounded.ChevronRight, null, tint = Palette.Muted)

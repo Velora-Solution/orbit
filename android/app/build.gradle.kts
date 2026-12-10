@@ -21,8 +21,8 @@ android {
         applicationId = "mg.velora.orbit"
         minSdk = 26          // Android 8.0 et plus
         targetSdk = 35
-        versionCode = 20
-        versionName = "1.4.3"
+        versionCode = 21
+        versionName = "1.4.4"
         buildConfigField("String", "SUPABASE_URL", "\"https://atilbzkegwxsnpfaqqyb.supabase.co\"")
         buildConfigField("String", "SUPABASE_KEY", "\"sb_publishable_WpP1DD7X7rv2da1qMwfp0w_gbInwWs9\"")
         buildConfigField("String", "WEB_URL", "\"https://orbit-velora.vercel.app\"")

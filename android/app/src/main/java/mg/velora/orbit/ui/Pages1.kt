@@ -222,12 +222,12 @@ fun ClientDetail(vm: AppViewModel, snap: Snapshot, id: String, nav: Nav) {
     var delClient by remember { mutableStateOf(false) }
     SubPage("Client", nav, actions = { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { CircleButton(Icons.Rounded.Edit, "Modifier", { form = FormReq("clients", c) }); MoreMenu(MenuAction("Supprimer le client", true) { delClient = true }) } }) {
         item {
-            WhiteCard { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            GradientCard(Palette.Today, radius = 30.dp) { Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Avatar(c.str("name").orEmpty(), size = 64.dp)
                     Column(Modifier.weight(1f).padding(start = 14.dp)) {
-                        Text(c.str("name").orEmpty(), fontSize = 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        c.str("company")?.takeIf { it.isNotBlank() }?.let { Text(it, fontSize = 14.sp, color = Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                        Text(c.str("name").orEmpty(), fontSize = 22.sp, lineHeight = 26.sp, fontWeight = FontWeight.ExtraBold, color = Palette.TodayInk, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        c.str("company")?.takeIf { it.isNotBlank() }?.let { Text(it, fontSize = 14.sp, color = Palette.TodayInk.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     }
                 }
                 val phone = c.str("phone")?.takeIf { it.isNotBlank() }
@@ -237,25 +237,21 @@ fun ClientDetail(vm: AppViewModel, snap: Snapshot, id: String, nav: Nav) {
                     if (phone != null) SoftButton("WhatsApp") { whatsapp(ctx, waNumber(phone), "Bonjour ${c.str("name")},") }
                     if (mail != null) SoftButton("E-mail") { mailTo(ctx, mail) }
                 }
-                Column {
-                    InfoRow("E-mail", c.str("email")) { mailTo(ctx, c.str("email").orEmpty()) }
-                    InfoRow("Téléphone", c.str("phone")) { dial(ctx, c.str("phone").orEmpty()) }
-                    InfoRow("Adresse", c.str("address"))
-                    InfoRow("Notes", c.str("notes"))
-                }
             } }
         }
         item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Stat("Facturé", money(billed, cur), modifier = Modifier.weight(1f))
-                Stat("Encaissé", money(billed - rest, cur), Palette.Green, Modifier.weight(1f))
-                Stat("Reste", money(rest, cur), if (rest > 0.005) Palette.Red else Palette.Ink, Modifier.weight(1f))
-            }
+            WhiteCard { Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                InfoRow("E-mail", c.str("email")) { mailTo(ctx, c.str("email").orEmpty()) }
+                InfoRow("Téléphone", c.str("phone")) { dial(ctx, c.str("phone").orEmpty()) }
+                InfoRow("Adresse", c.str("address"))
+                InfoRow("Notes", c.str("notes"))
+            } }
         }
+        item { HeroCard("Facturé", money(billed, cur), listOf(Metric("Encaissé", money(billed - rest, cur), Palette.Green), Metric("Reste", money(rest, cur), if (rest > 0.005) Palette.Red else null))) }
         item {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) { SectionLabel("Projets · " + ps.size) }
-                Text("＋ Projet", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Palette.Blue, modifier = Modifier.clip(RoundedCornerShape(50)).clickable { form = FormReq("projects", null, mapOf("client_id" to id)) }.padding(horizontal = 12.dp, vertical = 8.dp))
+                Text("＋ Projet", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Palette.Orange, modifier = Modifier.clip(RoundedCornerShape(50)).clickable { form = FormReq("projects", null, mapOf("client_id" to id)) }.padding(horizontal = 12.dp, vertical = 8.dp))
             }
         }
         if (ps.isEmpty()) item { EmptyNote("Aucun projet pour ce client.") } else item {
@@ -317,7 +313,7 @@ fun ProjectDetail(vm: AppViewModel, snap: Snapshot, id: String, nav: Nav) {
     var delProject by remember { mutableStateOf(false) }
     SubPage(p.str("name").orEmpty(), nav, actions = { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { CircleButton(Icons.Rounded.Edit, "Modifier le projet", { form = FormReq("projects", p) }); MoreMenu(MenuAction("Supprimer le projet", true) { delProject = true }) } }) {
         item {
-            WhiteCard { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            GradientCard(Palette.Finance, radius = 30.dp) { Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Tag(tr(p.str("status")), statusColor(p.str("status"))); p.str("client_id")?.let { cid -> Tag(snap.clientName(cid), Palette.Blue) } }
                 SegmentedProgress(snap.progress(proj), "${tasks.count { it.str("status") != "done" }} restante${if (tasks.count { it.str("status") != "done" } > 1) "s" else ""}")
                 InfoRow("Client", snap.clientName(p.str("client_id")).takeIf { it != "—" }) { p.str("client_id")?.let { nav.go("client:$it") } }
@@ -326,20 +322,14 @@ fun ProjectDetail(vm: AppViewModel, snap: Snapshot, id: String, nav: Nav) {
                 InfoRow("Description", p.str("description"))
             } }
         }
-        item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Stat("Budget", money(budget, cur), modifier = Modifier.weight(1f))
-                Stat("Facturé", money(billed, cur), modifier = Modifier.weight(1f))
-                Stat("Dépenses", money(spent, cur), Palette.Red.takeIf { spent > budget && budget > 0 } ?: Palette.Ink, Modifier.weight(1f))
-            }
-        }
+        item { HeroCard("Budget", money(budget, cur), listOf(Metric("Facturé", money(billed, cur)), Metric("Dépenses", money(spent, cur), Palette.Red.takeIf { spent > budget && budget > 0 }))) }
         item { SectionHeader("Tâches", "＋ Tâche") { form = FormReq("tasks", null, mapOf("project_id" to id)) } }
         if (tasks.isEmpty()) item { EmptyNote("Ajoutez des tâches : l'avancement du projet se calcule automatiquement.") }
         items(tasks, key = { it.id() }) { t ->
             val st = t.str("status") ?: "todo"
             val late = st != "done" && t.d("due_date")?.isBefore(today) == true
             var delTask by remember { mutableStateOf(false) }
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.Card).padding(start = 6.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Palette.Card).padding(start = 6.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(48.dp).clip(CircleShape).clickable(onClickLabel = "Changer le statut") {
                     val next = when (st) { "todo" -> "doing"; "doing" -> "done"; else -> "todo" }
                     vm.act(op("taskStatus", "id" to t.id(), "status" to next))

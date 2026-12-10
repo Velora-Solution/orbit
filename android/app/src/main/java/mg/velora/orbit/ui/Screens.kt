@@ -557,11 +557,11 @@ fun ChatScreen(vm: AppViewModel, nav: Nav, header: @Composable () -> Unit) {
                 item {
                     GroupCard { vm.suggestions.forEachIndexed { i, sug ->
                         Row(Modifier.fillMaxWidth().clickable { vm.ask(sug) }.padding(horizontal = 14.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(Palette.Pink.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) { Icon(Icons.Rounded.AutoAwesome, null, tint = Palette.Pink, modifier = Modifier.size(20.dp)) }
-                            Text(sug, fontSize = 15.sp, color = Palette.Ink, modifier = Modifier.weight(1f).padding(horizontal = 12.dp))
+                            Box(Modifier.size(42.dp).clip(RoundedCornerShape(15.dp)).background(when (i % 3) { 0 -> Palette.Sun; 1 -> Palette.Mint; else -> Palette.Peach }), contentAlignment = Alignment.Center) { Icon(Icons.Rounded.AutoAwesome, null, tint = Palette.Ink, modifier = Modifier.size(20.dp)) }
+                            Text(sug, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink, modifier = Modifier.weight(1f).padding(horizontal = 12.dp))
                             Icon(Icons.Rounded.ChevronRight, null, tint = Palette.Muted, modifier = Modifier.size(22.dp))
                         }
-                        if (i < vm.suggestions.lastIndex) GroupDivider(start = 62.dp)
+                        if (i < vm.suggestions.lastIndex) GroupDivider(start = 68.dp)
                     } }
                 }
             }
@@ -571,7 +571,7 @@ fun ChatScreen(vm: AppViewModel, nav: Nav, header: @Composable () -> Unit) {
         if (vm.suggestions.isNotEmpty() && !vm.thinking && vm.chat.isNotEmpty()) {
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 vm.suggestions.forEach { s ->
-                    Text(s, fontSize = 14.sp, color = Palette.Ink, maxLines = 1, modifier = Modifier.clip(RoundedCornerShape(50)).background(Palette.Card).clickable { vm.ask(s) }.padding(horizontal = 16.dp, vertical = 10.dp))
+                    Text(s, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Palette.TodayInk, maxLines = 1, modifier = Modifier.clip(RoundedCornerShape(50)).background(Palette.Sun).clickable { vm.ask(s) }.padding(horizontal = 16.dp, vertical = 10.dp))
                 }
             }
         }
@@ -603,8 +603,8 @@ private fun Bubble(fromUser: Boolean, text: String, nav: Nav) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (fromUser) Arrangement.End else Arrangement.Start) {
         Box(
             Modifier.fillMaxWidth(if (fromUser) 0.86f else 0.96f).wrapAlign(fromUser)
-                .clip(RoundedCornerShape(22.dp, 22.dp, if (fromUser) 6.dp else 22.dp, if (fromUser) 22.dp else 6.dp))
-                .background(if (fromUser) Palette.Ink else Palette.Card).padding(horizontal = 16.dp, vertical = 12.dp),
+                .clip(RoundedCornerShape(26.dp, 26.dp, if (fromUser) 6.dp else 26.dp, if (fromUser) 26.dp else 6.dp))
+                .background(if (fromUser) Palette.Ink else Palette.Peach).padding(horizontal = 16.dp, vertical = 12.dp),
         ) {
             if (fromUser) Text(text, fontSize = 15.sp, lineHeight = 21.sp, color = Palette.OnInk) else MarkdownText(text, Palette.Ink) { nav.open(it) }
         }
