@@ -82,13 +82,13 @@ fun waNumber(phone: String?): String {
 
 /** Page secondaire : barre de titre avec retour, puis contenu défilant. */
 @Composable
-fun SubPage(title: String, nav: Nav, actions: @Composable () -> Unit = {}, content: LazyListScope.() -> Unit) {
+fun SubPage(title: String, nav: Nav, actions: @Composable () -> Unit = {}, listState: androidx.compose.foundation.lazy.LazyListState = androidx.compose.foundation.lazy.rememberLazyListState(), content: LazyListScope.() -> Unit) {
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             CircleButton(Icons.AutoMirrored.Rounded.ArrowBack, "Retour", nav.back)
             Text(title, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Palette.Ink, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(horizontal = 12.dp))
             actions()
         }
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 130.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
+        LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 130.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
     }
 }

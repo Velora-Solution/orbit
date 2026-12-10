@@ -17,6 +17,8 @@ import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.History
+import kotlinx.coroutines.launch
 import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.graphics.Brush
@@ -275,7 +277,11 @@ fun SavingDetail(vm: AppViewModel, snap: Snapshot, id: String, nav: Nav) {
     val date = g.str("target_date")?.take(10)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
     val months = date?.let { if (it.isBefore(today)) null else maxOf(1L, ChronoUnit.MONTHS.between(today, it) + 1) }
     val perMonth = if (target > 0 && !reached && months != null) Math.ceil((target - s) / months) else null
-    SubPage(g.str("name").orEmpty(), nav, actions = { MoreMenu(MenuAction("Supprimer l'objectif", true) { del = true }) }) {
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val note = g.str("note")?.isNotBlank() == true
+    val histIndex = 2 + (if (perMonth != null) 1 else 0) + (if (note) 1 else 0)
+    SubPage(g.str("name").orEmpty(), nav, actions = { MoreMenu(MenuAction("Supprimer l'objectif", true) { del = true }) }, listState = listState) {
         item {
             Column(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Box(Modifier.fillMaxWidth().height(200.dp), contentAlignment = Alignment.Center) {
@@ -320,8 +326,8 @@ fun SavingDetail(vm: AppViewModel, snap: Snapshot, id: String, nav: Nav) {
         }
         item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                listOf(Triple(Icons.Rounded.Add, "Déposer", 0), Triple(Icons.Rounded.Remove, "Retirer", 1), Triple(Icons.Rounded.Share, "Partager", 3), Triple(Icons.Rounded.Edit, "Modifier", 2)).forEach { (ic, label, k) ->
-                    Column(Modifier.clip(RoundedCornerShape(18.dp)).clickable { when (k) { 0 -> entryFor = true; 1 -> if (s > 0.005) entryFor = false; 3 -> shareText(ctx, g.str("name").orEmpty() + " : " + money(s, cur) + (if (target > 0) " sur " + money(target, cur) + " (" + (s / target * 100).toInt().coerceAtMost(100) + " %)" else "") + (date?.let { ", avant le " + frDate(it.toString()) } ?: "")); else -> form = FormReq("savings_goals", g) } }.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(Triple(Icons.Rounded.Add, "Déposer", 0), Triple(Icons.Rounded.Remove, "Retirer", 1), Triple(Icons.Rounded.History, "Historique", 4), Triple(Icons.Rounded.Share, "Partager", 3), Triple(Icons.Rounded.Edit, "Modifier", 2)).forEach { (ic, label, k) ->
+                    Column(Modifier.clip(RoundedCornerShape(18.dp)).clickable { when (k) { 0 -> entryFor = true; 1 -> if (s > 0.005) entryFor = false; 4 -> scope.launch { listState.animateScrollToItem(histIndex) }; 3 -> shareText(ctx, g.str("name").orEmpty() + " : " + money(s, cur) + (if (target > 0) " sur " + money(target, cur) + " (" + (s / target * 100).toInt().coerceAtMost(100) + " %)" else "") + (date?.let { ", avant le " + frDate(it.toString()) } ?: "")); else -> form = FormReq("savings_goals", g) } }.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(ic, label, tint = Palette.Ink, modifier = Modifier.size(28.dp))
                         Text(label, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = Palette.Ink)
                     }
