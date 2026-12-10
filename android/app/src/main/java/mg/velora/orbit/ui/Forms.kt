@@ -22,6 +22,9 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
+import java.util.Locale
+import mg.velora.orbit.data.money
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -140,6 +143,53 @@ fun OField(label: String, value: String, onChange: (String) -> Unit, modifier: M
                 value = value, onValueChange = onChange, singleLine = !multiline, minLines = if (multiline) 3 else 1,
                 textStyle = TextStyle(fontSize = 16.sp, color = Palette.Ink), cursorBrush = SolidColor(Palette.Ink),
                 keyboardOptions = KeyboardOptions(keyboardType = keyboard),
+                modifier = Modifier.fillMaxWidth(),
+                decorationBox = { inner -> if (value.isEmpty() && hint != null) Text(hint, color = Palette.Muted.copy(alpha = 0.7f), fontSize = 15.sp); inner() },
+            )
+        }
+    }
+}
+
+/** Affiche « 1350000 » sous la forme « 1 350 000 » sans toucher à la valeur saisie (le séparateur n'est que visuel). */
+internal object ThousandsTransformation : androidx.compose.ui.text.input.VisualTransformation {
+    override fun filter(text: androidx.compose.ui.text.AnnotatedString): androidx.compose.ui.text.input.TransformedText {
+        val raw = text.text
+        val intLen = raw.indexOfFirst { it == '.' || it == ',' }.let { if (it < 0) raw.length else it }
+        val out = StringBuilder()
+        val map = IntArray(raw.length + 1)
+        for (i in raw.indices) {
+            if (i < intLen && i > 0 && (intLen - i) % 3 == 0) out.append('\u00A0')
+            map[i] = out.length
+            out.append(raw[i])
+        }
+        map[raw.length] = out.length
+        val back = IntArray(out.length + 1) { raw.length }
+        for (i in raw.indices) back[map[i]] = i
+        for (j in out.length - 1 downTo 0) if (back[j] == raw.length && j + 1 <= out.length) back[j] = back[j + 1].let { if (j + 1 <= out.length) it else raw.length }
+        return androidx.compose.ui.text.input.TransformedText(androidx.compose.ui.text.AnnotatedString(out.toString()), object : androidx.compose.ui.text.input.OffsetMapping {
+            override fun originalToTransformed(offset: Int) = map[offset.coerceIn(0, raw.length)]
+            override fun transformedToOriginal(offset: Int) = back[offset.coerceIn(0, out.length)]
+        })
+    }
+}
+
+/** Champ de saisie d'un montant : séparateur de milliers automatique, chiffres et une virgule seulement. */
+@Composable
+fun MoneyField(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, hint: String? = null) {
+    Column(modifier) {
+        Text(label, fontSize = 12.sp, color = Palette.Muted, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
+        Box(Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(20.dp)).background(Palette.Soft).border(1.dp, Palette.Line, RoundedCornerShape(20.dp)).padding(horizontal = 16.dp, vertical = 14.dp), contentAlignment = Alignment.CenterStart) {
+            BasicTextField(
+                value = value,
+                onValueChange = { v ->
+                    var seen = false
+                    val clean = buildString { v.forEach { c -> if (c.isDigit()) append(c) else if ((c == '.' || c == ',') && !seen) { seen = true; append(c) } } }
+                    val dot = clean.indexOfFirst { it == '.' || it == ',' }
+                    onChange(if (dot >= 0 && clean.length - dot > 3) clean.take(dot + 3) else clean)
+                },
+                singleLine = true, visualTransformation = ThousandsTransformation,
+                textStyle = TextStyle(fontSize = 16.sp, color = Palette.Ink), cursorBrush = SolidColor(Palette.Ink),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 modifier = Modifier.fillMaxWidth(),
                 decorationBox = { inner -> if (value.isEmpty() && hint != null) Text(hint, color = Palette.Muted.copy(alpha = 0.7f), fontSize = 15.sp); inner() },
             )
@@ -309,6 +359,7 @@ fun EntityFormDialog(vm: AppViewModel, snap: Snapshot, table: String, record: JS
                 FT.TEXT -> OField(f.label + if (f.required) " *" else "", t(f.name), { set(f.name, it) }, keyboard = if (f.name == "email") KeyboardType.Email else if (f.name == "phone") KeyboardType.Phone else KeyboardType.Text)
                 FT.TEXTAREA -> OField(f.label, t(f.name), { set(f.name, it) }, multiline = true, hint = f.hint)
                 FT.NUMBER -> if (locked) Column { Text(f.label, fontSize = 12.sp, color = Palette.Muted, modifier = Modifier.padding(start = 4.dp)); Text("Calculé automatiquement à l'enregistrement", fontSize = 14.sp, color = Palette.Muted, modifier = Modifier.padding(start = 4.dp, top = 6.dp)) }
+                else if (f.money) MoneyField(f.label + if (f.required) " *" else "", t(f.name), { set(f.name, it) })
                 else OField(f.label + if (f.required) " *" else "", t(f.name), { set(f.name, it) }, keyboard = KeyboardType.Decimal)
                 FT.DATE -> DateField(f.label, t(f.name), { set(f.name, it) })
                 FT.TIME -> TimeField(f.label, t(f.name), { set(f.name, it) })
@@ -337,7 +388,7 @@ fun EntityFormDialog(vm: AppViewModel, snap: Snapshot, table: String, record: JS
                             OField("Désignation", d, { d = it; l.desc = it })
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
                                 OField("Qté", q, { q = it; l.qty = it }, Modifier.weight(0.6f), KeyboardType.Decimal)
-                                OField("Prix unitaire", p, { p = it; l.price = it }, Modifier.weight(1f), KeyboardType.Decimal)
+                                MoneyField("Prix unitaire", p, { p = it; l.price = it }, Modifier.weight(1f))
                                 Box(Modifier.size(52.dp).clip(CircleShape).clickable { lines.removeAt(i) }, contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Delete, "Supprimer la ligne", tint = Palette.Red) }
                             }
                         }
@@ -346,12 +397,34 @@ fun EntityFormDialog(vm: AppViewModel, snap: Snapshot, table: String, record: JS
                 }
                 FT.SCHEDULE -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(f.label, fontSize = 12.sp, color = Palette.Muted, modifier = Modifier.padding(start = 4.dp))
+                    val total = if (hasSteps) steps.sumOf { it.amount.replace(",", ".").toDoubleOrNull() ?: 0.0 } else t("total_amount").replace(",", ".").toDoubleOrNull() ?: 0.0
+                    if (total > 0) {
+                        Text("Modèles rapides (sur ${money(total, vm.session?.currency ?: "MGA")})", fontSize = 12.sp, color = Palette.Muted, modifier = Modifier.padding(start = 4.dp))
+                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf(
+                                "100 %" to listOf(1.0 to "Paiement total"),
+                                "50 / 50" to listOf(0.5 to "Acompte à la signature", 0.5 to "Solde à la livraison"),
+                                "30 / 70" to listOf(0.3 to "Acompte à la signature", 0.7 to "Solde à la livraison"),
+                                "30 / 40 / 30" to listOf(0.3 to "Acompte à la signature", 0.4 to "Étape intermédiaire", 0.3 to "Solde à la livraison"),
+                            ).forEach { (name, parts) ->
+                                SoftButton(name) {
+                                    var left = total
+                                    val made = parts.mapIndexed { k, (pct, label) ->
+                                        val v = if (k == parts.lastIndex) left else Math.round(total * pct * 100) / 100.0
+                                        left -= v
+                                        Step(label, if (v == Math.floor(v)) v.toLong().toString() else "%.2f".format(Locale.US, v))
+                                    }
+                                    steps.clear(); steps.addAll(made)
+                                }
+                            }
+                        }
+                    }
                     steps.forEachIndexed { i, st ->
                         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Palette.Bg).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             var lb by remember(st) { mutableStateOf(st.label) }; var am by remember(st) { mutableStateOf(st.amount) }; var du by remember(st) { mutableStateOf(st.due) }
                             OField("Libellé (ex. Acompte)", lb, { lb = it; st.label = it })
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
-                                OField("Montant", am, { am = it; st.amount = it }, Modifier.weight(1f), KeyboardType.Decimal)
+                                MoneyField("Montant", am, { am = it; st.amount = it }, Modifier.weight(1f))
                                 DateField("Échéance", du, { du = it; st.due = it }, Modifier.weight(1f))
                                 Box(Modifier.size(52.dp).clip(CircleShape).clickable { steps.removeAt(i) }, contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Delete, "Supprimer la tranche", tint = Palette.Red) }
                             }

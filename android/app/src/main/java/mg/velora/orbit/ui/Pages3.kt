@@ -188,7 +188,7 @@ fun ExpenseBatchDialog(vm: AppViewModel, snap: Snapshot, onClose: () -> Unit) {
                 OField("Article ${i + 1}", d, { d = it; a.desc = it })
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Picker("Catégorie", c, cats.map { it to it }, { c = it; a.cat = it }, Modifier.weight(1f))
-                    OField("Montant", m, { m = it; a.amount = it }, Modifier.weight(1f), KeyboardType.Decimal)
+                    MoneyField("Montant", m, { m = it; a.amount = it }, Modifier.weight(1f))
                 }
                 if (rows.size > 1) SoftButton("Retirer", danger = true) { rows.removeAt(i) }
             }
@@ -252,7 +252,7 @@ fun SavingsEntryDialog(vm: AppViewModel, goal: JSONObject, deposit: Boolean, onC
             if (a == null || a <= 0) { error = "Saisissez un montant supérieur à zéro."; return@PrimaryButton }
             vm.act(op("savingsEntry", "goalId" to goal.id(), "amount" to (if (deposit) a else -a), "date" to date, "note" to note), if (deposit) "Dépôt enregistré." else "Retrait enregistré.", fail = { error = it }) { onClose() }
         } } }) {
-        OField("Montant", amount, { amount = it }, keyboard = KeyboardType.Decimal)
+        MoneyField("Montant", amount, { amount = it })
         DateField("Date", date, { date = it })
         OField("Note (facultatif)", note, { note = it })
     }

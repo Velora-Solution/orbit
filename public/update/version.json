@@ -1,6 +1,6 @@
 {
-  "versionCode": 40,
-  "versionName": "1.7.6",
+  "versionCode": 41,
+  "versionName": "1.8.0",
   "url": "/update/Orbit.apk",
-  "notes": "États vides, échéancier des contrats, charges récurrentes."
+  "notes": "Aperçu et envoi des documents, contacts, saisie des montants avec séparateur, cloche de notifications."
 }

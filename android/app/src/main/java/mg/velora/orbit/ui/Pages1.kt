@@ -56,6 +56,9 @@ import androidx.compose.ui.unit.sp
 import mg.velora.orbit.AppViewModel
 import androidx.compose.material.icons.rounded.SystemUpdate
 import kotlinx.coroutines.launch
+import androidx.compose.material.icons.rounded.Call
+import androidx.compose.material.icons.rounded.Chat
+import androidx.compose.material.icons.rounded.Email
 import mg.velora.orbit.data.Snapshot
 import mg.velora.orbit.data.hhmm
 import mg.velora.orbit.data.minutes
@@ -126,6 +129,7 @@ private data class PlusEntry(val route: String, val title: String, val sub: Stri
 fun PlusScreen(vm: AppViewModel, nav: Nav) {
     val gestion = listOf(
         PlusEntry("clients", "Clients", "Fiches, contacts, historique", Icons.Rounded.People, Palette.Blue),
+        PlusEntry("contacts", "Contacts", "Appeler, WhatsApp, e-mail", Icons.Rounded.Call, Palette.Green),
         PlusEntry("documents:contracts", "Contrats et devis", "Échéanciers, devis proforma", Icons.Rounded.Description, Palette.Pink),
         PlusEntry("billing:overview", "Facturation", "Factures, paiements, relances", Icons.Rounded.ReceiptLong, Palette.Green),
     )
@@ -581,5 +585,55 @@ private fun UpdateRow() {
                 Text(status, fontSize = 13.sp, color = Palette.Muted)
             }
         }
+    }
+}
+
+// ────────────────────────────── Contacts ──────────────────────────────
+
+/** Annuaire de tous les clients : appeler, écrire sur WhatsApp ou envoyer un e-mail en un geste. */
+@Composable
+fun ContactsScreen(snap: Snapshot, nav: Nav) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    var q by rememberSaveable { mutableStateOf("") }
+    val all = snap.rows("clients")
+    val list = all.filter { q.isBlank() || listOf("name", "company", "email", "phone").any { k -> it.str(k).orEmpty().contains(q, true) } }
+        .sortedBy { it.str("name").orEmpty().lowercase() }
+    val groups = list.groupBy { it.str("name").orEmpty().trim().take(1).uppercase().ifBlank { "#" } }
+    SubPage("Contacts", nav) {
+        item { OField("Rechercher", q, { q = it }, hint = "Nom, société, e-mail ou téléphone") }
+        if (all.isEmpty()) item { EmptyNote("Aucun client pour l'instant. Ajoutez-en depuis la page Clients.") }
+        else if (list.isEmpty()) item { EmptyNote("Aucun contact ne correspond à « $q ».") }
+        groups.forEach { (letter, rows) ->
+            item(key = "h$letter") { SectionLabel(letter) }
+            item(key = "g$letter") {
+                GroupCard {
+                    rows.forEachIndexed { i, c ->
+                        val phone = c.str("phone").orEmpty().trim(); val email = c.str("email").orEmpty().trim()
+                        Row(Modifier.fillMaxWidth().clickable(onClickLabel = "Ouvrir la fiche") { nav.go("client:" + c.id()) }.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Avatar(c.str("name").orEmpty(), size = 46.dp)
+                            Column(Modifier.weight(1f).padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(c.str("name").orEmpty(), fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Palette.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                c.str("company")?.takeIf { it.isNotBlank() }?.let { Text(it, fontSize = 12.sp, color = Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                                Text(listOf(phone, email).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { "Aucun contact renseigné" }, fontSize = 12.sp, color = Palette.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                            Icon(Icons.Rounded.ChevronRight, null, tint = Palette.Muted, modifier = Modifier.size(22.dp))
+                        }
+                        if (phone.isNotBlank() || email.isNotBlank()) Row(Modifier.padding(start = 72.dp, end = 14.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (phone.isNotBlank()) ContactAction(Icons.Rounded.Call, "Appeler", Palette.Mint) { dial(ctx, phone) }
+                            if (phone.isNotBlank()) ContactAction(Icons.Rounded.Chat, "WhatsApp", Palette.Sun) { whatsapp(ctx, waNumber(phone), "") }
+                            if (email.isNotBlank()) ContactAction(Icons.Rounded.Email, "E-mail", Palette.Peach) { mailTo(ctx, email) }
+                        }
+                        if (i < rows.lastIndex) GroupDivider(start = 74.dp)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ContactAction(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, bg: Color, onClick: () -> Unit) {
+    Box(Modifier.size(40.dp).clip(CircleShape).background(bg).clickable(onClickLabel = label, onClick = onClick), contentAlignment = Alignment.Center) {
+        Icon(icon, label, tint = Palette.Ink, modifier = Modifier.size(20.dp))
     }
 }

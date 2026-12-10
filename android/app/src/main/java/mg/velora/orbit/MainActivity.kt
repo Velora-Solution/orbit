@@ -84,6 +84,7 @@ import mg.velora.orbit.ui.ChatScreen
 import mg.velora.orbit.ui.CircleButton
 import mg.velora.orbit.ui.ClientDetail
 import mg.velora.orbit.ui.ClientsScreen
+import mg.velora.orbit.ui.ContactsScreen
 import mg.velora.orbit.ui.DocumentsScreen
 import mg.velora.orbit.ui.EmptyNote
 import mg.velora.orbit.ui.EntityFormDialog
@@ -189,7 +190,7 @@ private fun Root(vm: AppViewModel, incoming: String?, consumed: () -> Unit) {
                     Text("Bonjour, " + s.name.substringBefore(" ").ifBlank { "vous" }, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Palette.Ink, maxLines = 1)
                     Text("@" + (vm.meta?.optString("business_name", "").orEmpty().ifBlank { s.email.substringBefore("@") }).lowercase().replace(" ", ""), fontSize = 12.sp, color = Palette.Muted, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
-                CircleButton(Icons.Rounded.Person, "Mon compte", { go("account") }, badge = alertCount > 0)
+                CircleButton(Icons.Rounded.Notifications, "Notifications", { go("notifications") }, badge = alertCount > 0)
             }
             return
         }
@@ -236,6 +237,7 @@ private fun Root(vm: AppViewModel, incoming: String?, consumed: () -> Unit) {
                         "chat" -> ChatScreen(vm, nav) { TopBar("Assistant") }
                         "plus" -> PlusScreen(vm, nav)
                         "clients" -> ClientsScreen(vm, snap, nav)
+                        "contacts" -> ContactsScreen(snap, nav)
                         "client" -> ClientDetail(vm, snap, arg, nav)
                         "project" -> ProjectDetail(vm, snap, arg, nav)
                         "documents" -> DocumentsScreen(vm, snap, arg.ifBlank { "contracts" }, nav)
@@ -263,7 +265,7 @@ private fun Root(vm: AppViewModel, incoming: String?, consumed: () -> Unit) {
     if (snap != null && newForm != null) EntityFormDialog(vm, snap, newForm!!, null, emptyMap(), onClose = { newForm = null })
 
     if (showMenu) AvatarSheet(
-        s, vm.meta?.let { m -> m.optString("business_name", "") }.orEmpty(), alertCount, "1.7.6",
+        s, vm.meta?.let { m -> m.optString("business_name", "") }.orEmpty(), alertCount, "1.8.0",
         onGo = { showMenu = false; go(it) },
         onWeb = { showMenu = false; openWeb(ctx, "/") },
         onLogout = { showMenu = false; Alerts.cancel(ctx); vm.logout() },

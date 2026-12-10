@@ -122,6 +122,17 @@ class ShotTest {
     @Test fun chat() = shoot("chat") { v, _ -> ChatScreen(v, nav, hdr) }
     @Test fun plus() = shoot("plus") { v, _ -> PlusScreen(v, nav) }
     @Test fun clients() = shoot("clients") { v, s -> ClientsScreen(v, s, nav) }
+    @Test fun contacts() = shoot("contacts") { _, s -> ContactsScreen(s, nav) }
+    @Test fun pdfs() {
+        val v = vm(); val snap = snapshot(); File("/tmp/shots").mkdirs()
+        val ctx = androidx.test.core.app.ApplicationProvider.getApplicationContext<Application>()
+        for ((tbl, rec) in listOf("invoices" to snap.rows("invoices").first(), "contracts" to snap.rows("contracts").first(), "quotes" to snap.rows("quotes").first())) {
+            runCatching {
+                val meta = JSONObject().put("business_name", "Velora Solution").put("business_address", "Lot II A 45, Antananarivo 101").put("business_email", "contact@velora.mg").put("business_phone", "034 12 345 67").put("business_nif", "4001234567").put("business_stat", "62011 11 2024 0 00123").put("business_bank", "Virement BNI Madagascar : 00005 00001 12345678901 22 · MVola 034 12 345 67")
+                PdfMaker.previewBitmaps(snap, tbl, rec, meta, "MGA", "Andry Rakoto").forEachIndexed { i, b -> File("/tmp/shots/pdf_${tbl}_$i.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+            }.onFailure { File("/tmp/shots/pdf_$tbl.err").writeText(it.stackTraceToString().take(1500)) }
+        }
+    }
     @Test fun client() = shoot("client") { v, s -> ClientDetail(v, s, "c1", nav) }
     @Test fun project() = shoot("project") { v, s -> ProjectDetail(v, s, "p1", nav) }
     @Test fun billing() = shoot("billing") { v, s -> BillingScreen(v, s, "overview", nav) }

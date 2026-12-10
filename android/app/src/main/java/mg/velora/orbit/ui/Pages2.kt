@@ -103,7 +103,7 @@ fun PaymentDialog(vm: AppViewModel, inv: JSONObject, snap: Snapshot, refund: Boo
             } } },
     ) {
         DialogHint(if (refund) "Déjà reçu : ${money(max, cur)}" else "Facture ${money(inv.num("amount"), cur)} · reste à payer ${money(max, cur)}")
-        OField("Montant", amount, { amount = it }, keyboard = KeyboardType.Decimal)
+        MoneyField("Montant", amount, { amount = it })
         DateField("Date", date, { date = it })
         Picker("Moyen de paiement", PAYMENT_METHODS.firstOrNull { it.first == method }?.second.orEmpty(), PAYMENT_METHODS, { method = it })
         OField("Référence (facultatif)", ref, { ref = it })
@@ -162,7 +162,8 @@ fun InvoiceCard(vm: AppViewModel, snap: Snapshot, inv: JSONObject, onForm: (Form
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (isOpenInv(inv)) Box(Modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(50)).background(Palette.Ink).clickable { dialog = "pay" }.padding(horizontal = 20.dp, vertical = 9.dp), contentAlignment = Alignment.Center) { Text("Payer", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Palette.OnInk) }
-            SoftButton("PDF") { PdfMaker.share(ctx, vm, snap, "invoices", inv) }
+            PreviewButton(vm, snap, "invoices", inv)
+            SendButton(vm, snap, "invoices", inv)
             SoftButton("Modifier") { onForm(FormReq("invoices", inv)) }
             if (st == "cancelled") SoftButton("Réactiver") { vm.act(op("restoreInvoice", "invoiceId" to inv.id()), "Facture réactivée.") }
             MoreMenu(*listOfNotNull(
@@ -241,8 +242,9 @@ fun DocumentsScreen(vm: AppViewModel, snap: Snapshot, tab: String, nav: Nav) {
                             }
                         }
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        SoftButton("PDF") { PdfMaker.share(ctx, vm, snap, "contracts", k) }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PreviewButton(vm, snap, "contracts", k)
+                        SendButton(vm, snap, "contracts", k)
                         SoftButton("Modifier") { form = FormReq("contracts", k) }
                         MoreMenu(MenuAction("Supprimer le contrat", true) { del = true })
                     }
@@ -273,8 +275,9 @@ fun DocumentsScreen(vm: AppViewModel, snap: Snapshot, tab: String, nav: Nav) {
                         Column(horizontalAlignment = Alignment.End) { Text("Total", fontSize = 12.sp, color = Palette.Muted); Text(money(total, cur), fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = Palette.Ink, maxLines = 1) }
                     }
                     PrimaryButton("Transformer en facture") { vm.act(op("quoteToInvoice", "quoteId" to q.id()), "Facture créée à partir du devis.") { nav.go("billing:invoices") } }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        SoftButton("PDF") { PdfMaker.share(ctx, vm, snap, "quotes", q) }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PreviewButton(vm, snap, "quotes", q)
+                        SendButton(vm, snap, "quotes", q)
                         SoftButton("Modifier") { form = FormReq("quotes", q) }
                         MoreMenu(MenuAction("Supprimer le devis", true) { del = true })
                     }
