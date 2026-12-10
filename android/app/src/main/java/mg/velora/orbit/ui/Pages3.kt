@@ -154,7 +154,7 @@ fun ExpenseBatchDialog(vm: AppViewModel, snap: Snapshot, onClose: () -> Unit) {
         OField("Fournisseur (facultatif)", vendor, { vendor = it })
         Picker("Projet", snap.row("projects", project)?.str("name").orEmpty(), snap.rows("projects").map { it.id() to it.str("name").orEmpty() }, { project = it }, allowNone = true)
         rows.forEachIndexed { i, a ->
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.Card).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Palette.Bg).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 var d by remember(a) { mutableStateOf(a.desc) }; var m by remember(a) { mutableStateOf(a.amount) }; var c by remember(a) { mutableStateOf(a.cat) }
                 OField("Article ${i + 1}", d, { d = it; a.desc = it })
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

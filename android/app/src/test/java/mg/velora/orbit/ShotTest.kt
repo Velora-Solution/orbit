@@ -132,6 +132,7 @@ class ShotTest {
     @Test fun financesCategories() = shoot("finances_categories") { v, s -> FinancesScreen(v, s, "categories", nav) }
     @Test fun settings() = shoot("settings") { v, _ -> SettingsScreen(v, nav) }
     @Test fun formInvoice() = shoot("form_invoice") { v, s -> EntityFormDialog(v, s, "invoices", null, onClose = {}) }
+    @Test fun confirm() = shoot("confirm") { _, _ -> ConfirmDialog("Supprimer la facture ?", "FA-0001 sera supprimée définitivement.", "Supprimer", {}, {}) }
     @Test fun avatar() = shoot("avatar") { v, _ -> AvatarSheet(v.session!!, "Vanille & Co", 3, "1.3.1", {}, {}, {}, {}) }
     @Test fun login() {
         val app = ApplicationProvider.getApplicationContext<Application>()

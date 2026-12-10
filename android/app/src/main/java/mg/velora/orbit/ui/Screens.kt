@@ -120,12 +120,17 @@ fun LoginScreen(vm: AppViewModel) {
                 Text("ORBIT", fontSize = 22.sp, fontWeight = FontWeight.Medium, letterSpacing = 3.sp, color = Palette.Ink, modifier = Modifier.padding(start = 10.dp))
             }
             VSpace(28.dp)
-            Text("Pilotez vos projets, clients et finances.", fontSize = 30.sp, lineHeight = 34.sp, fontWeight = FontWeight.Medium, color = Palette.Ink)
+            Text("Pilotez vos projets, clients et finances.", fontSize = 32.sp, lineHeight = 34.sp, fontWeight = FontWeight.Medium, color = Palette.Ink)
             VSpace(8.dp)
             Text("Connectez-vous avec le compte créé sur le site Orbit.", fontSize = 15.sp, color = Palette.Ink.copy(alpha = 0.65f))
+            VSpace(14.dp)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("Clients", "Factures", "Finances").forEach { Text(it, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, modifier = Modifier.clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.55f)).padding(horizontal = 12.dp, vertical = 6.dp)) }
+            }
             VSpace(24.dp)
             WhiteCard(radius = 24.dp) {
-                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Text("Connexion", fontSize = 22.sp, fontWeight = FontWeight.Medium, color = Palette.Ink)
                     Field("Adresse e-mail", email, { email = it; vm.dismissError() }, keyboard = KeyboardType.Email, next = true)
                     Field(
                         "Mot de passe", password, { password = it; vm.dismissError() },

@@ -31,6 +31,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -146,11 +147,11 @@ fun Picker(label: String, display: String, options: List<Pair<String, String>>, 
         Box {
             Row(Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(16.dp)).background(Palette.Soft).border(1.dp, Palette.Line, RoundedCornerShape(16.dp)).clickable { open = true }.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(display.ifBlank { "—" }, fontSize = 16.sp, color = if (display.isBlank()) Palette.Muted else Palette.Ink, modifier = Modifier.weight(1f), maxLines = 1)
-                Text("▾", color = Palette.Muted)
+                Icon(Icons.Rounded.KeyboardArrowDown, null, tint = Palette.Muted, modifier = Modifier.size(22.dp))
             }
-            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = Palette.Card) {
                 if (allowNone) DropdownMenuItem(text = { Text("— Aucun —", color = Palette.Muted) }, onClick = { onPick(""); open = false })
-                options.forEach { (v, l) -> DropdownMenuItem(text = { Text(l) }, onClick = { onPick(v); open = false }) }
+                options.forEach { (v, l) -> DropdownMenuItem(text = { Text(l, color = Palette.Ink) }, onClick = { onPick(v); open = false }) }
             }
         }
         extra?.invoke()
@@ -172,7 +173,7 @@ fun DateField(label: String, value: String, onChange: (String) -> Unit, modifier
         val initial = runCatching { LocalDate.parse(value).atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli() }.getOrNull()
         val st = rememberDatePickerState(initialSelectedDateMillis = initial)
         DatePickerDialog(
-            onDismissRequest = { open = false },
+            onDismissRequest = { open = false }, colors = androidx.compose.material3.DatePickerDefaults.colors(containerColor = Palette.Card),
             confirmButton = { TextButton({ st.selectedDateMillis?.let { onChange(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate().toString()) }; open = false }) { Text("OK") } },
             dismissButton = { TextButton({ open = false }) { Text("Annuler") } },
         ) { DatePicker(st) }
@@ -334,13 +335,29 @@ fun EntityFormDialog(vm: AppViewModel, snap: Snapshot, table: String, record: JS
 /** Confirmation avant une suppression ou une action irréversible. */
 @Composable
 fun ConfirmDialog(title: String, text: String, confirm: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
-    androidx.compose.material3.AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = { Text(text) },
-        confirmButton = { TextButton(onConfirm) { Text(confirm, color = Palette.Red) } },
-        dismissButton = { TextButton(onDismiss) { Text("Annuler") } },
-    )
+    Dialog(onDismissRequest = onDismiss) {
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Palette.Card).padding(22.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Box(Modifier.size(52.dp).clip(CircleShape).background(Palette.Red.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.Delete, null, tint = Palette.Red, modifier = Modifier.size(26.dp))
+            }
+            Text(title, fontSize = 20.sp, fontWeight = FontWeight.Medium, color = Palette.Ink, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            Text(text, fontSize = 15.sp, lineHeight = 21.sp, color = Palette.Muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            VSpace(6.dp)
+            PrimaryButton(confirm, danger = true) { onConfirm() }
+            Box(Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(50)).background(Palette.Soft2).clickable(onClick = onDismiss), contentAlignment = Alignment.Center) {
+                Text("Annuler", fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Palette.Ink)
+            }
+        }
+    }
+}
+
+/** Petit encart d'information en tête d'un formulaire. */
+@Composable
+fun DialogHint(text: String) {
+    Text(text, fontSize = 14.sp, lineHeight = 20.sp, color = Palette.Muted, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.Soft).padding(14.dp))
 }
 
 data class MenuAction(val label: String, val danger: Boolean = false, val onClick: () -> Unit)

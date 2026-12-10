@@ -98,7 +98,7 @@ fun PaymentDialog(vm: AppViewModel, inv: JSONObject, snap: Snapshot, refund: Boo
                 vm.act(op(if (refund) "refund" else "payment", "invoiceId" to inv.id(), "payment" to p), if (refund) "Remboursement enregistré." else "Paiement enregistré.", fail = { error = it }) { onClose() }
             } } },
     ) {
-        Text(if (refund) "Déjà reçu : ${money(max, cur)}" else "Facture ${money(inv.num("amount"), cur)} · reste ${money(max, cur)}", fontSize = 14.sp, color = Palette.Muted)
+        DialogHint(if (refund) "Déjà reçu : ${money(max, cur)}" else "Facture ${money(inv.num("amount"), cur)} · reste à payer ${money(max, cur)}")
         OField("Montant", amount, { amount = it }, keyboard = KeyboardType.Decimal)
         DateField("Date", date, { date = it })
         Picker("Moyen de paiement", PAYMENT_METHODS.firstOrNull { it.first == method }?.second.orEmpty(), PAYMENT_METHODS, { method = it })
@@ -121,7 +121,7 @@ fun CancelDialog(vm: AppViewModel, inv: JSONObject, snap: Snapshot, onClose: () 
                 vm.act(op("cancelInvoice", "invoiceId" to inv.id(), "options" to JSONObject().put("refund", refund).put("method", method).put("reason", reason)), "Facture annulée.", fail = { error = it }) { onClose() }
             } } },
     ) {
-        Text("La facture reste dans l'historique mais ne compte plus dans vos totaux.", fontSize = 14.sp, color = Palette.Muted)
+        DialogHint("La facture reste dans l'historique mais ne compte plus dans vos totaux.")
         if (got > 0.005) {
             SwitchRow("Rembourser le client : ${money(got, cur)} déjà reçus", refund) { refund = it }
             if (refund) Picker("Moyen de remboursement", PAYMENT_METHODS.firstOrNull { it.first == method }?.second.orEmpty(), PAYMENT_METHODS, { method = it })
