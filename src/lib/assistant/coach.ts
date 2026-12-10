@@ -51,12 +51,13 @@ const DECISION = /\b(decisions?|decider|choisir|hesit\w*|should i|hanapa-kevitra
 const MOTIV = /\b(motivation|demotiv\w*|decourag\w*|burn ?out|epuis\w*|fatigu\w*|stress\w*|anxie\w*|tired|exhausted|discouraged|sosotra|reraka|ketraka|kivy|tsy misy hery|tsy mahay)\b/;
 const PRICING = /\b(mes tarifs|mon tarif|tarification|augmenter mes prix|combien facturer|negocier|pricing|my rates|raise my prices|vidiny (ho an'ny|amin'ny) asa|ahoana ny fametrahana vidiny)\b/;
 const MENTOR = /\b(mentor|coach|coaching|conseils?|advice|torohevitra|toro-hevitra|aide[- ]moi a|help me (grow|improve|plan)|developpement personnel|personal development|self[- ]improvement|fampandrosoana)\b/;
-const GROW = /\b(developper mon (activite|business|entreprise)|grow my (business|income)|hampitombo (ny )?(vola miditra|asa)|augmenter mes revenus|plus de clients|more clients|trouver des clients)\b/;
+const GROW = /\b(gagner plus|devenir riche|plus riche|get rich|make more money|earn more|become rich|hahazo vola be|hanambola|hampitombo ny vola|developper mon (activite|business|entreprise)|grow my (business|income)|hampitombo (ny )?(vola miditra|asa)|augmenter mes revenus|plus de clients|more clients|trouver des clients)\b/;
 
 const fixNums = (s: string) => s.replace(/(?<=\d),(?=\d{3}(?!\d))/g, " ");
 
-export function isCoach(original: string): boolean {
+export function isCoach(original: string, prev?: { intent?: string; amount?: number }): boolean {
   const t = norm(original);
+  if (prev?.intent === "goal" && prev.amount && DURATION.test(t)) return true;
   const amounts = parseAmounts(fixNums(original));
   if (GOAL.test(t) && (DURATION.test(t) || (amounts.length && /\b(atteindre|reach|comment|how|ahoana|economiser|epargner|save|hanangona|hitahiry|achieve)\b/.test(t)))) return true;
   return [BUDGET, DEBT, EMERGENCY, HABIT, TIME, DECISION, MOTIV, PRICING, MENTOR, GROW].some((r) => r.test(t));
@@ -86,7 +87,7 @@ function followUps(l: Lang, topic: "goal" | "budget" | "time" | "habit" | "decis
 
 const webTip = (l: Lang, q: string) => ({ fr: `Recherche web : ${q}`, en: `Recherche web : ${q}`, mg: `Recherche web : ${q}` })[l];
 
-export function coachReply(original: string, c: A.Ctx, ctxIntent?: string): Reply | null {
+export function coachReply(original: string, c: A.Ctx, prev?: { intent?: string; amount?: number }): Reply | null {
   const t = norm(original);
   const l = detectLang(original);
   const cur = c.currency;
@@ -97,13 +98,14 @@ export function coachReply(original: string, c: A.Ctx, ctxIntent?: string): Repl
   const todayIso = c.today.toISOString().slice(0, 10);
   const dueToday = c.data.tasks.filter((x) => x.status !== "done" && x.due_date === todayIso).length;
   const data = flow.hasData;
-  const ctx = (intent: string) => ({ intent });
+  const ctx = (intent: string, amount?: number) => ({ intent, ...(amount ? { amount } : {}) });
 
   /* ----- 1. Objectif financier chiffré ----- */
   const amounts = parseAmounts(fixNums(original)).filter((a) => !DURATION.test(norm(a.match)) );
   const dur = t.match(DURATION);
-  if (GOAL.test(t) && (dur || amounts.length)) {
-    const target = (amounts.find((a) => a.hasUnit || a.value >= 10000) ?? amounts[0])?.value;
+  const followDur = !!dur && prev?.intent === "goal" && !!prev.amount && !amounts.length;
+  if ((GOAL.test(t) || followDur) && (dur || amounts.length)) {
+    const target = (amounts.find((a) => a.hasUnit || a.value >= 10000) ?? amounts[0])?.value ?? prev?.amount;
     if (target && target > 0) {
       if (!dur) {
         return {
@@ -113,7 +115,7 @@ export function coachReply(original: string, c: A.Ctx, ctxIntent?: string): Repl
             mg: `Voasoratra ny tanjona **${money(target, cur)}** 🎯. **Ao anatin'ny fotoana ohatrinona** no tianao hahatratrarana azy? (ohatra « ao anatin'ny 8 volana » na « 2 taona »). Hakajiko ny vola ilaina isam-bolana ary hampitahaina amin'ny vola miditra sy lany marina.`,
           }),
           suggestions: [pick(l, { fr: `Comment économiser ${money(target, cur)} en 6 mois ?`, en: `How to save ${money(target, cur)} in 6 months?`, mg: `Ahoana ny hanangona ${money(target, cur)} ao anatin'ny 6 volana?` }), pick(l, { fr: `Comment économiser ${money(target, cur)} en 12 mois ?`, en: `How to save ${money(target, cur)} in 12 months?`, mg: `Ahoana ny hanangona ${money(target, cur)} ao anatin'ny 12 volana?` }), pick(l, { fr: `Comment économiser ${money(target, cur)} en 24 mois ?`, en: `How to save ${money(target, cur)} in 24 months?`, mg: `Ahoana ny hanangona ${money(target, cur)} ao anatin'ny 24 volana?` })],
-          context: ctx("goal"),
+          context: ctx("goal", target),
         };
       }
       const n = parseFloat(dur[1].replace(",", "."));
@@ -138,7 +140,7 @@ export function coachReply(original: string, c: A.Ctx, ctxIntent?: string): Repl
       });
       const goalName = (/(voiture|car|auto|vehicule)/.test(t) ? "Voiture" : /(maison|house|trano)/.test(t) ? "Maison" : /(terrain|tany)/.test(t) ? "Terrain" : /(moto)/.test(t) ? "Moto" : /(voyage|trip|travel|dia)/.test(t) ? "Voyage" : /(ordinateur|laptop|pc)/.test(t) ? "Ordinateur" : /(urgence|emergency|vonjy)/.test(t) ? "Fonds d'urgence" : /(business|entreprise|asa)/.test(t) ? "Business" : "Mon objectif");
       const pending: Pending = { kind: "create", entity: "savings_goals", values: { name: goalName, target_amount: target, target_date: endIso, note: `Plan : ${money(perMonth, cur)}/mois` }, label: `objectif d'épargne « ${goalName} »` };
-      return { text, suggestions: ["Oui, confirmer", "Non, annuler"], pending, context: ctx("goal") };
+      return { text, suggestions: ["Oui, confirmer", "Non, annuler"], pending, context: ctx("goal", target) };
     }
   }
 
@@ -253,7 +255,7 @@ export function coachReply(original: string, c: A.Ctx, ctxIntent?: string): Repl
     };
   }
 
-  void ctxIntent; void webTip;
+  void webTip;
   return null;
 }
 

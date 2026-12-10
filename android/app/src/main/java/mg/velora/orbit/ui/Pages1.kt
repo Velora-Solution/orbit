@@ -574,6 +574,9 @@ private fun UpdateRow() {
             busy = false
         }
     }
+    var history by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<List<mg.velora.orbit.Updater.Entry>>(emptyList()) }
+    var showAll by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { history = mg.velora.orbit.Updater.history() }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionLabel("APPLICATION")
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Palette.Card).clickable(enabled = !busy) { run() }.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -584,6 +587,26 @@ private fun UpdateRow() {
                 Text("Mise à jour", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Palette.Ink)
                 Text(status, fontSize = 13.sp, color = Palette.Muted)
             }
+        }
+        if (history.isNotEmpty()) {
+            SectionLabel("HISTORIQUE DES MISES À JOUR")
+            val shown = if (showAll) history else history.take(3)
+            GroupCard {
+                shown.forEachIndexed { i, h ->
+                    val current = h.versionCode == mg.velora.orbit.BuildConfig.VERSION_CODE
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Version ${h.versionName}", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Palette.Ink, modifier = Modifier.weight(1f))
+                            if (current) Tag("Installée", Palette.Green) else if (h.versionCode > mg.velora.orbit.BuildConfig.VERSION_CODE) Tag("Nouvelle", Palette.Orange)
+                        }
+                        if (h.date.isNotBlank()) Text(frDate(h.date), fontSize = 12.sp, color = Palette.Muted)
+                        h.notes.forEach { Text("•  $it", fontSize = 13.sp, color = Palette.Ink, lineHeight = 18.sp) }
+                    }
+                    if (i < shown.lastIndex) GroupDivider(start = 16.dp)
+                }
+            }
+            if (history.size > 3) Text(if (showAll) "Réduire" else "Voir tout l'historique (${history.size})", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink,
+                modifier = Modifier.clip(RoundedCornerShape(50)).clickable { showAll = !showAll }.padding(horizontal = 8.dp, vertical = 8.dp))
         }
     }
 }

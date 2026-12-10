@@ -1,0 +1,118 @@
+[
+  {
+    "versionCode": 46,
+    "versionName": "1.9.2",
+    "date": "2026-12-10",
+    "notes": [
+      "Assistant : conversation en français, anglais et malagasy (humour, états d'âme, présentation)",
+      "Glossaire intégré : acompte, devis, TVA, NIF, STAT, marge, trésorerie…",
+      "Réponse de repli plus utile, et mémoire de l'objectif pour enchaîner les questions",
+      "Historique des mises à jour et des modifications"
+    ]
+  },
+  {
+    "versionCode": 44,
+    "versionName": "1.9.1",
+    "date": "2026-12-10",
+    "notes": [
+      "Facturation : filtre des factures en liste déroulante avec compteurs"
+    ]
+  },
+  {
+    "versionCode": 43,
+    "versionName": "1.9.0",
+    "date": "2026-12-10",
+    "notes": [
+      "Mentor : plan chiffré pour atteindre un objectif, budget, fonds d'urgence, dettes, habitudes, temps, décisions (fr/en/mg)",
+      "Notification quand les dépenses du mois sont anormalement élevées"
+    ]
+  },
+  {
+    "versionCode": 42,
+    "versionName": "1.8.1",
+    "date": "2026-12-10",
+    "notes": [
+      "Rédaction automatique du contrat selon le projet (droit malgache, options modifiables, code source livré ou non)"
+    ]
+  },
+  {
+    "versionCode": 41,
+    "versionName": "1.8.0",
+    "date": "2026-12-10",
+    "notes": [
+      "Aperçu professionnel des factures, devis et contrats (PDF)",
+      "Envoi par WhatsApp, e-mail ou autre application",
+      "Page Contacts de tous les clients",
+      "Saisie des montants avec séparateur de milliers",
+      "Cloche de notifications sur l'accueil"
+    ]
+  },
+  {
+    "versionCode": 40,
+    "versionName": "1.7.6",
+    "date": "2026-12-10",
+    "notes": [
+      "États vides plus clairs, échéancier du contrat, libellé des charges récurrentes"
+    ]
+  },
+  {
+    "versionCode": 39,
+    "versionName": "1.7.5",
+    "date": "2026-12-10",
+    "notes": [
+      "Accueil : carrousel de cartes récap à balayer",
+      "Mode sombre adouci",
+      "Retour arrière plus logique",
+      "Bouton Mise à jour dans Plus"
+    ]
+  },
+  {
+    "versionCode": 37,
+    "versionName": "1.7.3",
+    "date": "2026-12-10",
+    "notes": [
+      "Épargne : raccourci Historique"
+    ]
+  },
+  {
+    "versionCode": 36,
+    "versionName": "1.7.2",
+    "date": "2026-12-10",
+    "notes": [
+      "Épargne : illustration voiture pour les objectifs de véhicule"
+    ]
+  },
+  {
+    "versionCode": 35,
+    "versionName": "1.7.1",
+    "date": "2026-12-10",
+    "notes": [
+      "Épargne : action Partager"
+    ]
+  },
+  {
+    "versionCode": 34,
+    "versionName": "1.7.0",
+    "date": "2026-12-10",
+    "notes": [
+      "Calendrier : planning heure par heure",
+      "Tâches avec heure de début et de fin"
+    ]
+  },
+  {
+    "versionCode": 33,
+    "versionName": "1.6.3",
+    "date": "2026-12-10",
+    "notes": [
+      "Pastilles de statut avec point de couleur"
+    ]
+  },
+  {
+    "versionCode": 32,
+    "versionName": "1.6.2",
+    "date": "2026-12-10",
+    "notes": [
+      "Finances : graphique en anneau des dépenses"
+    ]
+  }
+]

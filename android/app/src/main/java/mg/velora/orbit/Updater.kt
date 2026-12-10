@@ -28,6 +28,22 @@ object Updater {
         }.getOrNull()
     }
 
+    data class Entry(val versionCode: Int, val versionName: String, val date: String, val notes: List<String>)
+
+    /** Historique des versions publiées (la plus récente en premier). */
+    suspend fun history(): List<Entry> = withContext(Dispatchers.IO) {
+        runCatching {
+            val c = URL(BuildConfig.WEB_URL + "/update/history.json?t=" + System.currentTimeMillis()).openConnection() as HttpURLConnection
+            c.connectTimeout = 10000; c.readTimeout = 10000
+            if (c.responseCode != 200) return@runCatching emptyList<Entry>()
+            val a = org.json.JSONArray(c.inputStream.bufferedReader().readText())
+            (0 until a.length()).map { k ->
+                val o = a.getJSONObject(k); val n = o.optJSONArray("notes")
+                Entry(o.getInt("versionCode"), o.optString("versionName"), o.optString("date"), (0 until (n?.length() ?: 0)).map { n!!.getString(it) })
+            }
+        }.getOrDefault(emptyList())
+    }
+
     fun isNewer(i: Info) = i.versionCode > BuildConfig.VERSION_CODE
 
     /** Télécharge l'APK dans le cache ; `onProgress` reçoit un pourcentage (0–100). */

@@ -53,7 +53,7 @@ export function smallTalk(message: string, t: string, name: string, c: A.Ctx): {
   if (/\b(ca va|comment vas[- ]tu|comment allez[- ]vous|tu vas bien|ca roule|izay tsara|manao ahoana ianao)\b/.test(t) && words <= 8) {
     return { text: mg ? `Tsara ihany aho, misaotra! 😊 ${brief}\n\nInona no hanaovana ankehitriny?` : `Ça va très bien, merci de demander ! 😊 Et vous, ${name} ?\n\n${brief}\n\nOn regarde quelque chose ensemble ?`, suggestions: S };
   }
-  if (/^(merci|misaotra|super|parfait|genial|top|excellent|bravo|ok merci|nickel|cool|tres bien|tsara)\b/.test(t) && words <= 5) {
+  if (/^(merci|misaotra|super|parfait|genial|top|excellent|bravo|ok merci|nickel|cool|tres bien|tsara)\b/.test(t) && words <= 5 && !/\bve\b/i.test(message) && !/\?/.test(message)) {
     return { text: mg ? pick(["Tsy misy fisaorana! 😊 Raha mila zavatra hafa ianao dia eto foana aho.", "Faly aho nanampy! Misy zavatra hafa ve?"], message) : pick([`Avec plaisir ${name} ! 😊 Si vous voulez, je peux aussi regarder vos factures en retard ou l’avancement de vos projets.`, "Content d’avoir pu aider ! Une autre question ? Je peux creuser n’importe quel projet, client ou facture.", "Je vous en prie ! Dites-moi si je peux faire autre chose."], message), suggestions: S };
   }
   if (/^(au revoir|a bientot|bye|a plus|bonne (journee|soiree|nuit)|veloma|salut a plus)\b/.test(t) && words <= 5) {

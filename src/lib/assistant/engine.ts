@@ -11,6 +11,7 @@ import { amountAfter, findMatches, no, norm, parseAmounts, parseDate, parsePerio
 import { webSearch } from "./web";
 import { frame, smallTalk } from "./chat";
 import { coachReply, isCoach } from "./coach";
+import { fallback, helpText, langOf, talk } from "./talk";
 import { addPayment, addRefund, cancelInvoice, createTrancheInvoice } from "../payments";
 import { methodLabel, tranchesOf, trancheState } from "../billing";
 
@@ -27,7 +28,7 @@ export type Pending = {
   contractId?: string;
   index?: number;
 };
-export type AssistantContext = { intent?: string };
+export type AssistantContext = { intent?: string; amount?: number };
 export type Reply = { text: string; suggestions?: string[]; pending?: Pending | null; context?: AssistantContext };
 
 type Input = {
@@ -92,17 +93,22 @@ export async function answer(input: Input): Promise<Reply> {
     if (no(message) || no(input.message)) return { text: "D’accord, j’annule cette action. Rien n’a été modifié.", suggestions: SUGGEST_MAIN };
   }
 
-  if (/\b(aide|help|que sais[- ]tu|que peux[- ]tu|tu sais faire|tes capacites|fonctionnalites|comment (ca )?(marche|fonctionne))\b/.test(t)) return { text: HELP(input.name), suggestions: SUGGEST_MAIN };
+  const lang = langOf(input.message);
+  if (/\b(aide|help|que sais[- ]tu|que peux[- ]tu|tu sais faire|tes capacites|fonctionnalites|comment (ca )?(marche|fonctionne))\b/.test(t) && !/\b(comment (ca )?(marche|fonctionne))\b.*\b(facture|projet)\b/.test(t)) return { text: lang === "fr" ? HELP(input.name) : helpText(lang, input.name), suggestions: SUGGEST_MAIN };
+
+  const data = await loadAll(supabase);
+  const c: A.Ctx = { data, currency: input.currency, today: new Date(), name: input.name };
+
+  // Conversation, humour, états d’âme, glossaire (fr / en / mg)
+  const talked = talk(input.message, c);
+  if (talked) return { ...talked, context: input.context };
 
   // Recherche web (explicite ou question de culture générale)
   const web = webQuery(message, t);
   if (web) return doWeb(web);
 
-  const data = await loadAll(supabase);
-  const c: A.Ctx = { data, currency: input.currency, today: new Date(), name: input.name };
-
-  if (isCoach(input.message)) {
-    const coached = coachReply(input.message, c, input.context?.intent);
+  if (isCoach(input.message, input.context)) {
+    const coached = coachReply(input.message, c, input.context);
     if (coached) return coached;
   }
 
@@ -219,13 +225,9 @@ function analyse(message: string, t: string, c: A.Ctx, ctx?: AssistantContext, o
       return ret(A.quotes(c, { client }), "quotes");
   }
 
-  // Compréhension partielle : proposer une recherche web plutôt que d’inventer
-  const q = message.trim().replace(/[?!.]+$/, "");
-  return {
-    text: `Je n’ai pas bien compris votre demande. Je peux analyser vos **projets, clients, factures, dépenses, contrats et devis**, créer ou modifier des éléments, exporter vos données et faire des recherches web.\n\nSi votre question porte sur un sujet extérieur à Orbit, je peux lancer une recherche sur le web.`,
-    suggestions: [...SUGGEST_MAIN.slice(0, 3), `Recherche web : ${q.slice(0, 80)}`],
-    context: ctx,
-  };
+  // Compréhension partielle : réponse de repli dans la langue de l’utilisateur
+  const q = message.trim().replace(/[?!.\s]+$/, "");
+  return { ...fallback(original, langOf(original), q), context: ctx };
 }
 
 /** Client dont un mot du nom (ex. « Rakoto » pour « Rakoto Jean ») figure dans le message, s’il est unique. */
@@ -249,7 +251,7 @@ function webQuery(message: string, t: string): string | null {
   const w = message.match(/^\s*recherche web\s*:\s*(.+)$/i);
   if (w) return w[1].trim();
   const know = message.match(/^\s*(?:qu'?est[- ]ce que?|c'est quoi|qui est|qui etait|definition de|d[ée]finition de|que signifie|explique(?:-moi)?)\s+(?:un |une |le |la |les |l'|d'|de |du )?(.{3,})$/i);
-  if (know && !/\b(mon|ma|mes)\b/.test(t)) return know[1].replace(/[?!.]+$/, "").trim();
+  if (know && !/\b(mon|ma|mes)\b/.test(t) && !/\b(depenses?|revenus?|factures?|projets?|clients?|taches?|paiements?|contrats?|devis|ce mois|cette annee|situation)\b/.test(t)) return know[1].replace(/[?!.]+$/, "").trim();
   return null;
 }
 
