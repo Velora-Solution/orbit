@@ -192,6 +192,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun logout() {
+        mg.velora.orbit.ui.AppLock.clear(getApplication())
         store.clear()
         session = null
         snapshot = null

@@ -1,6 +1,6 @@
 {
-  "versionCode": 46,
-  "versionName": "1.9.2",
+  "versionCode": 47,
+  "versionName": "1.10.0",
   "url": "/update/Orbit.apk",
-  "notes": "Assistant : conversation en français, anglais et malagasy (humour, états d'âme, présentation) · Glossaire intégré : acompte, devis, TVA, NIF, STAT, marge, trésorerie… · Réponse de repli plus utile, et mémoire de l'objectif pour enchaîner les questions · Historique des mises à jour et des modifications"
+  "notes": "Code de verrouillage à 4 chiffres à l'ouverture (activer, modifier, désactiver dans Mon compte) · Code oublié : reconnexion avec le mot de passe · Blocage temporaire après 5 essais ratés"
 }

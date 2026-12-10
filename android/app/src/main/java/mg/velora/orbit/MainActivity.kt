@@ -106,6 +106,8 @@ import java.time.LocalDate
 class MainActivity : ComponentActivity() {
     private val vm: AppViewModel by viewModels()
     private var pendingRoute by mutableStateOf<String?>(null)
+    private var locked by mutableStateOf(false)
+    private var leftAt = 0L
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -113,6 +115,7 @@ class MainActivity : ComponentActivity() {
         Palette.load(this)
         Alerts.createChannel(this)
         pendingRoute = intent?.getStringExtra(Alerts.EXTRA_ROUTE)
+        locked = mg.velora.orbit.ui.AppLock.hasPin(this)
         setContent {
             OrbitTheme {
                 val dark = Palette.dark
@@ -125,9 +128,17 @@ class MainActivity : ComponentActivity() {
                     window.decorView.setBackgroundColor(if (dark) 0xFF0A0A0B.toInt() else 0xFFF4F4F6.toInt())
                     onDispose { }
                 }
-                Root(vm, pendingRoute) { pendingRoute = null }
+                Root(vm, pendingRoute, locked, { locked = false }) { pendingRoute = null }
             }
         }
+    }
+
+    override fun onStop() { super.onStop(); leftAt = android.os.SystemClock.elapsedRealtime() }
+
+    override fun onStart() {
+        super.onStart()
+        // Retour dans l'application après plus de 30 s : le code est redemandé.
+        if (leftAt > 0 && android.os.SystemClock.elapsedRealtime() - leftAt > 30_000 && mg.velora.orbit.ui.AppLock.hasPin(this)) locked = true
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -148,9 +159,10 @@ private fun tabIndex(route: String) = when {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Root(vm: AppViewModel, incoming: String?, consumed: () -> Unit) {
+private fun Root(vm: AppViewModel, incoming: String?, locked: Boolean, onUnlock: () -> Unit, consumed: () -> Unit) {
     val ctx = LocalContext.current
     if (vm.session == null) { LoginScreen(vm); return }
+    if (locked && mg.velora.orbit.ui.AppLock.hasPin(ctx)) { mg.velora.orbit.ui.LockScreen(ctx, onUnlock) { vm.logout(); onUnlock() }; return }
 
     val stack = rememberSaveable(saver = listSaver(save = { it.toList() }, restore = { it.toMutableStateList() })) { mutableStateListOf("home") }
     val route = stack.last()
@@ -265,7 +277,7 @@ private fun Root(vm: AppViewModel, incoming: String?, consumed: () -> Unit) {
     if (snap != null && newForm != null) EntityFormDialog(vm, snap, newForm!!, null, emptyMap(), onClose = { newForm = null })
 
     if (showMenu) AvatarSheet(
-        s, vm.meta?.let { m -> m.optString("business_name", "") }.orEmpty(), alertCount, "1.9.2",
+        s, vm.meta?.let { m -> m.optString("business_name", "") }.orEmpty(), alertCount, "1.10.0",
         onGo = { showMenu = false; go(it) },
         onWeb = { showMenu = false; openWeb(ctx, "/") },
         onLogout = { showMenu = false; Alerts.cancel(ctx); vm.logout() },

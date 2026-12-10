@@ -141,6 +141,7 @@ class ShotTest {
     @Test fun finances() = shoot("finances") { v, s -> FinancesScreen(v, s, "expenses", nav) }
     @Test fun savings() = shoot("savings") { v, s -> SavingsScreen(v, s, nav) }
     @Test fun account() = shoot("account") { v, _ -> AccountScreen(v, nav) }
+    @Test fun lock() = shoot("lock") { _, _ -> mg.velora.orbit.ui.LockScreen(androidx.test.core.app.ApplicationProvider.getApplicationContext(), {}, {}) }
     @Test fun notifications() = shoot("notifications") { v, s -> NotificationsScreen(v, s, nav) }
     @Test fun search() = shoot("search") { v, s -> SearchScreen(v, s, nav) }
     @Test fun billingPayments() = shoot("billing_payments") { v, s -> BillingScreen(v, s, "payments", nav) }

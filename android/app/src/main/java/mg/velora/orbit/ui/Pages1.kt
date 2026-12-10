@@ -458,6 +458,7 @@ fun AccountScreen(vm: AppViewModel, nav: Nav) {
             }
         }
         item { SectionLabel("Sécurité") }
+        item { val c = androidx.compose.ui.platform.LocalContext.current; WhiteCard { LockSettingsCard(c) { vm.toast = it } } }
         item { WhiteCard { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Changer le mot de passe", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Palette.Ink)
             OField("Nouveau mot de passe (8 caractères minimum)", pwd, { pwd = it; pwdError = null })
