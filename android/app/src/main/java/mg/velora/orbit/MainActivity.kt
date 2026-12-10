@@ -263,7 +263,7 @@ private fun Root(vm: AppViewModel, incoming: String?, consumed: () -> Unit) {
     if (snap != null && newForm != null) EntityFormDialog(vm, snap, newForm!!, null, emptyMap(), onClose = { newForm = null })
 
     if (showMenu) AvatarSheet(
-        s, vm.meta?.let { m -> m.optString("business_name", "") }.orEmpty(), alertCount, "1.7.5",
+        s, vm.meta?.let { m -> m.optString("business_name", "") }.orEmpty(), alertCount, "1.7.6",
         onGo = { showMenu = false; go(it) },
         onWeb = { showMenu = false; openWeb(ctx, "/") },
         onLogout = { showMenu = false; Alerts.cancel(ctx); vm.logout() },

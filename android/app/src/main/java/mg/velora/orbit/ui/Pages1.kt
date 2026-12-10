@@ -472,7 +472,7 @@ fun AccountScreen(vm: AppViewModel, nav: Nav) {
 fun SettingsScreen(vm: AppViewModel, nav: Nav) {
     val meta = vm.meta
     androidx.compose.runtime.LaunchedEffect(Unit) { vm.loadMeta() }
-    if (meta == null) { SubPage("Entreprise", nav) { item { EmptyNote("Chargement…") } }; return }
+    if (meta == null) { SubPage("Entreprise", nav) { item { LoadingState(true, null) {} } }; return }
     fun m(k: String) = meta.str(k).orEmpty()
     var cur by remember(meta) { mutableStateOf(m("currency").ifBlank { "MGA" }) }
     val f = remember(meta) { mutableStateOf(listOf("business_name", "business_address", "business_contact", "business_email", "business_phone", "business_nif", "business_stat", "business_bank", "business_footer", "default_tax", "payment_days", "relance_before", "relance_after").associateWith { k -> m(k).ifBlank { when (k) { "payment_days" -> "30"; "relance_before" -> "3"; "relance_after" -> "3,7,15"; else -> "" } } }) }
