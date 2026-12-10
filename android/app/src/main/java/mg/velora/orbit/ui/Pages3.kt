@@ -16,6 +16,7 @@ import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.graphics.Brush
@@ -265,6 +266,7 @@ fun SavingDetail(vm: AppViewModel, snap: Snapshot, id: String, nav: Nav) {
     var entryFor by remember { mutableStateOf<Boolean?>(null) }
     var del by remember { mutableStateOf(false) }
     val cur = vm.session!!.currency
+    val ctx = androidx.compose.ui.platform.LocalContext.current
     val today = LocalDate.now()
     val mine = snap.rows("savings_entries").filter { it.str("goal_id") == id }.sortedByDescending { it.str("entry_on") }
     val s = mine.sumOf { it.num("amount") }
@@ -295,8 +297,8 @@ fun SavingDetail(vm: AppViewModel, snap: Snapshot, id: String, nav: Nav) {
         }
         item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                listOf(Triple(Icons.Rounded.Add, "Déposer", 0), Triple(Icons.Rounded.Remove, "Retirer", 1), Triple(Icons.Rounded.Edit, "Modifier", 2)).forEach { (ic, label, k) ->
-                    Column(Modifier.clip(RoundedCornerShape(18.dp)).clickable { when (k) { 0 -> entryFor = true; 1 -> if (s > 0.005) entryFor = false; else -> form = FormReq("savings_goals", g) } }.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(Triple(Icons.Rounded.Add, "Déposer", 0), Triple(Icons.Rounded.Remove, "Retirer", 1), Triple(Icons.Rounded.Share, "Partager", 3), Triple(Icons.Rounded.Edit, "Modifier", 2)).forEach { (ic, label, k) ->
+                    Column(Modifier.clip(RoundedCornerShape(18.dp)).clickable { when (k) { 0 -> entryFor = true; 1 -> if (s > 0.005) entryFor = false; 3 -> shareText(ctx, g.str("name").orEmpty() + " : " + money(s, cur) + (if (target > 0) " sur " + money(target, cur) + " (" + (s / target * 100).toInt().coerceAtMost(100) + " %)" else "") + (date?.let { ", avant le " + frDate(it.toString()) } ?: "")); else -> form = FormReq("savings_goals", g) } }.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(ic, label, tint = Palette.Ink, modifier = Modifier.size(28.dp))
                         Text(label, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = Palette.Ink)
                     }
@@ -325,4 +327,8 @@ fun SavingDetail(vm: AppViewModel, snap: Snapshot, id: String, nav: Nav) {
     FormHost(vm, snap, form) { form = null }
     entryFor?.let { dep -> SavingsEntryDialog(vm, g, dep) { entryFor = null } }
     if (del) ConfirmDialog("Supprimer cet objectif ?", "« ${g.str("name")} » et ses dépôts seront supprimés.", "Supprimer", { del = false }) { del = false; vm.act(op("delete", "entity" to "savings_goals", "id" to g.id()), "Objectif supprimé.") { nav.back() } }
+}
+
+private fun shareText(ctx: android.content.Context, text: String) {
+    ctx.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, text), "Partager"))
 }
