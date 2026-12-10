@@ -19,6 +19,15 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AccountBalanceWallet
+import androidx.compose.material.icons.rounded.Business
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.People
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.ReceiptLong
+import androidx.compose.material.icons.rounded.Savings
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
@@ -105,27 +114,48 @@ fun DeleteRow(label: String, what: String, onConfirm: () -> Unit) {
 
 // ───────────────────────── Menu « Plus » ─────────────────────────
 
+private data class PlusEntry(val route: String, val title: String, val sub: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val tint: Color)
+
 @Composable
 fun PlusScreen(vm: AppViewModel, nav: Nav) {
-    val items = listOf(
-        Triple("clients", "Clients", "Fiches, contacts, historique"),
-        Triple("documents:contracts", "Contrats et devis", "Échéanciers, devis proforma"),
-        Triple("billing:overview", "Facturation", "Factures, paiements, relances"),
-        Triple("finances:invoices", "Finances", "Dépenses et charges récurrentes"),
-        Triple("savings", "Épargne et objectifs", "Mettre de l'argent de côté"),
-        Triple("search", "Recherche", "Dans tout Orbit"),
-        Triple("account", "Mon compte", "Profil et mot de passe"),
-        Triple("settings", "Entreprise", "Coordonnées, TVA, relances"),
+    val gestion = listOf(
+        PlusEntry("clients", "Clients", "Fiches, contacts, historique", Icons.Rounded.People, Palette.Blue),
+        PlusEntry("documents:contracts", "Contrats et devis", "Échéanciers, devis proforma", Icons.Rounded.Description, Palette.Pink),
+        PlusEntry("billing:overview", "Facturation", "Factures, paiements, relances", Icons.Rounded.ReceiptLong, Palette.Green),
     )
-    SubPage("Plus", nav) {
-        items(items.size) { i ->
-            val (r, t, s) = items[i]
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Palette.Card).clickable { nav.go(r) }.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) { Text(t, fontSize = 17.sp, fontWeight = FontWeight.Medium, color = Palette.Ink); Text(s, fontSize = 13.sp, color = Palette.Muted) }
-                Text("›", fontSize = 22.sp, color = Palette.Muted)
+    val argent = listOf(
+        PlusEntry("finances:invoices", "Finances", "Dépenses et charges récurrentes", Icons.Rounded.AccountBalanceWallet, Palette.Orange),
+        PlusEntry("savings", "Épargne et objectifs", "Mettre de l'argent de côté", Icons.Rounded.Savings, Palette.Green),
+    )
+    val outils = listOf(
+        PlusEntry("search", "Recherche", "Dans tout Orbit", Icons.Rounded.Search, Palette.Blue),
+        PlusEntry("account", "Mon compte", "Profil et mot de passe", Icons.Rounded.Person, Palette.Pink),
+        PlusEntry("settings", "Entreprise", "Coordonnées, TVA, relances", Icons.Rounded.Business, Palette.Orange),
+    )
+    @Composable fun group(title: String, entries: List<PlusEntry>) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(title.uppercase(), fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp, color = Palette.Muted, modifier = Modifier.padding(start = 6.dp))
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Palette.Card)) {
+                entries.forEachIndexed { i, e ->
+                    Row(Modifier.fillMaxWidth().clickable { nav.go(e.route) }.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(e.tint.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
+                            Icon(e.icon, null, tint = e.tint, modifier = Modifier.size(24.dp))
+                        }
+                        Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+                            Text(e.title, fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Palette.Ink)
+                            Text(e.sub, fontSize = 13.sp, color = Palette.Muted)
+                        }
+                        Icon(Icons.Rounded.ChevronRight, null, tint = Palette.Muted, modifier = Modifier.size(22.dp))
+                    }
+                    if (i < entries.lastIndex) Box(Modifier.padding(start = 72.dp).fillMaxWidth().height(1.dp).background(Palette.Line))
+                }
             }
         }
-        item { SoftButton("Se déconnecter", danger = true, modifier = Modifier.fillMaxWidth()) { vm.logout() } }
+    }
+    SubPage("Plus", nav) {
+        item { group("Gestion", gestion) }
+        item { group("Argent", argent) }
+        item { group("Outils et réglages", outils) }
     }
 }
 

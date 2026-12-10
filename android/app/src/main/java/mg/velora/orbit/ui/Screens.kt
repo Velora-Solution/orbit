@@ -238,9 +238,14 @@ fun HomeScreen(vm: AppViewModel, snap: Snapshot, nav: Nav, header: @Composable (
 private fun TodayWidget(today: LocalDate, upcoming: List<Event>, nav: Nav) {
     GradientCard(Palette.Today, Modifier.fillMaxWidth(), radius = 26.dp, onClick = { nav.go("calendar") }) {
         Row(Modifier.padding(14.dp).height(170.dp)) {
-            Column(Modifier.width(112.dp).fillMaxHeight(), verticalArrangement = Arrangement.SpaceBetween) {
-                Text(today.shortLabel().replaceFirstChar { it.uppercase() }, fontSize = 30.sp, fontWeight = FontWeight.Medium, color = Palette.TodayInk, lineHeight = 32.sp)
-                Text(today.weekdayLong(), fontSize = 14.sp, color = Palette.TodayInk.copy(alpha = 0.8f))
+            Column(Modifier.width(116.dp).fillMaxHeight().padding(start = 4.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                Text(today.month.getDisplayName(DayStyle.SHORT, FR).replace(".", "").uppercase(), fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp, color = Palette.TodayInk.copy(alpha = 0.85f))
+                Text(today.dayOfMonth.toString(), fontSize = 76.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif, fontWeight = FontWeight.Bold, color = Palette.TodayInk, lineHeight = 76.sp,
+                    style = androidx.compose.ui.text.TextStyle(platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false)))
+                Column {
+                    Text(today.weekdayLong(), fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Palette.TodayInk)
+                    Text(today.year.toString(), fontSize = 13.sp, color = Palette.TodayInk.copy(alpha = 0.75f))
+                }
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (upcoming.isEmpty()) {
