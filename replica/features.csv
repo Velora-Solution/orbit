@@ -1,0 +1,9 @@
+priorite,fonction,bonsai,moxie,orbit,ecart,confiance_source
+1,Minuteur vers lignes de facture,oui,oui,non,total,moyenne (marketing + extraits)
+2,Devis accepte vers facture en un geste,oui,oui,partiel (quoteToInvoice),partiel,moyenne
+3,Factures recurrentes,oui,oui,depenses seulement,total,moyenne
+4,Relances envoyees automatiquement,oui,oui (cadence reglable),oui (cron quotidien),faible - verifier config prod,moyenne
+5,Rapport mensuel exportable,rapports,rapports,page /print/rapport,partiel - a confirmer,faible
+6,Lien client en lecture seule,oui (portail),oui (portail sans compte),non,total,moyenne
+-,Signature electronique des devis/contrats,oui (palier payant),oui,non,hors priorites,faible
+-,Gestion de projet avancee,limitee,limitee,taches + projets,aucun,faible (sources concurrentes)
