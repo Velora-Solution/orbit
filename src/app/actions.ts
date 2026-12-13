@@ -382,3 +382,62 @@ export async function clearChat() {
   if (data.user) await supabase.from("chat_messages").delete().eq("user_id", data.user.id);
   revalidatePath("/assistant");
 }
+
+/* ---------- Minuteur par projet → lignes de facture ---------- */
+
+/** Démarre un minuteur sur un projet (un seul minuteur actif par utilisateur). */
+export async function startTimer(projectId: string, description: string): Promise<ActionResult> {
+  const supabase = await createClient();
+  const { data: running } = await supabase.from("time_entries").select("id").is("ended_at", null).maybeSingle();
+  if (running) return { error: "Un minuteur est déjà en cours : arrêtez-le d’abord." };
+  const { error } = await supabase.from("time_entries").insert({ project_id: projectId, description: description.trim().slice(0, 200) });
+  if (error) return { error: error.message };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+export async function stopTimer(id: string): Promise<ActionResult> {
+  const supabase = await createClient();
+  const { error } = await supabase.from("time_entries").update({ ended_at: new Date().toISOString() }).eq("id", id).is("ended_at", null);
+  if (error) return { error: error.message };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+export async function deleteTimeEntry(id: string): Promise<ActionResult> {
+  const supabase = await createClient();
+  const { error } = await supabase.from("time_entries").delete().eq("id", id).is("invoice_id", null);
+  if (error) return { error: error.message };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+/** Crée une facture dont chaque entrée de temps non facturée devient une ligne (heures × taux), puis les marque facturées. */
+export async function timeToInvoice(projectId: string, hourlyRate: number): Promise<ActionResult & { id?: string }> {
+  if (!Number.isFinite(hourlyRate) || hourlyRate <= 0) return { error: "Indiquez un taux horaire supérieur à 0." };
+  const supabase = await createClient();
+  const { data: project } = await supabase.from("projects").select("id,client_id").eq("id", projectId).maybeSingle();
+  if (!project) return { error: "Projet introuvable" };
+  const { data: entries } = await supabase
+    .from("time_entries").select("id,description,started_at,ended_at").eq("project_id", projectId).is("invoice_id", null).not("ended_at", "is", null).order("started_at");
+  if (!entries?.length) return { error: "Aucune entrée de temps terminée à facturer." };
+  const items = entries.map((e) => {
+    const hours = Math.max(0, (new Date(e.ended_at!).getTime() - new Date(e.started_at).getTime()) / 3_600_000);
+    return {
+      description: `${e.description || "Temps de travail"} (${new Date(e.started_at).toISOString().slice(0, 10)})`,
+      qty: Math.round(hours * 100) / 100,
+      price: hourlyRate,
+    };
+  }).filter((i) => i.qty > 0);
+  if (!items.length) return { error: "Les entrées sont trop courtes pour être facturées." };
+  const s = await getSettings();
+  const res = await insertRecord(supabase, "invoices", {
+    client_id: project.client_id, project_id: projectId, kind: "full", items, tax_rate: 0,
+    issue_date: todayIso(), due_date: daysAgo(-s.paymentDays), status: "unpaid",
+  });
+  if (res.error) return { error: res.error.message };
+  const { error } = await supabase.from("time_entries").update({ invoice_id: res.data.id }).in("id", entries.map((e) => e.id));
+  if (error) return { error: error.message };
+  revalidatePath("/", "layout");
+  return { ok: true, id: res.data.id };
+}

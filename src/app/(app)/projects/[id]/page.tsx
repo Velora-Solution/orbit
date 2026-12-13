@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getRefOptions, getSettings } from "@/lib/session";
 import { EntityForm } from "@/components/EntityForm";
 import { TaskList, type TaskRow } from "@/components/TaskList";
+import { ProjectTimer, type TimeRow } from "@/components/ProjectTimer";
 import { Card, Empty, ProgressBar, Stat, StatusBadge } from "@/components/ui";
 import { fmtDate, money, relativeDays } from "@/lib/format";
 import { projectProgress } from "@/lib/progress";
@@ -17,13 +18,14 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
   const { data: project } = await supabase.from("projects").select("*, clients(id,name)").eq("id", id).maybeSingle();
   if (!project) notFound();
 
-  const [tasks, invoices, expenses, contracts, refs, pays] = await Promise.all([
+  const [tasks, invoices, expenses, contracts, refs, pays, times] = await Promise.all([
     supabase.from("tasks").select("*").eq("project_id", id).order("created_at"),
     supabase.from("invoices").select("*").eq("project_id", id).order("due_date"),
     supabase.from("expenses").select("*").eq("project_id", id).order("spent_on", { ascending: false }),
     supabase.from("contracts").select("*").eq("project_id", id),
     getRefOptions(),
     supabase.from("payments").select("invoice_id,amount"),
+    supabase.from("time_entries").select("id,description,started_at,ended_at,invoice_id").eq("project_id", id).order("started_at", { ascending: false }),
   ]);
   const paidMap = paidByInvoice((pays.data ?? []) as { invoice_id: string; amount: number }[]);
 
@@ -76,6 +78,11 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
         </Card>
 
         <div className="space-y-4">
+          <Card>
+            <h3 className="mb-2 text-xl font-medium">Minuteur</h3>
+            <ProjectTimer projectId={id} entries={(times.data ?? []) as TimeRow[]} />
+          </Card>
+
           <Card>
             <div className="mb-2 flex items-center justify-between">
               <h3 className="text-xl font-medium">Contrat</h3>
